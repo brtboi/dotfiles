@@ -1,0 +1,10 @@
+niri
+xwayland-satellite
+xdg-desktop-portal-gnome
+waybar
+fuzzel
+mako
+swaylock
+swayidle
+swaybg
+brightnessctl

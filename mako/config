@@ -1,0 +1,8 @@
+font=Noto Sans 11
+background-color=#1e1e2eee
+text-color=#cdd6f4
+border-color=#7fc8ff
+border-size=2
+border-radius=8
+default-timeout=5000
+max-visible=5

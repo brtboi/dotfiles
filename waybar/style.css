@@ -1,0 +1,27 @@
+* {
+    font-family: "Noto Sans", sans-serif;
+    font-size: 13px;
+    min-height: 0;
+}
+
+window#waybar {
+    background: rgba(30, 30, 46, 0.85);
+    color: #cdd6f4;
+}
+
+#workspaces button {
+    padding: 0 6px;
+    color: #6c7086;
+    border-radius: 0;
+}
+
+#workspaces button.active {
+    color: #7fc8ff;
+}
+
+#window, #clock, #tray, #pulseaudio, #network, #backlight, #battery {
+    padding: 0 10px;
+}
+
+#battery.warning { color: #f9e2af; }
+#battery.critical { color: #f38ba8; }
