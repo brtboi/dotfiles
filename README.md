@@ -15,35 +15,45 @@ and still selectable. Everything niri launches (waybar, mako, swayidle…) is st
 
 ## Layout
 
-| dir      | what                                  |
-|----------|---------------------------------------|
-| `niri`   | compositor config (`config.kdl`)      |
-| `waybar` | top bar                               |
-| `fuzzel` | app launcher                          |
-| `mako`   | notifications                         |
+| path                 | what                                                    |
+|----------------------|---------------------------------------------------------|
+| `niri/config.kdl`    | compositor settings (input, gaps, autostart, theme env) |
+| `niri/binds.kdl`     | all key bindings (included from config.kdl)             |
+| `niri/scripts/niri-snap` | Super+Shift+J/L/I/K snap sizing                     |
+| `niri/scripts/niri-apps` | Super+D duplicate, Super+Shift+T reopen             |
+| `keyd/default.conf`  | Caps nav layer + "tap Super" → launcher (`./install.sh --keyd`) |
+| `waybar`, `fuzzel`, `mako` | bar, launcher, notifications                      |
 
-## Key bindings (Mod = Super)
+## Key bindings (Super+/ shows them on screen)
 
 | keys | action |
 |------|--------|
-| Mod+Shift+/ | show all bindings |
-| Mod+Return / Mod+T | terminal (konsole) |
-| Mod+D | launcher (fuzzel) |
-| Mod+E | dolphin |
-| Mod+Q | close window |
-| Mod+O | overview |
-| Mod+H/J/K/L or arrows | focus left / down / up / right |
-| Mod+Ctrl+H/J/K/L | move column/window |
-| Mod+1..9 / Mod+U/I | workspaces |
-| Mod+Ctrl+1..9 | move column to workspace |
-| Mod+R | cycle column width |
-| Mod+F / Mod+Shift+F | maximize column / fullscreen |
-| Mod+V | toggle floating |
-| Mod+W | tabbed column |
-| Mod+[ / Mod+] | pull window into / out of column |
-| Print / Mod+Shift+S | screenshot (region picker) |
+| tap Super | launcher (in overview: open selected window + launcher) |
+| Super+Tab | overview |
+| Alt+Tab | recent-windows switcher |
+| Super+←/→ , ↑/↓ | focus column / window-or-workspace |
+| Super+Home/End | first / last column |
+| Super+Alt+arrows | move window (up/down crosses workspaces) |
+| Super+Alt+Home/End | move column to start / end |
+| Super+Shift+J/L (or ←/→) | snap: L¼ L⅓ L½ full R½ R⅓ R¼, neighbour fills the rest |
+| Super+Shift+I/K (or ↑/↓) | snap: top½ / full / bottom½, right neighbour fills the other half |
+| Super+1…9 | go to column N |
+| Super+Shift+1…9 | go to workspace N |
+| Super+Alt+1…9 | move column to position N |
+| Super+Alt+Shift+1…9 | move column to workspace N |
+| Super+W / Super+Q | close window |
+| Super+Shift+T | reopen last closed app |
+| Super+D | duplicate window (new window of the app, same width, to the right) |
+| Super+Return | Konsole |
+| Super+E | Dolphin |
+| Super+F / Super+Shift+F | maximize column / fullscreen |
+| Super+R | cycle width ⅓ ½ ⅔ |
+| Super+C | center column |
+| Super+V | float / tile |
+| Super+- / Super+= | width −/+10% |
+| Print / Super+Shift+S | screenshot |
 | Super+Alt+L | lock |
-| Mod+Shift+E | quit niri |
+| Super+Shift+E | log out |
 
 ## Notes
 
@@ -51,3 +61,6 @@ and still selectable. Everything niri launches (waybar, mako, swayidle…) is st
 - Edits to `niri/config.kdl` reload live; run `niri validate` to check syntax.
 - Output scaling: `niri msg outputs`, then add an `output` block in `config.kdl`.
 - keyd remaps happen below the compositor, so they work the same in niri and KDE.
+  A Super tap sends Super then F18; KDE reacts to the Super tap, niri to F18.
+- Touchpad/mouse/keyboard settings for niri live in `niri/config.kdl` (`input {}`):
+  KDE's System Settings can only change them under KWin.

@@ -10,9 +10,11 @@ input {
         numlock
     }
 
+    // Matches your KDE settings: tap-to-click on, tap-and-drag OFF, normal scroll direction.
+    // (KDE's System Settings can't change these under niri; they only talk to KWin.)
     touchpad {
         tap
-        natural-scroll
+        drag false
         dwt // disable while typing
     }
 
@@ -30,7 +32,7 @@ input {
 // }
 
 layout {
-    gaps 12
+    gaps 6
     center-focused-column "never"
 
     preset-column-widths {
@@ -41,7 +43,7 @@ layout {
     default-column-width { proportion 0.5; }
 
     focus-ring {
-        width 3
+        width 2
         active-color "#7fc8ff"
         inactive-color "#505050"
     }
@@ -58,6 +60,7 @@ layout {
 // ---- Autostart (niri only; none of this runs in KDE) ----
 spawn-at-startup "waybar"
 spawn-at-startup "mako"
+spawn-sh-at-startup "~/.config/niri/scripts/niri-apps watch"  // for Super+Shift+T
 spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
 // Wallpaper: drop an image at ~/.config/niri/wallpaper.png (falls back to a solid color)
 spawn-sh-at-startup "swaybg -m fill -i ~/.config/niri/wallpaper.png || swaybg -c '#1e1e2e'"
@@ -65,6 +68,26 @@ spawn-sh-at-startup "swaybg -m fill -i ~/.config/niri/wallpaper.png || swaybg -c
 spawn-sh-at-startup "swayidle -w timeout 600 'swaylock -f' timeout 900 'niri msg action power-off-monitors' before-sleep 'swaylock -f'"
 
 // xwayland-satellite is picked up automatically when installed.
+
+// Make Qt/KDE apps use your KDE theme, colors, fonts and icons.
+environment {
+    QT_QPA_PLATFORMTHEME "kde"
+}
+
+cursor {
+    xcursor-theme "breeze_cursors"
+    xcursor-size 24
+}
+
+// Alt+Tab window switcher (Super+Tab is the overview instead of niri's default).
+recent-windows {
+    binds {
+        Alt+Tab         { next-window; }
+        Alt+Shift+Tab   { previous-window; }
+        Alt+grave       { next-window     filter="app-id"; }
+        Alt+Shift+grave { previous-window filter="app-id"; }
+    }
+}
 
 hotkey-overlay {
     skip-at-startup
@@ -93,126 +116,5 @@ window-rule {
     open-floating true
 }
 
-binds {
-    Mod+Shift+Slash { show-hotkey-overlay; }
-
-    // ---- Apps ----
-    Mod+Return hotkey-overlay-title="Terminal" { spawn "konsole"; }
-    Mod+T      hotkey-overlay-title="Terminal" { spawn "konsole"; }
-    Mod+D      hotkey-overlay-title="App launcher" { spawn "fuzzel"; }
-    Mod+E      hotkey-overlay-title="File manager" { spawn "dolphin"; }
-    Super+Alt+L hotkey-overlay-title="Lock screen" { spawn "swaylock"; }
-
-    // ---- Media / hardware keys ----
-    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.05+ -l 1.0"; }
-    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.05-"; }
-    XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
-    XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
-    XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "set" "5%+"; }
-    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
-
-    // ---- Windows ----
-    Mod+Q repeat=false { close-window; }
-    Mod+O repeat=false { toggle-overview; }
-
-    Mod+H     { focus-column-left; }
-    Mod+J     { focus-window-or-workspace-down; }
-    Mod+K     { focus-window-or-workspace-up; }
-    Mod+L     { focus-column-right; }
-    Mod+Left  { focus-column-left; }
-    Mod+Down  { focus-window-or-workspace-down; }
-    Mod+Up    { focus-window-or-workspace-up; }
-    Mod+Right { focus-column-right; }
-
-    Mod+Ctrl+H     { move-column-left; }
-    Mod+Ctrl+J     { move-window-down-or-to-workspace-down; }
-    Mod+Ctrl+K     { move-window-up-or-to-workspace-up; }
-    Mod+Ctrl+L     { move-column-right; }
-    Mod+Ctrl+Left  { move-column-left; }
-    Mod+Ctrl+Down  { move-window-down-or-to-workspace-down; }
-    Mod+Ctrl+Up    { move-window-up-or-to-workspace-up; }
-    Mod+Ctrl+Right { move-column-right; }
-
-    Mod+Home      { focus-column-first; }
-    Mod+End       { focus-column-last; }
-    Mod+Ctrl+Home { move-column-to-first; }
-    Mod+Ctrl+End  { move-column-to-last; }
-
-    // ---- Monitors ----
-    Mod+Shift+H     { focus-monitor-left; }
-    Mod+Shift+L     { focus-monitor-right; }
-    Mod+Shift+Ctrl+H { move-column-to-monitor-left; }
-    Mod+Shift+Ctrl+L { move-column-to-monitor-right; }
-
-    // ---- Workspaces ----
-    Mod+Page_Down      { focus-workspace-down; }
-    Mod+Page_Up        { focus-workspace-up; }
-    Mod+U              { focus-workspace-down; }
-    Mod+I              { focus-workspace-up; }
-    Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
-    Mod+Ctrl+Page_Up   { move-column-to-workspace-up; }
-    Mod+Ctrl+U         { move-column-to-workspace-down; }
-    Mod+Ctrl+I         { move-column-to-workspace-up; }
-
-    Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
-    Mod+WheelScrollUp   cooldown-ms=150 { focus-workspace-up; }
-    Mod+WheelScrollRight { focus-column-right; }
-    Mod+WheelScrollLeft  { focus-column-left; }
-    Mod+Shift+WheelScrollDown { focus-column-right; }
-    Mod+Shift+WheelScrollUp   { focus-column-left; }
-
-    Mod+1 { focus-workspace 1; }
-    Mod+2 { focus-workspace 2; }
-    Mod+3 { focus-workspace 3; }
-    Mod+4 { focus-workspace 4; }
-    Mod+5 { focus-workspace 5; }
-    Mod+6 { focus-workspace 6; }
-    Mod+7 { focus-workspace 7; }
-    Mod+8 { focus-workspace 8; }
-    Mod+9 { focus-workspace 9; }
-    Mod+Ctrl+1 { move-column-to-workspace 1; }
-    Mod+Ctrl+2 { move-column-to-workspace 2; }
-    Mod+Ctrl+3 { move-column-to-workspace 3; }
-    Mod+Ctrl+4 { move-column-to-workspace 4; }
-    Mod+Ctrl+5 { move-column-to-workspace 5; }
-    Mod+Ctrl+6 { move-column-to-workspace 6; }
-    Mod+Ctrl+7 { move-column-to-workspace 7; }
-    Mod+Ctrl+8 { move-column-to-workspace 8; }
-    Mod+Ctrl+9 { move-column-to-workspace 9; }
-    Mod+Tab { focus-workspace-previous; }
-
-    // ---- Column / window sizing ----
-    Mod+BracketLeft  { consume-or-expel-window-left; }
-    Mod+BracketRight { consume-or-expel-window-right; }
-    Mod+Comma  { consume-window-into-column; }
-    Mod+Period { expel-window-from-column; }
-
-    Mod+R       { switch-preset-column-width; }
-    Mod+Shift+R { switch-preset-window-height; }
-    Mod+Ctrl+R  { reset-window-height; }
-    Mod+F       { maximize-column; }
-    Mod+Shift+F { fullscreen-window; }
-    Mod+Ctrl+F  { expand-column-to-available-width; }
-    Mod+C       { center-column; }
-
-    Mod+Minus       { set-column-width "-10%"; }
-    Mod+Equal       { set-column-width "+10%"; }
-    Mod+Shift+Minus { set-window-height "-10%"; }
-    Mod+Shift+Equal { set-window-height "+10%"; }
-
-    Mod+V       { toggle-window-floating; }
-    Mod+Shift+V { switch-focus-between-floating-and-tiling; }
-    Mod+W       { toggle-column-tabbed-display; }
-
-    // ---- Screenshots ----
-    Print      { screenshot; }
-    Ctrl+Print { screenshot-screen; }
-    Alt+Print  { screenshot-window; }
-    Mod+Shift+S { screenshot; }
-
-    // ---- Session ----
-    Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
-    Mod+Shift+E { quit; }
-    Ctrl+Alt+Delete { quit; }
-    Mod+Shift+P { power-off-monitors; }
-}
+// All key bindings live here (kept separate so themes/shells can add their own files).
+include "binds.kdl"

@@ -1,0 +1,128 @@
+// Key bindings. Mod = Super.
+// Super+/ shows the ones that have a hotkey-overlay-title.
+// "Tap Super" arrives as XF86Launch9: keyd turns a lone Super tap into that key
+// (see ~/dotfiles/keyd/default.conf).
+
+binds {
+    // ---------- Launcher / overview / help ----------
+    XF86Launch9 hotkey-overlay-title="<b>Tap Super</b>: app launcher (in overview: open selected + launcher)" {
+        spawn-sh "pkill -x fuzzel || { niri msg action close-overview; fuzzel; }";
+    }
+    Mod+Tab repeat=false hotkey-overlay-title="Overview" { toggle-overview; }
+    Mod+Slash       hotkey-overlay-title="Show these hotkeys" { show-hotkey-overlay; }
+    Mod+Shift+Slash hotkey-overlay-title=null { show-hotkey-overlay; }
+
+    // ---------- Apps ----------
+    Mod+Return hotkey-overlay-title="Terminal (Konsole)" { spawn "konsole"; }
+    Mod+E      hotkey-overlay-title="Files (Dolphin)" { spawn "dolphin"; }
+    Mod+D      hotkey-overlay-title="Duplicate window (new window of this app, to the right)" { spawn-sh "~/.config/niri/scripts/niri-apps duplicate"; }
+    Mod+Shift+T hotkey-overlay-title="Reopen last closed app" { spawn-sh "~/.config/niri/scripts/niri-apps reopen"; }
+
+    // ---------- Close ----------
+    Mod+W repeat=false hotkey-overlay-title="Close window" { close-window; }
+    Mod+Q repeat=false hotkey-overlay-title=null { close-window; }
+
+    // ---------- Focus ----------
+    Mod+Left  hotkey-overlay-title="Focus column left"  { focus-column-left; }
+    Mod+Right hotkey-overlay-title="Focus column right" { focus-column-right; }
+    Mod+Up    hotkey-overlay-title="Focus up (window, then workspace)"   { focus-window-or-workspace-up; }
+    Mod+Down  hotkey-overlay-title="Focus down (window, then workspace)" { focus-window-or-workspace-down; }
+    Mod+Home  hotkey-overlay-title="Focus first column" { focus-column-first; }
+    Mod+End   hotkey-overlay-title="Focus last column"  { focus-column-last; }
+
+    // ---------- Move ----------
+    Mod+Alt+Left  hotkey-overlay-title="Move column left"  { move-column-left; }
+    Mod+Alt+Right hotkey-overlay-title="Move column right" { move-column-right; }
+    Mod+Alt+Up    hotkey-overlay-title="Move window up (or to workspace above)"   { move-window-up-or-to-workspace-up; }
+    Mod+Alt+Down  hotkey-overlay-title="Move window down (or to workspace below)" { move-window-down-or-to-workspace-down; }
+    Mod+Alt+Home  hotkey-overlay-title="Move column to start" { move-column-to-first; }
+    Mod+Alt+End   hotkey-overlay-title="Move column to end"   { move-column-to-last; }
+
+    // ---------- Snap sizing (Shift+J/L horizontal, Shift+I/K vertical; arrows too) ----------
+    Mod+Shift+J hotkey-overlay-title="Snap ←: R¼ R⅓ R½ full L½ L⅓ L¼" { spawn-sh "~/.config/niri/scripts/niri-snap left"; }
+    Mod+Shift+L hotkey-overlay-title="Snap →: L¼ L⅓ L½ full R½ R⅓ R¼" { spawn-sh "~/.config/niri/scripts/niri-snap right"; }
+    Mod+Shift+I hotkey-overlay-title="Snap ↑: bottom½ → full → top½" { spawn-sh "~/.config/niri/scripts/niri-snap up"; }
+    Mod+Shift+K hotkey-overlay-title="Snap ↓: top½ → full → bottom½" { spawn-sh "~/.config/niri/scripts/niri-snap down"; }
+    Mod+Shift+Left  hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap left"; }
+    Mod+Shift+Right hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap right"; }
+    Mod+Shift+Up    hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap up"; }
+    Mod+Shift+Down  hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap down"; }
+
+    // ---------- Columns by number (Super+N), workspaces (Super+Shift+N) ----------
+    Mod+1 hotkey-overlay-title="Super+1…9: go to column N" { focus-column 1; }
+    Mod+2 hotkey-overlay-title=null { focus-column 2; }
+    Mod+3 hotkey-overlay-title=null { focus-column 3; }
+    Mod+4 hotkey-overlay-title=null { focus-column 4; }
+    Mod+5 hotkey-overlay-title=null { focus-column 5; }
+    Mod+6 hotkey-overlay-title=null { focus-column 6; }
+    Mod+7 hotkey-overlay-title=null { focus-column 7; }
+    Mod+8 hotkey-overlay-title=null { focus-column 8; }
+    Mod+9 hotkey-overlay-title=null { focus-column 9; }
+
+    Mod+Shift+1 hotkey-overlay-title="Super+Shift+1…9: go to workspace N" { focus-workspace 1; }
+    Mod+Shift+2 hotkey-overlay-title=null { focus-workspace 2; }
+    Mod+Shift+3 hotkey-overlay-title=null { focus-workspace 3; }
+    Mod+Shift+4 hotkey-overlay-title=null { focus-workspace 4; }
+    Mod+Shift+5 hotkey-overlay-title=null { focus-workspace 5; }
+    Mod+Shift+6 hotkey-overlay-title=null { focus-workspace 6; }
+    Mod+Shift+7 hotkey-overlay-title=null { focus-workspace 7; }
+    Mod+Shift+8 hotkey-overlay-title=null { focus-workspace 8; }
+    Mod+Shift+9 hotkey-overlay-title=null { focus-workspace 9; }
+
+    Mod+Alt+1 hotkey-overlay-title="Super+Alt+1…9: move column to position N" { move-column-to-index 1; }
+    Mod+Alt+2 hotkey-overlay-title=null { move-column-to-index 2; }
+    Mod+Alt+3 hotkey-overlay-title=null { move-column-to-index 3; }
+    Mod+Alt+4 hotkey-overlay-title=null { move-column-to-index 4; }
+    Mod+Alt+5 hotkey-overlay-title=null { move-column-to-index 5; }
+    Mod+Alt+6 hotkey-overlay-title=null { move-column-to-index 6; }
+    Mod+Alt+7 hotkey-overlay-title=null { move-column-to-index 7; }
+    Mod+Alt+8 hotkey-overlay-title=null { move-column-to-index 8; }
+    Mod+Alt+9 hotkey-overlay-title=null { move-column-to-index 9; }
+
+    Mod+Alt+Shift+1 hotkey-overlay-title="Super+Alt+Shift+1…9: move column to workspace N" { move-column-to-workspace 1; }
+    Mod+Alt+Shift+2 hotkey-overlay-title=null { move-column-to-workspace 2; }
+    Mod+Alt+Shift+3 hotkey-overlay-title=null { move-column-to-workspace 3; }
+    Mod+Alt+Shift+4 hotkey-overlay-title=null { move-column-to-workspace 4; }
+    Mod+Alt+Shift+5 hotkey-overlay-title=null { move-column-to-workspace 5; }
+    Mod+Alt+Shift+6 hotkey-overlay-title=null { move-column-to-workspace 6; }
+    Mod+Alt+Shift+7 hotkey-overlay-title=null { move-column-to-workspace 7; }
+    Mod+Alt+Shift+8 hotkey-overlay-title=null { move-column-to-workspace 8; }
+    Mod+Alt+Shift+9 hotkey-overlay-title=null { move-column-to-workspace 9; }
+
+    Mod+Page_Up   hotkey-overlay-title=null { focus-workspace-up; }
+    Mod+Page_Down hotkey-overlay-title=null { focus-workspace-down; }
+    Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp   cooldown-ms=150 { focus-workspace-up; }
+    Mod+WheelScrollRight { focus-column-right; }
+    Mod+WheelScrollLeft  { focus-column-left; }
+    Mod+Shift+WheelScrollDown { focus-column-right; }
+    Mod+Shift+WheelScrollUp   { focus-column-left; }
+
+    // ---------- Window state ----------
+    Mod+F       hotkey-overlay-title="Maximize column" { maximize-column; }
+    Mod+Shift+F hotkey-overlay-title="Fullscreen" { fullscreen-window; }
+    Mod+R       hotkey-overlay-title="Cycle width ⅓ / ½ / ⅔" { switch-preset-column-width; }
+    Mod+C       hotkey-overlay-title="Center column" { center-column; }
+    Mod+V       hotkey-overlay-title="Float / tile window" { toggle-window-floating; }
+    Mod+Minus   hotkey-overlay-title=null { set-column-width "-10%"; }
+    Mod+Equal   hotkey-overlay-title=null { set-column-width "+10%"; }
+
+    // ---------- Screenshots ----------
+    Print       hotkey-overlay-title="Screenshot (region)" { screenshot; }
+    Mod+Shift+S hotkey-overlay-title=null { screenshot; }
+    Ctrl+Print  hotkey-overlay-title=null { screenshot-screen; }
+    Alt+Print   hotkey-overlay-title=null { screenshot-window; }
+
+    // ---------- Hardware keys ----------
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.05+ -l 1.0"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.05-"; }
+    XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
+    XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
+    XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "set" "5%+"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
+
+    // ---------- Session ----------
+    Mod+Alt+L   hotkey-overlay-title="Lock screen" { spawn "swaylock"; }
+    Mod+Escape  allow-inhibiting=false hotkey-overlay-title=null { toggle-keyboard-shortcuts-inhibit; }
+    Mod+Shift+E hotkey-overlay-title="Log out of niri" { quit; }
+}
