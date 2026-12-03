@@ -95,6 +95,11 @@ hotkey-overlay {
 
 prefer-no-csd
 
+// No middle-click paste (primary selection). Applies to apps started afterwards.
+clipboard {
+    disable-primary
+}
+
 screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
 
 animations {

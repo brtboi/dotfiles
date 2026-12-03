@@ -121,6 +121,10 @@ binds {
     XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "set" "5%+"; }
     XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
 
+    // ---------- Mouse ----------
+    // Swallow Super+middle-click so niri's middle-drag view/workspace gesture never fires.
+    Mod+MouseMiddle hotkey-overlay-title=null { spawn "true"; }
+
     // ---------- Session ----------
     Mod+Alt+L   hotkey-overlay-title="Lock screen" { spawn "swaylock"; }
     Mod+Escape  allow-inhibiting=false hotkey-overlay-title=null { toggle-keyboard-shortcuts-inhibit; }
