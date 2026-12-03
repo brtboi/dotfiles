@@ -55,6 +55,12 @@ def read_desktop(path):
 def find_desktop(app_id):
     if not app_id:
         return None
+    # Fast path: most apps' desktop file is named after their app-id.
+    for d in desktop_dirs():
+        for name in (app_id, app_id.lower()):
+            e = read_desktop(os.path.join(d, name + ".desktop"))
+            if e and e.get("Desktop Entry", "NoDisplay", fallback="false") != "true":
+                return e
     files = []
     for d in desktop_dirs():
         files += glob.glob(os.path.join(d, "**", "*.desktop"), recursive=True)
