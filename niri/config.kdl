@@ -58,7 +58,7 @@ layout {
 }
 
 // ---- Autostart (niri only; none of this runs in KDE) ----
-spawn-at-startup "waybar"
+spawn-at-startup "qs"  // quickshell bar (~/.config/quickshell); waybar config kept as fallback
 spawn-at-startup "mako"
 spawn-sh-at-startup "~/.config/niri/scripts/niri-apps watch"  // for Super+Shift+T
 spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"

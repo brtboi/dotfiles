@@ -2,6 +2,8 @@ niri
 xwayland-satellite
 xdg-desktop-portal-gnome
 waybar
+quickshell
+rsms-inter-fonts
 fuzzel
 mako
 swaylock

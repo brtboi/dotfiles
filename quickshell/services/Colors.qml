@@ -1,0 +1,66 @@
+pragma Singleton
+import Quickshell
+import Quickshell.Io
+import QtQuick
+
+// Material 3 color roles. Defaults are a dark tonal-spot scheme; if
+// ~/.cache/quickshell/colors.json exists (e.g. written by matugen) its
+// values override these and are reloaded live when the file changes.
+Singleton {
+    id: root
+
+    readonly property var defaults: ({
+        primary: "#9ecaff",
+        onPrimary: "#003258",
+        primaryContainer: "#1f4a74",
+        onPrimaryContainer: "#d1e4ff",
+        secondary: "#bbc7db",
+        secondaryContainer: "#3b4858",
+        onSecondaryContainer: "#d7e3f7",
+        tertiary: "#d6bee4",
+        error: "#ffb4ab",
+        surface: "#111418",
+        surfaceContainerLow: "#191c20",
+        surfaceContainer: "#1d2024",
+        surfaceContainerHigh: "#272a2f",
+        surfaceContainerHighest: "#32353a",
+        onSurface: "#e1e2e8",
+        onSurfaceVariant: "#c2c7cf",
+        outline: "#8c9199",
+        outlineVariant: "#42474e"
+    })
+    property var overrides: ({})
+
+    function pick(name) { return overrides[name] ?? defaults[name]; }
+
+    readonly property color primary: pick("primary")
+    readonly property color primaryText: pick("onPrimary")
+    readonly property color primaryContainer: pick("primaryContainer")
+    readonly property color primaryContainerText: pick("onPrimaryContainer")
+    readonly property color secondary: pick("secondary")
+    readonly property color secondaryContainer: pick("secondaryContainer")
+    readonly property color secondaryContainerText: pick("onSecondaryContainer")
+    readonly property color tertiary: pick("tertiary")
+    readonly property color error: pick("error")
+    readonly property color surface: pick("surface")
+    readonly property color surfaceContainerLow: pick("surfaceContainerLow")
+    readonly property color surfaceContainer: pick("surfaceContainer")
+    readonly property color surfaceContainerHigh: pick("surfaceContainerHigh")
+    readonly property color surfaceContainerHighest: pick("surfaceContainerHighest")
+    readonly property color surfaceText: pick("onSurface")
+    readonly property color surfaceVariantText: pick("onSurfaceVariant")
+    readonly property color outline: pick("outline")
+    readonly property color outlineVariant: pick("outlineVariant")
+
+    FileView {
+        path: Quickshell.env("HOME") + "/.cache/quickshell/colors.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try { root.overrides = JSON.parse(text()); }
+            catch (e) { console.warn("colors.json: " + e); }
+        }
+        onLoadFailed: root.overrides = ({})
+    }
+}

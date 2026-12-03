@@ -26,7 +26,17 @@ link() {
     echo "linked $dst -> $src"
 }
 
-for d in niri waybar fuzzel mako; do link "$d"; done
+for d in niri waybar fuzzel mako quickshell; do link "$d"; done
+
+# Material Symbols Rounded (icon font used by the quickshell bar)
+FONT="$HOME/.local/share/fonts/MaterialSymbols/MaterialSymbolsRounded.ttf"
+if [[ ! -f "$FONT" ]]; then
+    mkdir -p "$(dirname "$FONT")"
+    curl -fsSL -o "$FONT" \
+        'https://github.com/google/material-design-icons/raw/master/variablefont/MaterialSymbolsRounded%5BFILL,GRAD,opsz,wght%5D.ttf'
+    fc-cache -f >/dev/null
+    echo "installed Material Symbols Rounded"
+fi
 mkdir -p "$HOME/Pictures/Screenshots"
 
 if command -v niri >/dev/null; then
