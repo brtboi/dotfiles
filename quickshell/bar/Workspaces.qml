@@ -1,11 +1,14 @@
+import Quickshell
 import QtQuick
 import "../components"
 import "../services"
 
 // niri workspaces on one output. Inactive workspaces are grey dots; a
-// single primary indicator slides to the
-// active one, its leading edge moving first so it stretches like an MD3
-// tab indicator.
+// single primary indicator slides to the active one, its leading edge
+// moving first so it stretches like an MD3 tab indicator.
+// After the dots: the active workspace's name, which slides up/down with
+// the switch (niri's workspaces are a vertical strip). Click it to rename
+// (Enter saves, empty name clears it, Esc cancels).
 Pill {
     id: root
 
@@ -88,5 +91,118 @@ Pill {
             radius: root.dot / 2
             color: Colors.primary
         }
+    }
+
+    // ---------------- active workspace name ----------------
+    Item {
+        id: nameBox
+
+        readonly property var ws: root.list[root.activeIndex] ?? null
+        readonly property string label: ws ? (ws.name || "Workspace " + ws.idx) : ""
+        readonly property bool named: !!ws?.name
+        readonly property bool editing: Ui.renamingOutput !== "" && Ui.renamingOutput === root.output
+        property int lastIdx: -1
+
+        implicitHeight: Theme.pillHeight - 4
+        implicitWidth: editing ? Math.max(110, editor.contentWidth + 16) : incoming.implicitWidth
+        Behavior on implicitWidth { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        clip: true
+
+        function sync() {
+            if (root.activeIndex === lastIdx || lastIdx < 0 || !ws) {
+                lastIdx = root.activeIndex;
+                if (!slideAnim.running) incoming.text = label;
+                return;
+            }
+            // Moving down the strip: content moves up, so the old name exits
+            // upward and the new one comes in from below (and vice versa).
+            const dir = root.activeIndex > lastIdx ? 1 : -1;
+            lastIdx = root.activeIndex;
+            Ui.renamingOutput = "";
+            slideAnim.stop();
+            outgoing.text = incoming.text;
+            incoming.text = label;
+            outY.from = 0; outY.to = -dir * height;
+            inY.from = dir * height; inY.to = 0;
+            slideAnim.start();
+        }
+        onLabelChanged: Qt.callLater(sync)
+        Connections { target: root; function onActiveIndexChanged() { Qt.callLater(nameBox.sync); } }
+        Component.onCompleted: sync()
+
+        component NameText: Text {
+            anchors.verticalCenter: undefined
+            height: nameBox.height
+            verticalAlignment: Text.AlignVCenter
+            color: nameBox.named ? Colors.surfaceText : Colors.surfaceVariantText
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSize
+            font.weight: Font.Medium
+        }
+        NameText { id: outgoing; visible: slideAnim.running }
+        NameText { id: incoming; visible: !nameBox.editing }
+
+        ParallelAnimation {
+            id: slideAnim
+            NumberAnimation { id: outY; target: outgoing; property: "y"; duration: 300; easing.type: Easing.OutCubic }
+            NumberAnimation { id: inY; target: incoming; property: "y"; duration: 300; easing.type: Easing.OutCubic }
+            NumberAnimation { target: outgoing; property: "opacity"; from: 1; to: 0; duration: 220 }
+            NumberAnimation { target: incoming; property: "opacity"; from: 0; to: 1; duration: 260 }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            visible: !nameBox.editing
+            cursorShape: Qt.IBeamCursor
+            onClicked: {
+                if (!nameBox.ws) return;
+                if (!nameBox.ws.is_focused) Niri.focusWorkspace(nameBox.ws);   // rename acts on the focused one
+                Ui.renamingOutput = root.output;
+            }
+        }
+
+        // Inline editor (the bar takes keyboard focus while it's open).
+        Rectangle {
+            anchors.fill: parent
+            visible: nameBox.editing
+            radius: height / 2
+            color: Qt.alpha(Colors.primary, 0.14)
+            border.width: 1
+            border.color: Colors.primary
+
+            TextInput {
+                id: editor
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                verticalAlignment: Text.AlignVCenter
+                color: Colors.surfaceText
+                selectionColor: Colors.primary
+                selectedTextColor: Colors.primaryText
+                font.family: Theme.font
+                font.pixelSize: Theme.fontSize
+                font.weight: Font.Medium
+                clip: true
+
+                function begin() {
+                    text = nameBox.ws?.name ?? "";
+                    selectAll();
+                    forceActiveFocus();
+                }
+                function finish(save) {
+                    if (save) {
+                        const name = text.trim();
+                        if (name !== "") Quickshell.execDetached(["niri", "msg", "action", "set-workspace-name", name]);
+                        else if (nameBox.ws?.name) Quickshell.execDetached(["niri", "msg", "action", "unset-workspace-name"]);
+                    }
+                    Ui.renamingOutput = "";
+                }
+                Keys.onReturnPressed: finish(true)
+                Keys.onEnterPressed: finish(true)
+                Keys.onEscapePressed: finish(false)
+                onActiveFocusChanged: if (!activeFocus && nameBox.editing) finish(false)
+            }
+        }
+        onEditingChanged: if (editing) Qt.callLater(editor.begin)
     }
 }

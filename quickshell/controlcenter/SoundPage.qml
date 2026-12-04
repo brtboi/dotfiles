@@ -16,12 +16,13 @@ ColumnLayout {
 
     spacing: 8
 
+    // Section header (Output / Applications / Microphone): bold, so it reads
+    // as a header rather than another row.
     component SectionLabel: Label {
         Layout.fillWidth: true
         Layout.leftMargin: 8
         Layout.topMargin: 2
-        secondary: true
-        font.weight: Font.Medium
+        font.weight: Font.Bold
     }
 
     component Divider: Rectangle {

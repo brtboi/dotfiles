@@ -141,12 +141,4 @@ ColumnLayout {
             }
         }
     }
-
-    Label {
-        Layout.fillWidth: true
-        Layout.leftMargin: 6
-        secondary: true
-        wrapMode: Text.Wrap
-        text: "Changes last until you log out. Make them permanent in niri/config.kdl."
-    }
 }

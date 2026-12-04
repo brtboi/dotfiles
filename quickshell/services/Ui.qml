@@ -14,6 +14,9 @@ Singleton {
     property string ccOutput: ""      // output the control center opens on
     property string ccStartPage: "main"
     property bool caffeine: false     // idle inhibitor
+    // Output whose bar is renaming its workspace ("" = none); that bar takes
+    // keyboard focus meanwhile.
+    property string renamingOutput: ""
     // Bar popout currently pinned open ("media", "privacy" or ""), and where.
     property string popout: ""
     property string popoutOutput: ""
@@ -78,11 +81,13 @@ Singleton {
         function display(): void { root.openCc("", "display"); }
     }
 
-    //   qs ipc call bar media | privacy   (toggle the bar popouts)
+    //   qs ipc call bar media | privacy | calendar | stats   (toggle the bar popouts)
     IpcHandler {
         target: "bar"
         function media(): void { root.togglePopout("media", ""); }
         function privacy(): void { root.togglePopout("privacy", ""); }
+        function calendar(): void { root.togglePopout("calendar", ""); }
+        function stats(): void { root.togglePopout("stats", ""); }
         function close(): void { root.popout = ""; }
     }
 }
