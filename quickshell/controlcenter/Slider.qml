@@ -20,7 +20,9 @@ Focusable {
     implicitHeight: 30
     hoverLayer: false
 
-    function setFromX(x) { root.moved(Math.max(0, Math.min(1, x / width))); }
+    // Inverse of the fill width: the pointer sits at the middle of the
+    // rounded end cap.
+    function setFromX(x) { root.moved(Math.max(0, Math.min(1, (x - height / 2) / (width - height)))); }
 
     Keys.onLeftPressed: e => { root.moved(Math.max(0, value - step)); e.accepted = true; }
     Keys.onRightPressed: e => { root.moved(Math.min(1, value + step)); e.accepted = true; }
@@ -36,7 +38,9 @@ Focusable {
 
         Rectangle {
             height: parent.height
-            width: Math.max(track.height, root.value * track.width)
+            // The icon circle is 0%; the bar grows from there, so every
+            // step (even 0 -> 2%) visibly moves the end.
+            width: track.height + root.value * (track.width - track.height)
             radius: height / 2
             color: root.muted ? Colors.outline : Colors.primary
             Behavior on width { enabled: !drag.pressed; NumberAnimation { duration: 120 } }
