@@ -8,7 +8,13 @@ import "../services"
 // Two layer surfaces: an invisible fullscreen "catcher" that closes it on
 // any outside click, and the panel itself, sized to its content so niri can
 // blur what's behind it (layer-rule on namespace "quickshell-cc" in
-// niri/config.kdl). The panel reveals downward as it opens.
+// niri/config.kdl).
+//
+// Smoothness: resizing a layer surface costs a compositor round-trip and a
+// GPU buffer reallocation, so the surface is never resized per frame. It
+// stays mapped at 1x1 while closed, jumps to its final size once on open
+// (and once per page change), and the animation itself is pure QML
+// (opacity/translate on the GPU).
 //
 // Keys: arrows move focus, Enter/Space activate, Left/Right adjust sliders,
 // Esc goes back from a submenu or closes.
@@ -17,12 +23,15 @@ PanelWindow {
 
     readonly property var targetScreen: Quickshell.screens.find(s => s.name === Ui.ccOutput) ?? Quickshell.screens[0]
     readonly property int fullHeight: host.height + panel.pad * 2
+    readonly property bool shown: Ui.ccOpen || progress > 0
 
     screen: targetScreen
     anchors { top: true; right: true }
     margins { top: Theme.barHeight + 4; right: Theme.edgeMargin }
-    implicitWidth: 360
-    implicitHeight: Math.max(1, Math.round(fullHeight * progress))
+    implicitWidth: shown ? 360 : 1
+    implicitHeight: shown ? Math.max(1, fullHeight) : 1
+    mask: shown ? null : noInput
+    Region { id: noInput }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
@@ -32,7 +41,7 @@ PanelWindow {
     // Invisible fullscreen layer below the panel: any click outside closes.
     PanelWindow {
         screen: win.targetScreen
-        visible: win.visible
+        visible: Ui.ccOpen
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
@@ -46,11 +55,13 @@ PanelWindow {
     property real progress: Ui.ccOpen ? 1 : 0
     Behavior on progress {
         NumberAnimation {
-            duration: Ui.ccOpen ? 300 : 170
-            easing.type: Ui.ccOpen ? Easing.OutQuint : Easing.InCubic
+            duration: Ui.ccOpen ? 260 : 150
+            easing.type: Ui.ccOpen ? Easing.OutCubic : Easing.InQuad
         }
     }
-    visible: Ui.ccOpen || progress > 0
+    // Always mapped (1x1 and click-through while closed) so opening never
+    // waits on surface creation.
+    visible: true
 
     // ---- page navigation ----
     property string page: "main"
@@ -121,12 +132,14 @@ PanelWindow {
             border.width: 1
             border.color: Qt.alpha(Colors.outlineVariant, 0.6)
             clip: true
+            visible: win.shown
+            opacity: win.progress
+            layer.enabled: win.progress < 1 && win.progress > 0   // fade as one texture
 
-            // Content fades and settles while the window reveals downward.
+            // Content drops in slightly as the panel fades in.
             Item {
                 anchors.fill: parent
-                opacity: win.progress
-                transform: Translate { y: -10 * (1 - win.progress) }
+                transform: Translate { y: -12 * (1 - win.progress) }
 
             Item {
                 id: host
@@ -134,7 +147,6 @@ PanelWindow {
                 y: panel.pad
                 width: panel.width - panel.pad * 2
                 height: win.pageItem(win.page)?.implicitHeight ?? 0
-                Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
 
                 // Main sits to the left, submenus to the right; the current
                 // one slides to x = 0.

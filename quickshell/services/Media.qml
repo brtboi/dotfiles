@@ -3,18 +3,25 @@ import Quickshell
 import Quickshell.Services.Mpris
 import QtQuick
 
-// The "current" media player: Spotify if it's running, otherwise whatever
-// is playing, otherwise the first player. playerctld (a proxy that mirrors
-// other players) is skipped so nothing shows up twice.
+// The "current" media player. Ranked: playing beats paused, then a local
+// Spotify, and KDE Connect's mirrors of phone players come last (their
+// identity is e.g. "Spotify - Pixel 9 Pro", which must not win over the
+// real desktop Spotify). playerctld (a proxy that mirrors other players) is
+// skipped so nothing shows up twice. Stopped players are ignored.
 Singleton {
     id: root
 
+    function isRemote(p) { return (p.dbusName ?? "").includes("kdeconnect"); }
+    function score(p) {
+        return (p.isPlaying ? 8 : 0)
+             + (!isRemote(p) ? 4 : 0)
+             + (/spotify/i.test(p.identity + " " + p.dbusName) ? 2 : 0);
+    }
+
     readonly property var players: Mpris.players.values.filter(p => !(p.dbusName ?? "").includes("playerctld"))
-    readonly property MprisPlayer player:
-        players.find(p => /spotify/i.test(p.identity + " " + p.dbusName) && p.playbackState !== MprisPlaybackState.Stopped)
-        ?? players.find(p => p.isPlaying)
-        ?? players.find(p => p.playbackState === MprisPlaybackState.Paused)
-        ?? null
+    readonly property MprisPlayer player: players
+        .filter(p => p.playbackState !== MprisPlaybackState.Stopped)
+        .reduce((best, p) => best === null || score(p) > score(best) ? p : best, null)
 
     readonly property string title: player?.trackTitle || player?.identity || ""
     readonly property string artist: player?.trackArtist ?? ""

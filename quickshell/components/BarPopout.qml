@@ -7,6 +7,9 @@ import "../services"
 // Its own layer surface (namespace "quickshell-popout", blurred by niri).
 // Modal popouts close on an outside click or Esc; non-modal ones are
 // hover tooltips that never take input focus.
+// Like the control center, the surface is never resized per frame (that's
+// what made it choppy): it stays mapped at 1x1 while closed, takes its full
+// size on open, and the reveal is animated in QML.
 PanelWindow {
     id: root
 
@@ -21,8 +24,8 @@ PanelWindow {
     property real progress: open ? 1 : 0
     Behavior on progress {
         NumberAnimation {
-            duration: root.open ? 240 : 140
-            easing.type: root.open ? Easing.OutQuint : Easing.InCubic
+            duration: root.open ? 220 : 130
+            easing.type: root.open ? Easing.OutCubic : Easing.InQuad
         }
     }
 
@@ -35,23 +38,26 @@ PanelWindow {
     }
     onOpenChanged: if (open) reposition()
 
-    visible: open || progress > 0
+    readonly property bool shown: open || progress > 0
+    visible: true
     anchors { top: true; left: true }
     margins { top: Theme.barHeight + 4; left: anchorX }
-    implicitWidth: cardWidth
-    implicitHeight: Math.max(1, Math.round((body.childrenRect.height + padding * 2) * progress))
+    implicitWidth: shown ? cardWidth : 1
+    // Sized from the content's implicit height (childrenRect would loop).
+    readonly property real contentHeight: body.children.reduce((h, c) => Math.max(h, c.y + c.implicitHeight), 0)
+    implicitHeight: shown ? Math.max(1, Math.round(contentHeight + padding * 2)) : 1
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-popout"
     WlrLayershell.keyboardFocus: open && modal ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    mask: modal ? null : emptyRegion
+    mask: shown && modal ? null : emptyRegion
     Region { id: emptyRegion }
 
     // Invisible fullscreen layer behind a modal popout: click outside closes.
     PanelWindow {
         screen: root.screen
-        visible: root.visible && root.modal && root.open
+        visible: root.modal && root.open
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
@@ -69,6 +75,9 @@ PanelWindow {
         border.color: Qt.alpha(Colors.outlineVariant, 0.6)
         clip: true
         focus: true
+        visible: root.shown
+        opacity: root.progress
+        layer.enabled: root.progress > 0 && root.progress < 1
         Keys.onEscapePressed: root.dismissed()
 
         Item {
@@ -76,8 +85,7 @@ PanelWindow {
             x: root.padding
             y: root.padding
             width: root.cardWidth - root.padding * 2
-            opacity: root.progress
-            transform: Translate { y: -8 * (1 - root.progress) }
+            transform: Translate { y: -10 * (1 - root.progress) }
         }
     }
 }

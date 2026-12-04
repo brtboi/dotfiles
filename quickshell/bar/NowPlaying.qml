@@ -5,9 +5,9 @@ import QtQuick.Layouts
 import "../components"
 import "../services"
 
-// Now-playing pill (Spotify first, else whatever's playing). Click for a
-// small popout with art, controls and a seekable progress bar; middle
-// click plays/pauses; scroll skips tracks.
+// Now-playing pill (whatever's playing, Spotify preferred). Left click
+// plays/pauses; right click opens a small popout with art, controls and a
+// seekable progress bar; scroll skips tracks.
 Pill {
     id: root
 
@@ -38,11 +38,11 @@ Pill {
     MouseArea {
         parent: root
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: m => {
-            if (m.button === Qt.MiddleButton) root.player?.togglePlaying();
-            else Ui.togglePopout("media", root.screenName);
+            if (m.button === Qt.RightButton) Ui.togglePopout("media", root.screenName);
+            else root.player?.togglePlaying();
         }
         onWheel: w => {
             if (!root.player) return;

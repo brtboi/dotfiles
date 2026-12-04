@@ -16,7 +16,7 @@ Pill {
     property string screenName
     readonly property bool pinned: Ui.popout === "privacy" && Ui.popoutOutput === screenName
 
-    visible: Privacy.active || popout.visible
+    visible: Privacy.active || popout.shown
     padding: 9
     spacing: 4
     color: Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity)
@@ -41,6 +41,7 @@ Pill {
         parent: root
         anchors.fill: parent
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onClicked: Ui.togglePopout("privacy", root.screenName)
     }

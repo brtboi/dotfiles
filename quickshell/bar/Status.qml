@@ -7,7 +7,8 @@ import "../components"
 import "../services"
 
 // Network, bluetooth, volume, battery and the control center toggle in
-// one pill. Wi-Fi / Bluetooth open their control center pages.
+// one pill. Left click toggles (Wi-Fi on/off, Bluetooth on/off, mute, cycle
+// power mode); right click opens the matching control center page.
 Pill {
     id: root
 
@@ -77,8 +78,8 @@ Pill {
         fill: 0
         tint: Network.type === "none" ? Colors.outline : Colors.surfaceText
         onClicked: m => {
-            if (m.button === Qt.RightButton) Quickshell.execDetached(["kcmshell6", "kcm_networkmanagement"]);
-            else Ui.openCc(root.screenName, "wifi");
+            if (m.button === Qt.RightButton) Ui.openCc(root.screenName, "wifi");
+            else Network.setWifiEnabled(!Network.wifiEnabled);
         }
     }
 
@@ -90,8 +91,8 @@ Pill {
         icon: !adapter?.enabled ? "bluetooth_disabled" : connected ? "bluetooth_connected" : "bluetooth"
         tint: adapter?.enabled ? Colors.surfaceText : Colors.outline
         onClicked: m => {
-            if (m.button === Qt.RightButton) { if (adapter) adapter.enabled = !adapter.enabled; }
-            else Ui.openCc(root.screenName, "bluetooth");
+            if (m.button === Qt.RightButton) Ui.openCc(root.screenName, "bluetooth");
+            else if (adapter) adapter.enabled = !adapter.enabled;
         }
     }
 
@@ -118,9 +119,18 @@ Pill {
         }
     }
 
-    // --- battery ---
+    // --- battery (left click cycles power mode, briefly showing it) ---
     StatusItem {
+        id: battery
         readonly property var dev: UPower.displayDevice
+        readonly property var modes: [
+            { profile: PowerProfile.PowerSaver, icon: "energy_savings_leaf", label: "Saver" },
+            { profile: PowerProfile.Balanced, icon: "balance", label: "Balanced" },
+            { profile: PowerProfile.Performance, icon: "bolt", label: "Performance" }
+        ].filter(o => o.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
+        readonly property var mode: modes.find(o => o.profile === PowerProfiles.profile) ?? null
+        property bool showMode: false
+        Timer { id: modeTimer; interval: 1600; onTriggered: battery.showMode = false }
         readonly property real pct: {
             const p = dev?.percentage ?? 0;
             return p <= 1 ? p * 100 : p;
@@ -128,9 +138,10 @@ Pill {
         readonly property bool charging: dev?.state === UPowerDeviceState.Charging
 
         visible: dev?.isLaptopBattery ?? false
-        label: Math.round(pct) + "%"
+        label: showMode && mode ? mode.label : Math.round(pct) + "%"
         tint: pct <= 15 && !charging ? Colors.error : Colors.surfaceText
         icon: {
+            if (showMode && mode) return mode.icon;
             if (charging) {
                 const s = [20, 30, 50, 60, 80, 90].find(x => pct < x + 5);
                 return s ? "battery_charging_" + s : "battery_charging_full";
@@ -138,7 +149,13 @@ Pill {
             if (pct >= 95) return "battery_full";
             return "battery_" + Math.max(0, Math.round(pct / 100 * 6)) + "_bar";
         }
-        onClicked: Quickshell.execDetached(["kcmshell6", "kcm_powerdevilprofilesconfig"])
+        onClicked: m => {
+            if (m.button === Qt.RightButton) { Ui.openCc(root.screenName, "main"); return; }
+            const i = modes.findIndex(o => o.profile === PowerProfiles.profile);
+            PowerProfiles.profile = modes[(i + 1) % modes.length].profile;
+            showMode = true;
+            modeTimer.restart();
+        }
     }
 
     // --- control center ---
@@ -146,6 +163,6 @@ Pill {
         icon: "toggle_on"
         fill: Ui.ccOpen ? 1 : 0
         tint: Ui.ccOpen ? Colors.primary : Colors.surfaceText
-        onClicked: Ui.toggleCc(root.screenName)
+        onClicked: Ui.toggleCc(root.screenName)   // left or right
     }
 }
