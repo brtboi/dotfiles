@@ -6,7 +6,6 @@ quickshell
 rsms-inter-fonts
 fuzzel
 mako
-swaylock
 swayidle
 swaybg
 brightnessctl

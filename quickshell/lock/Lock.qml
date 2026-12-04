@@ -6,12 +6,12 @@ import QtQuick
 import "../services"
 
 // Session lock (ext-session-lock) with PAM auth. Lock with:
-//   qs ipc call lock lock          (niri/scripts/lock wraps this, falls back to swaylock)
+//   qs ipc call lock lock          (niri/scripts/lock wraps this and starts qs if needed)
 //   qs ipc call lock preview       (shows the UI for 8s WITHOUT locking, for styling)
 //
 // If this shell ever crashes while locked, niri keeps the screen locked
-// (by design). Recover from a TTY (Ctrl+Alt+F3) with:
-//   WAYLAND_DISPLAY=wayland-1 swaylock      and unlock there.
+// (by design). Recover from a TTY (Ctrl+Alt+F3), then switch back and unlock:
+//   WAYLAND_DISPLAY=wayland-1 ~/.config/niri/scripts/lock
 Scope {
     id: root
 
@@ -39,7 +39,7 @@ Scope {
 
     PamContext {
         id: pam
-        config: "swaylock"          // /etc/pam.d/swaylock -> includes login
+        config: "login"             // /etc/pam.d/login (what swaylock's PAM file included)
 
         onPamMessage: {
             if (responseRequired) {
