@@ -106,6 +106,8 @@ binds {
     Mod+F       hotkey-overlay-title="Maximize column" { maximize-column; }
     Mod+Shift+F hotkey-overlay-title="Fullscreen" { fullscreen-window; }
     Mod+R       hotkey-overlay-title="Cycle width ⅓ / ½ / ⅔" { switch-preset-column-width; }
+    Mod+Shift+O hotkey-overlay-title="Grow window ⅓ → ½ → full" { spawn-sh "~/.config/niri/scripts/column-size grow"; }
+    Mod+Shift+U hotkey-overlay-title="Shrink window full → ½ → ⅓" { spawn-sh "~/.config/niri/scripts/column-size shrink"; }
     Mod+C       hotkey-overlay-title="Center column" { center-column; }
     Mod+V       hotkey-overlay-title="Float / tile window" { toggle-window-floating; }
     Mod+Minus   hotkey-overlay-title=null { set-column-width "-10%"; }
