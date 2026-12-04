@@ -59,7 +59,20 @@ of the screen behind, a faint tint, and an outline. Tune it only in
 - `glassTint` / `glassOpacity` — the grey over the blur (5% now)
 - `glassBlur`, `glassSaturation` — blur strength and color
 - `glassOutline` — outline alpha (panels always keep an outline)
-- `glassTileOpacity` — how solid the cards inside a panel are
+- `glassTileOpacity` — how solid the cards/buttons inside a panel are (0.75)
+
+Blur has two modes, swapped automatically:
+
+- **While animating** (open, close, height changes): `Glass` blurs a screen
+  snapshot taken on open, so the blur moves exactly with the clip.
+- **While still**: a `components/GlassBackdrop.qml` surface (Top layer, under
+  the panel, click-through) gets niri's *live* blur via the
+  `quickshell-glass-<radius>` layer-rules in `niri/config.kdl`, and
+  `Glass.live` hides the snapshot. niri's global `blur {}` is tuned to look
+  like the snapshot blur, so the swap is invisible.
+
+A new glass panel = `Glass` + `GlassBackdrop` with the same rect and radius
+(see `BarPopout.qml`). A new radius needs its own layer-rule.
 
 Cards inside glass panels are `controlcenter/Tile.qml`. Avoid nesting cards
 in cards: a submenu is one flat list directly on the panel.
@@ -100,8 +113,8 @@ buffer reallocation, and that is what makes animations stutter. The pattern
    bar*. That keeps the bar clickable while a panel is open, and the empty
    area doubles as the click-outside-to-close catcher.
 3. All motion is QML (clip height, opacity, translate) on the GPU.
-4. Blur comes from `Glass` (a QML blur), not a niri layer-rule, so it can
-   follow the animated shape.
+4. Blur comes from `Glass` while moving and from a separate `GlassBackdrop`
+   surface (sized once) while still, never from resizing the panel surface.
 
 ## Interaction
 
@@ -120,6 +133,11 @@ buffer reallocation, and that is what makes animations stutter. The pattern
   `privacy`, `tray`), and opening one closes the control center (and vice
   versa).
 - Close on an outside click or Esc. Esc in a submenu goes back first.
+- Close on keyboard window actions too: `Niri.userAction` (workspace
+  switch, focus change, window move/resize, overview) closes every panel
+  and popout. Open/close of our own panels moves focus, so `Ui.quiet(ms)`
+  suppresses this briefly; call it before any shell action that relayouts
+  windows itself (the Displays page does).
 - Hover-only popouts (privacy tooltip) are non-modal and fully click-through.
 - Every panel is reachable over IPC (`qs ipc call cc …`, `qs ipc call bar …`)
   so it can be bound to a key. Add the binding to `niri/binds.kdl` with a

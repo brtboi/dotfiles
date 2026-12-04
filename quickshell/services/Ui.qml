@@ -18,7 +18,23 @@ Singleton {
     property string popout: ""
     property string popoutOutput: ""
 
+    // Close panels/popouts when the user does something with windows from
+    // the keyboard (Alt+Tab, Mod+arrows, workspace switch, overview, ...).
+    // Ignored briefly after we open something (opening/closing moves focus)
+    // and after our own changes that relayout windows (e.g. display scale).
+    property real quietUntil: 0
+    function quiet(ms) { quietUntil = Math.max(quietUntil, Date.now() + ms); }
+    Connections {
+        target: Niri
+        function onUserAction() {
+            if (Date.now() < root.quietUntil) return;
+            root.ccOpen = false;
+            root.popout = "";
+        }
+    }
+
     function togglePopout(name, output) {
+        quiet(400);
         if (popout === name) { popout = ""; return; }
         popoutOutput = output || focusedOutput();
         ccOpen = false;
@@ -31,6 +47,7 @@ Singleton {
     }
 
     function openCc(output, page) {
+        quiet(400);
         popout = "";
         ccStartPage = page || "main";
         if (ccOpen) { ccPageRequested(ccStartPage); return; }
@@ -51,6 +68,7 @@ Singleton {
         function toggle(): void { root.toggleCc(""); }
         function open(): void { root.openCc(""); }
         function close(): void { root.closeCc(); }
+        function isOpen(): bool { return root.ccOpen; }
         function settings(): void { root.openSettings(); }
         function wifi(): void { root.openCc("", "wifi"); }
         function bluetooth(): void { root.openCc("", "bluetooth"); }

@@ -85,6 +85,20 @@ PanelWindow {
         }
     }
 
+    // Live blur while the panel sits still (snapshot during animations).
+    readonly property bool still: Ui.ccOpen && progress === 1 && !hostAnim.running
+    GlassBackdrop {
+        id: backdrop
+        screen: win.targetScreen
+        radius: 26
+        active: win.still
+        area: Qt.rect(panel.x, Theme.barHeight + panel.y, panel.width, panel.height)
+    }
+    // Swap to live once niri has had a moment to show the backdrop; swap
+    // back to the snapshot immediately when anything starts moving.
+    Timer { id: goLive; interval: 120; onTriggered: glass.live = win.still }
+    onStillChanged: { if (still) goLive.restart(); else glass.live = false; }
+
     // Click outside the panel (below the bar) → close.
     MouseArea {
         anchors.fill: parent
@@ -152,7 +166,7 @@ PanelWindow {
                 y: panel.pad
                 width: panel.width - panel.pad * 2
                 height: win.pageItem(win.page)?.implicitHeight ?? 0
-                Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { id: hostAnim; duration: 260; easing.type: Easing.OutCubic } }
 
                 // Main sits to the left, submenus to the right; the current
                 // one slides to x = 0.

@@ -20,6 +20,7 @@ ColumnLayout {
 
     function refresh() { query.running = true; }
     function apply(args) {
+        Ui.quiet(2500);   // relayout events from this change aren't user actions
         setter.command = ["niri", "msg", "output"].concat(args);
         setter.running = true;
     }

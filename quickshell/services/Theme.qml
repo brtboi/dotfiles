@@ -20,5 +20,5 @@ Singleton {
     readonly property int glassBlur: 64           // blur radius (px, max 64)
     readonly property real glassSaturation: 0.2   // extra color in the blur
     readonly property real glassOutline: 0.55     // outline alpha
-    readonly property real glassTileOpacity: 0.38 // cards inside glass panels
+    readonly property real glassTileOpacity: 0.75 // cards/buttons inside glass panels
 }

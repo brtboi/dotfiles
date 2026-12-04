@@ -139,7 +139,18 @@ Singleton {
         dispatch.running = true;
     }
 
+    // Something the user did to windows/workspaces (almost always from the
+    // keyboard: while a shell panel is open its surface covers the screen,
+    // so the mouse can't change focus). Panels close on this.
+    signal userAction()
+
     function handle(ev) {
+        if (ev.WorkspaceActivated || ev.WorkspaceActiveWindowChanged
+            || (ev.WindowFocusChanged && ev.WindowFocusChanged.id !== null)
+            || ev.WindowLayoutsChanged
+            || ev.OverviewOpenedOrClosed?.is_open)
+            Qt.callLater(userAction);
+
         if (ev.WorkspacesChanged) {
             workspaces = ev.WorkspacesChanged.workspaces.slice()
                 .sort((a, b) => (a.output ?? "").localeCompare(b.output ?? "") || a.idx - b.idx);

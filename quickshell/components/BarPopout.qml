@@ -43,7 +43,18 @@ PanelWindow {
     readonly property real fullHeight: Math.round(contentHeight + padding * 2)
     // Follows fullHeight smoothly while open (content changes, submenus).
     property real shownHeight: fullHeight
-    Behavior on shownHeight { enabled: root.progress === 1; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on shownHeight { enabled: root.progress === 1; NumberAnimation { id: heightAnim; duration: 220; easing.type: Easing.OutCubic } }
+
+    // Live blur while the card sits still (snapshot during animations).
+    readonly property bool still: open && progress === 1 && !heightAnim.running
+    GlassBackdrop {
+        screen: root.screen
+        radius: 22
+        active: root.still
+        area: Qt.rect(card.x, Theme.barHeight + card.y, card.width, card.height)
+    }
+    Timer { id: goLive; interval: 120; onTriggered: glass.live = root.still }
+    onStillChanged: { if (still) goLive.restart(); else glass.live = false; }
 
     visible: true
     anchors { top: true; left: true }

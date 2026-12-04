@@ -11,7 +11,8 @@ import "../services"
 // Done in QML instead of by niri so the blur is part of the shape: it can
 // grow/shrink/clip with any animation at GPU speed (niri can only blur a
 // whole layer surface, and resizing the surface per frame stutters).
-// The snapshot is static: call capture() right before showing.
+// The snapshot is static (call capture() right before showing), so while
+// the panel sits still a GlassBackdrop swaps in niri's live blur (`live`).
 //
 // Strength and transparency come from Theme.glass*.
 ClippingRectangle {
@@ -21,6 +22,9 @@ ClippingRectangle {
     property point screenPos: Qt.point(0, 0)  // our top-left on that screen
     property color tint: Theme.glassTint
     property real tintOpacity: Theme.glassOpacity
+    // True while a GlassBackdrop provides live niri blur behind us: the
+    // snapshot is hidden and only tint + outline are drawn.
+    property bool live: false
 
     radius: 22
     color: "transparent"
@@ -37,6 +41,7 @@ ClippingRectangle {
         height: root.screen?.height ?? 0
         captureSource: root.screen
         live: false
+        visible: !root.live
         paintCursor: false
         layer.enabled: true
         layer.effect: MultiEffect {
