@@ -189,11 +189,13 @@ Pill {
             border.width: 1.5
             border.color: Qt.tint(Colors.surfaceText, Qt.alpha(Colors.primary, ccToggle.pos))
 
+            // Constant size and a whole-pixel y, so the knob only moves
+            // sideways (a size change re-rounds its vertical position).
             Rectangle {
-                width: 6 + 1 * ccToggle.pos
-                height: width
-                radius: width / 2
-                anchors.verticalCenter: parent.verticalCenter
+                width: 6
+                height: 6
+                radius: 3
+                y: Math.round((parent.height - height) / 2)
                 x: 3 + (parent.width - width - 6) * ccToggle.pos
                 color: Qt.tint(Colors.surfaceText, Qt.alpha(Colors.primaryText, ccToggle.pos))
             }

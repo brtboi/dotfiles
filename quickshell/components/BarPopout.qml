@@ -41,6 +41,9 @@ PanelWindow {
     // Sized from the content's implicit height (childrenRect would loop).
     readonly property real contentHeight: body.children.reduce((h, c) => Math.max(h, c.y + c.implicitHeight), 0)
     readonly property real fullHeight: Math.round(contentHeight + padding * 2)
+    // Follows fullHeight smoothly while open (content changes, submenus).
+    property real shownHeight: fullHeight
+    Behavior on shownHeight { enabled: root.progress === 1; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
     visible: true
     anchors { top: true; left: true }
@@ -67,7 +70,7 @@ PanelWindow {
         x: root.anchorX
         y: 4
         width: root.cardWidth
-        height: root.fullHeight * root.progress
+        height: root.shownHeight * root.progress
         visible: root.shown
         clip: true
         opacity: Math.min(1, root.progress * 4)

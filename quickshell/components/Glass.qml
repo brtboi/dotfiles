@@ -19,7 +19,7 @@ ClippingRectangle {
 
     required property var screen          // ShellScreen to snapshot
     property point screenPos: Qt.point(0, 0)  // our top-left on that screen
-    property color tint: Colors.surfaceContainer
+    property color tint: Theme.glassTint
     property real tintOpacity: Theme.glassOpacity
 
     radius: 22
@@ -45,7 +45,6 @@ ClippingRectangle {
             blur: 1.0
             blurMax: Theme.glassBlur
             saturation: Theme.glassSaturation
-            brightness: -Theme.glassDim
         }
     }
 

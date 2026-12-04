@@ -46,7 +46,7 @@ PanelWindow {
         spacing: Theme.gap
 
         PrivacyIndicator { screenName: bar.screen?.name ?? "" }
-        Tray { window: bar }
+        Tray { window: bar; screenName: bar.screen?.name ?? "" }
         Status { screenName: bar.screen?.name ?? "" }
     }
 }
