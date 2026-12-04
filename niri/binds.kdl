@@ -18,6 +18,10 @@ binds {
     Mod+D      hotkey-overlay-title="Duplicate window (new window of this app, to the right)" { spawn-sh "~/.config/niri/scripts/niri-apps duplicate"; }
     Mod+Shift+T hotkey-overlay-title="Reopen last closed app" { spawn-sh "~/.config/niri/scripts/niri-apps reopen"; }
 
+    // ---------- Shell (quickshell) ----------
+    Mod+A repeat=false hotkey-overlay-title="Control center (arrows, Enter, Esc)" { spawn "qs" "ipc" "call" "cc" "toggle"; }
+    Mod+I repeat=false hotkey-overlay-title="Settings" { spawn "qs" "ipc" "call" "cc" "settings"; }
+
     // ---------- Close ----------
     Mod+W repeat=false hotkey-overlay-title="Close window" { close-window; }
     Mod+Q repeat=false hotkey-overlay-title=null { close-window; }

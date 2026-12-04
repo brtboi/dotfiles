@@ -6,3 +6,7 @@ border-size=2
 border-radius=8
 default-timeout=5000
 max-visible=5
+
+# Toggled by the quickshell control center (makoctl mode -t do-not-disturb)
+[mode=do-not-disturb]
+invisible=1

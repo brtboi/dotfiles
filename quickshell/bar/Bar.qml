@@ -17,6 +17,12 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-bar"
     WlrLayershell.layer: WlrLayer.Top
 
+    // "Stay Awake" toggle in the control center.
+    IdleInhibitor {
+        window: bar
+        enabled: Ui.caffeine
+    }
+
     // Left: workspaces + focused window
     RowLayout {
         anchors { left: parent.left; leftMargin: Theme.edgeMargin; verticalCenter: parent.verticalCenter }
@@ -40,9 +46,16 @@ PanelWindow {
 
         Pill {
             padding: 2
+            spacing: 0
+            IconButton {
+                icon: "toggle_on"
+                fill: Ui.ccOpen ? 1 : 0
+                iconColor: Ui.ccOpen ? Colors.primary : Colors.surfaceText
+                onClicked: Ui.toggleCc(bar.screen?.name ?? "")
+            }
             IconButton {
                 icon: "settings"
-                onClicked: Quickshell.execDetached(["systemsettings"])
+                onClicked: Ui.openSettings()
             }
         }
     }

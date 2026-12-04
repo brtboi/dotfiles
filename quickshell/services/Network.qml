@@ -3,44 +3,175 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Connection summary from nmcli; refreshed whenever `nmcli monitor` reports a change.
+// NetworkManager state via nmcli; refreshed whenever `nmcli monitor`
+// reports a change. Also scans/lists Wi-Fi networks and connects to them.
 Singleton {
     id: root
 
     property string type: "none"     // "wifi" | "ethernet" | "none"
     property string ssid: ""
     property int signal: 0
+    property bool wifiEnabled: true
+
+    // [{ ssid, signal, secure, enterprise, active, known }], strongest first
+    property var networks: []
+    property bool scanning: false
+    property string connecting: ""   // ssid being connected to
+    property string error: ""        // last connection error
 
     readonly property string icon: {
         if (type === "ethernet") return "lan";
-        if (type !== "wifi") return "wifi_off";
-        if (signal >= 60) return "wifi";
-        if (signal >= 30) return "wifi_2_bar";
+        if (type !== "wifi") return wifiEnabled ? "wifi_find" : "wifi_off";
+        return signalIcon(signal);
+    }
+
+    function signalIcon(s) {
+        if (s >= 60) return "wifi";
+        if (s >= 30) return "wifi_2_bar";
         return "wifi_1_bar";
+    }
+
+    // nmcli -t escapes ':' inside fields as '\:'.
+    function splitTerse(line) {
+        const out = [];
+        let cur = "";
+        for (let i = 0; i < line.length; i++) {
+            const c = line[i];
+            if (c === "\\" && i + 1 < line.length) { cur += line[++i]; continue; }
+            if (c === ":") { out.push(cur); cur = ""; continue; }
+            cur += c;
+        }
+        out.push(cur);
+        return out;
     }
 
     function refresh() { query.running = true; }
 
+    // Two passes: cached results right away, then a fresh scan (can take
+    // ~10s when NetworkManager's cache is stale) that replaces them.
+    property bool fresh: false
+    function scan() {
+        if (scanner.running) return;
+        scanning = true;
+        fresh = false;
+        scanner.running = true;
+    }
+
+    function setWifiEnabled(on) {
+        wifiEnabled = on;
+        Quickshell.execDetached(["nmcli", "radio", "wifi", on ? "on" : "off"]);
+    }
+
+    // password is only used for networks NetworkManager doesn't know yet.
+    function connect(net, password) {
+        if (connector.running) return;
+        error = "";
+        connecting = net.ssid;
+        if (net.known)
+            connector.command = ["nmcli", "-w", "20", "connection", "up", "id", net.ssid];
+        else if (password)
+            connector.command = ["nmcli", "-w", "20", "device", "wifi", "connect", net.ssid, "password", password];
+        else
+            connector.command = ["nmcli", "-w", "20", "device", "wifi", "connect", net.ssid];
+        connector.running = true;
+    }
+
+    function disconnect() {
+        Quickshell.execDetached(["sh", "-c", "nmcli -t -f DEVICE,TYPE dev | grep ':wifi$' | cut -d: -f1 | head -1 | xargs -r nmcli dev disconnect"]);
+    }
+
+    function openSettings() {
+        Ui.closeCc();
+        Quickshell.execDetached(["kcmshell6", "kcm_networkmanagement"]);
+    }
+
     Process {
         id: query
         command: ["sh", "-c",
-            "nmcli -t -f TYPE,STATE dev | grep -m1 -E '^(ethernet|wifi):connected$' | cut -d: -f1; " +
-            "nmcli -t -f ACTIVE,SIGNAL,SSID dev wifi list --rescan no | grep -m1 '^yes:'"]
+            "echo \"radio:$(nmcli radio wifi)\"; " +
+            "nmcli -t -f TYPE,STATE dev | grep -m1 -E '^(ethernet|wifi):connected$' | sed 's/^/dev:/'; " +
+            "nmcli -t -f ACTIVE,SIGNAL,SSID dev wifi list --rescan no | grep -m1 '^yes:' | sed 's/^/active:/'"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const lines = text.trim().split("\n");
-                const t = lines[0] || "none";
-                root.type = t === "wifi" || t === "ethernet" ? t : "none";
-                const wifi = (lines[1] || "").split(":");
-                root.signal = parseInt(wifi[1]) || 0;
-                root.ssid = wifi.slice(2).join(":").replace(/\\:/g, ":");
+                let type = "none", ssid = "", signal = 0;
+                for (const line of text.split("\n")) {
+                    if (line.startsWith("radio:")) root.wifiEnabled = line.slice(6).trim() === "enabled";
+                    else if (line.startsWith("dev:")) type = line.slice(4).split(":")[0];
+                    else if (line.startsWith("active:")) {
+                        const f = root.splitTerse(line.slice(7));
+                        signal = parseInt(f[1]) || 0;
+                        ssid = f.slice(2).join(":");
+                    }
+                }
+                root.type = type;
+                root.ssid = ssid;
+                root.signal = signal;
             }
         }
     }
 
     Process {
+        id: scanner
+        property bool wasFresh: false
+        onRunningChanged: if (running) wasFresh = root.fresh
+        onExited: if (!wasFresh && root.fresh) running = true
+        command: ["sh", "-c",
+            "nmcli -t -f NAME,TYPE connection show | grep ':802-11-wireless$' | sed 's/^/known:/'; " +
+            "nmcli -t -f IN-USE,SIGNAL,SECURITY,SSID dev wifi list --rescan \"$1\" | sed 's/^/net:/'",
+            "sh", root.fresh ? "yes" : "no"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const known = new Set();
+                const bySsid = {};
+                for (const line of text.split("\n")) {
+                    if (line.startsWith("known:")) {
+                        known.add(root.splitTerse(line.slice(6))[0]);
+                    } else if (line.startsWith("net:")) {
+                        const f = root.splitTerse(line.slice(4));
+                        const ssid = f.slice(3).join(":");
+                        if (!ssid) continue;
+                        const n = {
+                            ssid,
+                            signal: parseInt(f[1]) || 0,
+                            secure: f[2] !== "" && f[2] !== "--",
+                            enterprise: f[2].includes("802.1X"),
+                            active: f[0] === "*"
+                        };
+                        const prev = bySsid[ssid];
+                        if (!prev) bySsid[ssid] = n;
+                        else {
+                            prev.active = prev.active || n.active;
+                            prev.signal = Math.max(prev.signal, n.signal);
+                        }
+                    }
+                }
+                root.networks = Object.values(bySsid)
+                    .map(n => Object.assign(n, { known: known.has(n.ssid) }))
+                    .sort((a, b) => (b.active - a.active) || (b.known - a.known) || (b.signal - a.signal));
+                if (!root.fresh) {
+                    root.fresh = true;          // onExited starts the fresh pass
+                } else {
+                    root.scanning = false;
+                }
+            }
+        }
+    }
+
+    Process {
+        id: connector
+        stderr: StdioCollector { id: connectErr }
+        onExited: code => {
+            if (code !== 0) root.error = (connectErr.text.trim().split("\n").pop() || "Couldn't connect").replace(/^Error:\s*/, "");
+            root.connecting = "";
+            root.refresh();
+            root.scan();
+        }
+    }
+
+    Process {
         running: true
-        command: ["nmcli", "monitor"]
+        // pdeathsig: exit with the shell instead of lingering as an orphan.
+        command: ["setpriv", "--pdeathsig", "TERM", "nmcli", "monitor"]
         stdout: SplitParser { onRead: debounce.restart() }
     }
 

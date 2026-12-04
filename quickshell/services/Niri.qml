@@ -193,7 +193,7 @@ Singleton {
     Process {
         id: stream
         running: true
-        command: ["niri", "msg", "-j", "event-stream"]
+        command: ["setpriv", "--pdeathsig", "TERM", "niri", "msg", "-j", "event-stream"]
         stdout: SplitParser {
             onRead: line => {
                 try { root.handle(JSON.parse(line)); }
