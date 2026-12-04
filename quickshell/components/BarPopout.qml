@@ -3,13 +3,12 @@ import Quickshell.Wayland
 import QtQuick
 import "../services"
 
-// A card that drops down from the bar, centered under `anchorItem`.
-// Its own layer surface (namespace "quickshell-popout", blurred by niri).
-// Modal popouts close on an outside click or Esc; non-modal ones are
-// hover tooltips that never take input focus.
-// Like the control center, the surface is never resized per frame (that's
-// what made it choppy): it stays mapped at 1x1 while closed, takes its full
-// size on open, and the reveal is animated in QML.
+// A frosted-glass card that drops down from the bar, centered under
+// `anchorItem`. Same model as the control center: one surface covering the
+// screen below the bar (bar stays clickable), resized only on open/close,
+// a Glass background, and a GPU clip reveal so the blur grows and retracts
+// with the card. Modal popouts close on an outside click or Esc; non-modal
+// ones are hover tooltips that are fully click-through.
 PanelWindow {
     id: root
 
@@ -24,8 +23,8 @@ PanelWindow {
     property real progress: open ? 1 : 0
     Behavior on progress {
         NumberAnimation {
-            duration: root.open ? 220 : 130
-            easing.type: root.open ? Easing.OutCubic : Easing.InQuad
+            duration: root.open ? 280 : 200
+            easing.type: root.open ? Easing.OutQuint : Easing.OutCubic
         }
     }
 
@@ -36,16 +35,18 @@ PanelWindow {
         const sw = screen?.width ?? 1920;
         anchorX = Math.round(Math.max(Theme.edgeMargin, Math.min(sw - cardWidth - Theme.edgeMargin, p.x - cardWidth / 2)));
     }
-    onOpenChanged: if (open) reposition()
+    onOpenChanged: if (open) { reposition(); glass.capture(); }
 
     readonly property bool shown: open || progress > 0
-    visible: true
-    anchors { top: true; left: true }
-    margins { top: Theme.barHeight + 4; left: anchorX }
-    implicitWidth: shown ? cardWidth : 1
     // Sized from the content's implicit height (childrenRect would loop).
     readonly property real contentHeight: body.children.reduce((h, c) => Math.max(h, c.y + c.implicitHeight), 0)
-    implicitHeight: shown ? Math.max(1, Math.round(contentHeight + padding * 2)) : 1
+    readonly property real fullHeight: Math.round(contentHeight + padding * 2)
+
+    visible: true
+    anchors { top: true; left: true }
+    margins { top: Theme.barHeight }
+    implicitWidth: shown ? (screen?.width ?? 1) : 1
+    implicitHeight: shown ? (screen?.height ?? 1) - Theme.barHeight : 1
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
@@ -54,38 +55,41 @@ PanelWindow {
     mask: shown && modal ? null : emptyRegion
     Region { id: emptyRegion }
 
-    // Invisible fullscreen layer behind a modal popout: click outside closes.
-    PanelWindow {
-        screen: root.screen
-        visible: root.modal && root.open
-        anchors { top: true; bottom: true; left: true; right: true }
-        color: "transparent"
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "quickshell-popout-catcher"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        MouseArea { anchors.fill: parent; onClicked: root.dismissed() }
+    // Outside click → close.
+    MouseArea {
+        anchors.fill: parent
+        enabled: root.open && root.modal
+        onClicked: root.dismissed()
     }
 
-    Rectangle {
-        anchors.fill: parent
-        radius: 22
-        color: Qt.alpha(Colors.surfaceContainer, 0.78)
-        border.width: 1
-        border.color: Qt.alpha(Colors.outlineVariant, 0.6)
+    Item {
+        id: card
+        x: root.anchorX
+        y: 4
+        width: root.cardWidth
+        height: Math.max(44, root.fullHeight * root.progress)
+        visible: root.shown
         clip: true
         focus: true
-        visible: root.shown
-        opacity: root.progress
-        layer.enabled: root.progress > 0 && root.progress < 1
         Keys.onEscapePressed: root.dismissed()
+
+        MouseArea { anchors.fill: parent }   // swallow clicks inside
+
+        Glass {
+            id: glass
+            width: parent.width
+            height: parent.height
+            radius: 22
+            screen: root.screen
+            screenPos: Qt.point(card.x, Theme.barHeight + card.y)
+        }
 
         Item {
             id: body
             x: root.padding
             y: root.padding
             width: root.cardWidth - root.padding * 2
-            transform: Translate { y: -10 * (1 - root.progress) }
+            opacity: Math.min(1, root.progress * 1.4)
         }
     }
 }

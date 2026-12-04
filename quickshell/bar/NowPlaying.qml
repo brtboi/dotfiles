@@ -5,9 +5,10 @@ import QtQuick.Layouts
 import "../components"
 import "../services"
 
-// Now-playing pill (whatever's playing, Spotify preferred). Left click
-// plays/pauses; right click opens a small popout with art, controls and a
-// seekable progress bar; scroll skips tracks.
+// Now-playing pill (whatever's playing, Spotify preferred). The icon is a
+// play/pause button (shows ▶ while paused); clicking anywhere else opens a
+// small popout with art, controls and a seekable progress bar; scroll
+// skips tracks.
 Pill {
     id: root
 
@@ -19,11 +20,27 @@ Pill {
     padding: 10
     spacing: 6
 
-    MaterialIcon {
-        icon: root.player?.isPlaying ? "graphic_eq" : "music_note"
-        size: 15
-        fill: 1
-        color: Colors.primary
+    // Play/pause button.
+    Item {
+        id: playBtn
+        z: 1
+        Layout.leftMargin: -5
+        implicitWidth: 22
+        implicitHeight: 22
+        Rectangle {
+            anchors.fill: parent
+            radius: width / 2
+            color: Colors.primary
+            opacity: playMouse.pressed ? 0.20 : playMouse.containsMouse ? 0.12 : 0
+            Behavior on opacity { NumberAnimation { duration: 120 } }
+        }
+        MaterialIcon {
+            anchors.centerIn: parent
+            icon: root.player?.isPlaying ? "graphic_eq" : "play_arrow"
+            size: root.player?.isPlaying ? 15 : 18
+            fill: 1
+            color: Colors.primary
+        }
     }
     Text {
         Layout.maximumWidth: 220
@@ -41,14 +58,28 @@ Pill {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: m => {
-            if (m.button === Qt.RightButton) Ui.togglePopout("media", root.screenName);
-            else root.player?.togglePlaying();
+            if (m.button === Qt.MiddleButton) root.player?.togglePlaying();
+            else Ui.togglePopout("media", root.screenName);
         }
         onWheel: w => {
             if (!root.player) return;
             if (w.angleDelta.y < 0 && root.player.canGoNext) root.player.next();
             else if (w.angleDelta.y > 0 && root.player.canGoPrevious) root.player.previous();
         }
+    }
+
+    // Over the pill-wide area so the icon gets its own clicks.
+    MouseArea {
+        id: playMouse
+        parent: root
+        z: 2
+        x: playBtn.x + root.padding
+        y: (root.height - height) / 2
+        width: playBtn.width
+        height: playBtn.height
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.player?.togglePlaying()
     }
 
     BarPopout {

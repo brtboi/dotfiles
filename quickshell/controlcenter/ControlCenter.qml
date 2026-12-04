@@ -5,16 +5,13 @@ import "../components"
 import "../services"
 
 // macOS-style control center that drops down under the bar's top-right.
-// Two layer surfaces: an invisible fullscreen "catcher" that closes it on
-// any outside click, and the panel itself, sized to its content so niri can
-// blur what's behind it (layer-rule on namespace "quickshell-cc" in
-// niri/config.kdl).
 //
-// Smoothness: resizing a layer surface costs a compositor round-trip and a
-// GPU buffer reallocation, so the surface is never resized per frame. It
-// stays mapped at 1x1 while closed, jumps to its final size once on open
-// (and once per page change), and the animation itself is pure QML
-// (opacity/translate on the GPU).
+// One layer surface covering the screen *below* the bar (so the bar stays
+// clickable while it's open): clicks outside the panel close it. The panel
+// has a frosted Glass background (QML blur of a screen snapshot), so the
+// whole reveal/retract — blur included — is a GPU animation of the panel's
+// clip height; the surface itself is only resized on open and close (it
+// stays mapped at 1x1 while closed so opening never waits on creation).
 //
 // Keys: arrows move focus, Enter/Space activate, Left/Right adjust sliders,
 // Esc goes back from a submenu or closes.
@@ -27,9 +24,9 @@ PanelWindow {
 
     screen: targetScreen
     anchors { top: true; right: true }
-    margins { top: Theme.barHeight + 4; right: Theme.edgeMargin }
-    implicitWidth: shown ? 360 : 1
-    implicitHeight: shown ? Math.max(1, fullHeight) : 1
+    margins { top: Theme.barHeight }
+    implicitWidth: shown ? (targetScreen?.width ?? 1) : 1
+    implicitHeight: shown ? (targetScreen?.height ?? 1) - Theme.barHeight : 1
     mask: shown ? null : noInput
     Region { id: noInput }
     color: "transparent"
@@ -37,31 +34,16 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-cc"
     WlrLayershell.keyboardFocus: Ui.ccOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-    // Invisible fullscreen layer below the panel: any click outside closes.
-    PanelWindow {
-        screen: win.targetScreen
-        visible: Ui.ccOpen
-        anchors { top: true; bottom: true; left: true; right: true }
-        color: "transparent"
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "quickshell-cc-catcher"
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        MouseArea { anchors.fill: parent; onClicked: win.close() }
-    }
+    visible: true
 
     // 0 = closed, 1 = open; drives the drop-down animation.
     property real progress: Ui.ccOpen ? 1 : 0
     Behavior on progress {
         NumberAnimation {
-            duration: Ui.ccOpen ? 260 : 150
-            easing.type: Ui.ccOpen ? Easing.OutCubic : Easing.InQuad
+            duration: Ui.ccOpen ? 320 : 220
+            easing.type: Ui.ccOpen ? Easing.OutQuint : Easing.OutCubic
         }
     }
-    // Always mapped (1x1 and click-through while closed) so opening never
-    // waits on surface creation.
-    visible: true
 
     // ---- page navigation ----
     property string page: "main"
@@ -89,6 +71,7 @@ PanelWindow {
         target: Ui
         function onCcOpenChanged() {
             if (Ui.ccOpen) {
+                glass.capture();
                 win.page = "main";
                 win.openers = [];
                 CcNav.keyboard = false;
@@ -100,6 +83,13 @@ PanelWindow {
             if (page === "main") { win.page = "main"; win.openers = []; Qt.callLater(() => CcNav.focusFirst(mainPage)); }
             else if (page !== win.page) win.push(page);
         }
+    }
+
+    // Click outside the panel (below the bar) → close.
+    MouseArea {
+        anchors.fill: parent
+        enabled: Ui.ccOpen
+        onClicked: win.close()
     }
 
     Item {
@@ -120,26 +110,38 @@ PanelWindow {
             }
         }
 
-        Rectangle {
+        // Reveal: the panel's clip grows down from the bar (and retracts
+        // up on close) with the glass and content inside it.
+        Item {
             id: panel
 
             readonly property int pad: 12
-            anchors.fill: parent
+            readonly property real eased: win.progress
 
-            // Translucent; niri blurs the windows behind it.
-            radius: 26
-            color: Qt.alpha(Colors.surfaceContainer, 0.72)
-            border.width: 1
-            border.color: Qt.alpha(Colors.outlineVariant, 0.6)
-            clip: true
+            x: (win.targetScreen?.width ?? 0) - width - Theme.edgeMargin
+            y: 4
+            width: 360
+            height: Math.max(52, win.fullHeight * eased)
             visible: win.shown
-            opacity: win.progress
-            layer.enabled: win.progress < 1 && win.progress > 0   // fade as one texture
+            clip: true
 
-            // Content drops in slightly as the panel fades in.
+            // Swallow clicks so they don't reach the close-on-outside area.
+            MouseArea { anchors.fill: parent }
+
+            Glass {
+                id: glass
+                width: parent.width
+                height: parent.height
+                radius: 26
+                screen: win.targetScreen
+                screenPos: Qt.point(panel.x, Theme.barHeight + panel.y)
+            }
+
+            // Content fades in a touch behind the reveal.
             Item {
-                anchors.fill: parent
-                transform: Translate { y: -12 * (1 - win.progress) }
+                width: parent.width
+                height: win.fullHeight
+                opacity: Math.min(1, win.progress * 1.4)
 
             Item {
                 id: host
@@ -147,6 +149,7 @@ PanelWindow {
                 y: panel.pad
                 width: panel.width - panel.pad * 2
                 height: win.pageItem(win.page)?.implicitHeight ?? 0
+                Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
                 // Main sits to the left, submenus to the right; the current
                 // one slides to x = 0.

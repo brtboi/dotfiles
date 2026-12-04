@@ -24,6 +24,7 @@ Pill {
         property string label: ""
         property color tint: Colors.surfaceText
         property real fill: 1
+        property real flip: 0            // degrees around the vertical axis
         signal clicked(var mouse)
         signal wheel(var wheel)
 
@@ -44,10 +45,17 @@ Pill {
             spacing: 4
 
             MaterialIcon {
+                id: glyph
                 anchors.verticalCenter: parent.verticalCenter
                 icon: si.icon
                 fill: si.fill
                 color: si.tint
+                transform: Rotation {
+                    origin.x: glyph.width / 2
+                    origin.y: glyph.height / 2
+                    axis { x: 0; y: 1; z: 0 }
+                    angle: si.flip
+                }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -159,8 +167,11 @@ Pill {
     }
 
     // --- control center ---
+    // Knob on the left while closed; flips over to the right when open.
     StatusItem {
         icon: "toggle_on"
+        flip: Ui.ccOpen ? 0 : 180
+        Behavior on flip { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
         fill: Ui.ccOpen ? 1 : 0
         tint: Ui.ccOpen ? Colors.primary : Colors.surfaceText
         onClicked: Ui.toggleCc(root.screenName)   // left or right

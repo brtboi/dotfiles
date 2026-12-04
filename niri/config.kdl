@@ -124,23 +124,4 @@ window-rule {
 // All key bindings live here (kept separate so themes/shells can add their own files).
 include "binds.kdl"
 
-// Frosted-glass control center: blur whatever is behind the quickshell panel.
-// (xray off so it blurs the windows underneath, not just the wallpaper.)
-layer-rule {
-    match namespace="^quickshell-cc$"
-    geometry-corner-radius 26
-    background-effect {
-        blur true
-        xray false
-    }
-}
 
-// Bar popouts (media, privacy) get the same frosted glass.
-layer-rule {
-    match namespace="^quickshell-popout$"
-    geometry-corner-radius 22
-    background-effect {
-        blur true
-        xray false
-    }
-}

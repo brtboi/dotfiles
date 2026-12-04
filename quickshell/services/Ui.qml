@@ -21,6 +21,7 @@ Singleton {
     function togglePopout(name, output) {
         if (popout === name) { popout = ""; return; }
         popoutOutput = output || focusedOutput();
+        ccOpen = false;
         popout = name;
     }
 
