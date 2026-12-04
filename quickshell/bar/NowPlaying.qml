@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Widgets
+import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Layouts
 import "../components"
@@ -92,21 +93,21 @@ Pill {
 
         Column {
             width: parent.width
-            spacing: 12
+            spacing: 8
 
             Row {
                 width: parent.width
                 spacing: 12
 
                 ClippingRectangle {
-                    width: 64; height: 64
-                    radius: 12
+                    width: 52; height: 52
+                    radius: 10
                     color: Colors.surfaceContainerHighest
                     MaterialIcon {
                         anchors.centerIn: parent
                         visible: art.status !== Image.Ready
                         icon: "music_note"
-                        size: 28
+                        size: 24
                         color: Colors.surfaceVariantText
                     }
                     Image {
@@ -118,26 +119,37 @@ Pill {
                     }
                 }
                 Column {
-                    width: parent.width - 76
+                    width: parent.width - 64
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
+                    spacing: 1
                     Label { width: parent.width; text: Media.title; font.weight: Font.DemiBold; font.pixelSize: Theme.fontSize + 1; elide: Text.ElideRight }
                     Label { width: parent.width; text: Media.artist; secondary: true; visible: text !== ""; elide: Text.ElideRight }
-                    Label { width: parent.width; text: root.player?.identity ?? ""; secondary: true; font.pixelSize: Theme.fontSize - 2; elide: Text.ElideRight }
                 }
             }
 
-            // Progress (click/drag to seek when the player allows it).
-            Column {
+            // Progress: "1:38 ━━━━━━──── 3:55" on one line; click to seek.
+            Item {
                 width: parent.width
-                spacing: 4
+                height: 14
                 visible: Media.length > 0
 
+                Label {
+                    id: posLabel
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 30
+                    text: Media.fmt(Media.position)
+                    secondary: true
+                    font.pixelSize: Theme.fontSize - 2
+                    font.features: ({ "tnum": 1 })
+                }
                 Item {
-                    width: parent.width
+                    anchors.left: posLabel.right
+                    anchors.right: lenLabel.left
+                    anchors.leftMargin: 6
+                    anchors.rightMargin: 6
+                    anchors.verticalCenter: parent.verticalCenter
                     height: 12
                     Rectangle {
-                        id: track
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
                         height: 4
@@ -158,30 +170,45 @@ Pill {
                         onClicked: m => root.player.position = Media.length * Math.max(0, Math.min(1, m.x / width))
                     }
                 }
-                Item {
-                    width: parent.width
-                    height: 14
-                    Label { text: Media.fmt(Media.position); secondary: true; font.pixelSize: Theme.fontSize - 2; font.features: ({ "tnum": 1 }) }
-                    Label { anchors.right: parent.right; text: Media.fmt(Media.length); secondary: true; font.pixelSize: Theme.fontSize - 2; font.features: ({ "tnum": 1 }) }
+                Label {
+                    id: lenLabel
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 30
+                    horizontalAlignment: Text.AlignRight
+                    text: Media.fmt(Media.length)
+                    secondary: true
+                    font.pixelSize: Theme.fontSize - 2
+                    font.features: ({ "tnum": 1 })
                 }
             }
 
+            // shuffle · prev · play/pause · next · repeat
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 18
+                spacing: 10
+
+                IconButton {
+                    readonly property bool on: root.player?.shuffle ?? false
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 30; icon: "shuffle"
+                    iconColor: on ? Colors.primary : Colors.surfaceVariantText
+                    visible: root.player?.shuffleSupported ?? false
+                    onClicked: root.player.shuffle = !on
+                }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    size: 36; icon: "skip_previous"; fill: 1
+                    size: 32; icon: "skip_previous"; fill: 1
                     opacity: root.player?.canGoPrevious ? 1 : 0.4
                     onClicked: if (root.player?.canGoPrevious) root.player.previous()
                 }
                 Rectangle {
-                    width: 44; height: 44; radius: 22
+                    width: 38; height: 38; radius: 19
                     color: Colors.primary
                     MaterialIcon {
                         anchors.centerIn: parent
                         icon: root.player?.isPlaying ? "pause" : "play_arrow"
-                        size: 24; fill: 1
+                        size: 22; fill: 1
                         color: Colors.primaryText
                     }
                     MouseArea {
@@ -192,9 +219,22 @@ Pill {
                 }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
-                    size: 36; icon: "skip_next"; fill: 1
+                    size: 32; icon: "skip_next"; fill: 1
                     opacity: root.player?.canGoNext ? 1 : 0.4
                     onClicked: if (root.player?.canGoNext) root.player.next()
+                }
+                // Off → repeat all → repeat one → off
+                IconButton {
+                    readonly property int st: root.player?.loopState ?? MprisLoopState.None
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: 30
+                    icon: st === MprisLoopState.Track ? "repeat_one" : "repeat"
+                    iconColor: st === MprisLoopState.None ? Colors.surfaceVariantText : Colors.primary
+                    visible: root.player?.loopSupported ?? false
+                    onClicked: root.player.loopState =
+                        st === MprisLoopState.None ? MprisLoopState.Playlist
+                        : st === MprisLoopState.Playlist ? MprisLoopState.Track
+                        : MprisLoopState.None
                 }
             }
         }
