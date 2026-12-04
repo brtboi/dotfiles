@@ -2,8 +2,11 @@ import QtQuick
 import "../components"
 import "../services"
 
-// Thick MD3-style slider with the icon inside the filled track.
-// Keyboard: Left/Right (or Enter/Space then arrows) adjust by `step`.
+// Thick MD3-style slider. The filled part never shrinks below a circle at
+// its left end, and the icon sits centered in that circle (so at 0 it's a
+// circle with the icon in it). Clicking the icon emits iconClicked (e.g.
+// mute); dragging/clicking anywhere else sets the value.
+// Keyboard: Left/Right adjust by `step`, Enter/Space = iconClicked.
 Focusable {
     id: root
 
@@ -42,8 +45,7 @@ Focusable {
     }
 
     MaterialIcon {
-        anchors.left: parent.left
-        anchors.leftMargin: 8
+        x: (root.height - width) / 2
         anchors.verticalCenter: parent.verticalCenter
         icon: root.icon
         size: 16
@@ -58,5 +60,13 @@ Focusable {
         onPressed: m => { root.forceActiveFocus(); root.setFromX(m.x); }
         onPositionChanged: m => { if (pressed) root.setFromX(m.x); }
         onWheel: w => root.moved(Math.max(0, Math.min(1, root.value + (w.angleDelta.y > 0 ? root.step : -root.step))))
+    }
+
+    // Icon hit area (above the drag area).
+    MouseArea {
+        width: root.height
+        height: root.height
+        cursorShape: Qt.PointingHandCursor
+        onClicked: { root.forceActiveFocus(); root.iconClicked(); }
     }
 }

@@ -45,5 +45,7 @@ Singleton {
         function bluetooth(): void { root.openCc("", "bluetooth"); }
         function sound(): void { root.openCc("", "sound"); }
         function power(): void { root.openCc("", "power"); }
+        function kdeconnect(): void { root.openCc("", "kdeconnect"); }
+        function display(): void { root.openCc("", "display"); }
     }
 }

@@ -5,21 +5,42 @@ import "../components"
 import "../services"
 
 // macOS-style control center that drops down under the bar's top-right.
-// Fullscreen transparent overlay so clicking anywhere outside closes it and
-// it can grab the keyboard while open.
+// Two layer surfaces: an invisible fullscreen "catcher" that closes it on
+// any outside click, and the panel itself, sized to its content so niri can
+// blur what's behind it (layer-rule on namespace "quickshell-cc" in
+// niri/config.kdl). The panel reveals downward as it opens.
 //
 // Keys: arrows move focus, Enter/Space activate, Left/Right adjust sliders,
 // Esc goes back from a submenu or closes.
 PanelWindow {
     id: win
 
-    screen: Quickshell.screens.find(s => s.name === Ui.ccOutput) ?? Quickshell.screens[0]
-    anchors { top: true; bottom: true; left: true; right: true }
+    readonly property var targetScreen: Quickshell.screens.find(s => s.name === Ui.ccOutput) ?? Quickshell.screens[0]
+    readonly property int fullHeight: host.height + panel.pad * 2
+
+    screen: targetScreen
+    anchors { top: true; right: true }
+    margins { top: Theme.barHeight + 4; right: Theme.edgeMargin }
+    implicitWidth: 360
+    implicitHeight: Math.max(1, Math.round(fullHeight * progress))
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-cc"
     WlrLayershell.keyboardFocus: Ui.ccOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    // Invisible fullscreen layer below the panel: any click outside closes.
+    PanelWindow {
+        screen: win.targetScreen
+        visible: win.visible
+        anchors { top: true; bottom: true; left: true; right: true }
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "quickshell-cc-catcher"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        MouseArea { anchors.fill: parent; onClicked: win.close() }
+    }
 
     // 0 = closed, 1 = open; drives the drop-down animation.
     property real progress: Ui.ccOpen ? 1 : 0
@@ -49,7 +70,8 @@ PanelWindow {
     }
     function close() { Ui.closeCc(); }
     function pageItem(name) {
-        return { main: mainPage, wifi: wifiPage.item, bluetooth: btPage.item, sound: soundPage.item, power: powerPage.item }[name] ?? mainPage;
+        return { main: mainPage, wifi: wifiPage.item, bluetooth: btPage.item, sound: soundPage.item,
+                 power: powerPage.item, kdeconnect: kdePage.item, display: displayPage.item }[name] ?? mainPage;
     }
 
     Connections {
@@ -67,12 +89,6 @@ PanelWindow {
             if (page === "main") { win.page = "main"; win.openers = []; Qt.callLater(() => CcNav.focusFirst(mainPage)); }
             else if (page !== win.page) win.push(page);
         }
-    }
-
-    // Click outside → close.
-    MouseArea {
-        anchors.fill: parent
-        onClicked: win.close()
     }
 
     Item {
@@ -97,33 +113,20 @@ PanelWindow {
             id: panel
 
             readonly property int pad: 12
-            width: 360
-            height: host.height + pad * 2
-            anchors.top: parent.top
-            anchors.right: parent.right
-            anchors.topMargin: Theme.barHeight + 4
-            anchors.rightMargin: Theme.edgeMargin
+            anchors.fill: parent
 
+            // Translucent; niri blurs the windows behind it.
             radius: 26
-            color: Qt.alpha(Colors.surfaceContainer, 0.97)
+            color: Qt.alpha(Colors.surfaceContainer, 0.72)
             border.width: 1
             border.color: Qt.alpha(Colors.outlineVariant, 0.6)
             clip: true
 
-            // Drop-down: fade + slide down + grow from the top-right corner.
-            opacity: win.progress
-            transform: [
-                Scale {
-                    origin.x: panel.width
-                    origin.y: 0
-                    xScale: 0.9 + 0.1 * win.progress
-                    yScale: 0.82 + 0.18 * win.progress
-                },
-                Translate { y: -14 * (1 - win.progress) }
-            ]
-
-            // Swallow clicks so they don't reach the close-on-click-outside area.
-            MouseArea { anchors.fill: parent }
+            // Content fades and settles while the window reveals downward.
+            Item {
+                anchors.fill: parent
+                opacity: win.progress
+                transform: Translate { y: -10 * (1 - win.progress) }
 
             Item {
                 id: host
@@ -184,6 +187,17 @@ PanelWindow {
                     current: win.page === "power"
                     source: Component { PowerPage { host: win } }
                 }
+                SubPage {
+                    id: kdePage
+                    current: win.page === "kdeconnect"
+                    source: Component { KdeConnectPage { host: win } }
+                }
+                SubPage {
+                    id: displayPage
+                    current: win.page === "display"
+                    source: Component { DisplayPage { host: win } }
+                }
+            }
             }
         }
     }

@@ -8,8 +8,9 @@ import QtQuick.Layouts
 import "../components"
 import "../services"
 
-// Control center home: connectivity + toggles, power mode, brightness,
-// volume, now playing, and quick actions.
+// Control center home: connectivity (Wi-Fi, Bluetooth, Airplane) + toggles
+// (Do Not Disturb, Stay Awake, KDE Connect), power mode, brightness, volume,
+// now playing, and quick actions.
 ColumnLayout {
     id: root
 
@@ -21,6 +22,7 @@ ColumnLayout {
     component ConnRow: Item {
         id: cr
         property bool isDefault: false
+        property bool hasMenu: true
         property string icon
         property bool on
         property string title
@@ -28,7 +30,7 @@ ColumnLayout {
         signal toggle()
         signal open()
         width: parent.width
-        height: 44
+        height: 42
 
         CircleToggle {
             id: circle
@@ -46,7 +48,7 @@ ColumnLayout {
             height: 40
             radius: 12
             ccDefault: cr.isDefault
-            onActivated: cr.open()
+            onActivated: cr.hasMenu ? cr.open() : cr.toggle()
 
             Column {
                 anchors.left: parent.left
@@ -61,6 +63,7 @@ ColumnLayout {
                 anchors.right: parent.right
                 anchors.rightMargin: 2
                 anchors.verticalCenter: parent.verticalCenter
+                visible: cr.hasMenu
                 icon: "chevron_right"
                 size: 18
                 color: Colors.surfaceVariantText
@@ -68,45 +71,103 @@ ColumnLayout {
         }
     }
 
+    // Compact toggle tile; the right column's three of these share the
+    // connectivity tile's height. Optional chevron when it opens a submenu.
     component SquareToggle: Tile {
         id: st
         property string icon
         property bool on
         property string title
         property string subtitle
+        property bool hasMenu: false
         signal toggle()
         Layout.fillWidth: true
-        implicitHeight: 44 + 20
+        Layout.fillHeight: true
+        implicitHeight: 42
 
         Focusable {
             anchors.fill: parent
             radius: parent.radius
             onActivated: st.toggle()
 
-            Row {
-                anchors.left: parent.left
-                anchors.leftMargin: 10
-                anchors.right: parent.right
+            Rectangle {
+                id: stCircle
+                x: 8
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 10
-
-                Rectangle {
-                    width: 34; height: 34; radius: 17
-                    color: st.on ? Colors.primary : Colors.surfaceContainerHighest
-                    Behavior on color { ColorAnimation { duration: 180 } }
-                    MaterialIcon {
-                        anchors.centerIn: parent
-                        icon: st.icon
-                        size: 18
-                        fill: st.on ? 1 : 0
-                        color: st.on ? Colors.primaryText : Colors.surfaceText
-                    }
+                width: 30; height: 30; radius: 15
+                color: st.on ? Colors.primary : Colors.surfaceContainerHighest
+                Behavior on color { ColorAnimation { duration: 180 } }
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    icon: st.icon
+                    size: 17
+                    fill: st.on ? 1 : 0
+                    color: st.on ? Colors.primaryText : Colors.surfaceText
                 }
-                Column {
+            }
+            Column {
+                anchors.left: stCircle.right
+                anchors.leftMargin: 8
+                anchors.right: stChevron.visible ? stChevron.left : parent.right
+                anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                Label { width: parent.width; text: st.title; font.pixelSize: Theme.fontSize - 1 }
+                Label { width: parent.width; text: st.subtitle; secondary: true; visible: text !== ""; font.pixelSize: Theme.fontSize - 2 }
+            }
+            MaterialIcon {
+                id: stChevron
+                anchors.right: parent.right
+                anchors.rightMargin: 6
+                anchors.verticalCenter: parent.verticalCenter
+                visible: st.hasMenu
+                icon: "chevron_right"
+                size: 16
+                color: Colors.surfaceVariantText
+            }
+        }
+    }
+
+    // Tile header: title on the left, an optional clickable "value  >" on
+    // the right that opens a submenu; both on one vertically-centered row.
+    component TileHeader: Item {
+        id: th
+        property string title
+        property string value
+        property bool hasMenu: true
+        signal open()
+        height: 26
+
+        Label {
+            x: 4
+            anchors.verticalCenter: parent.verticalCenter
+            text: th.title
+        }
+        Focusable {
+            visible: th.hasMenu
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            height: parent.height
+            width: Math.min(valueRow.implicitWidth + 16, th.width * 0.65)
+            radius: 13
+            onActivated: th.open()
+
+            Row {
+                id: valueRow
+                anchors.right: parent.right
+                anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+                Label {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 44 - 10
-                    Label { width: parent.width; text: st.title }
-                    Label { width: parent.width; text: st.subtitle; secondary: true }
+                    width: Math.min(implicitWidth, th.width * 0.65 - 40)
+                    text: th.value
+                    secondary: true
+                }
+                MaterialIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    icon: "chevron_right"
+                    size: 18
+                    color: Colors.surfaceVariantText
                 }
             }
         }
@@ -155,20 +216,20 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.fillHeight: true
-            implicitHeight: conn.implicitHeight + 20
+            implicitHeight: conn.implicitHeight + 16
 
             Column {
                 id: conn
                 anchors.fill: parent
-                anchors.margins: 10
-                spacing: 6
+                anchors.margins: 8
+                spacing: 2
 
 
                 ConnRow {
                     icon: Network.type === "ethernet" ? "lan" : Network.wifiEnabled ? "wifi" : "wifi_off"
                     on: Network.wifiEnabled
                     title: "Wi-Fi"
-            isDefault: true
+                    isDefault: true
                     subtitle: !Network.wifiEnabled ? "Off"
                             : Network.type === "wifi" ? Network.ssid
                             : Network.type === "ethernet" ? "Ethernet" : "Not connected"
@@ -187,29 +248,47 @@ ColumnLayout {
                     onToggle: if (adapter) adapter.enabled = !adapter.enabled
                     onOpen: root.host.push("bluetooth")
                 }
+
+                ConnRow {
+                    hasMenu: false
+                    icon: "flight"
+                    on: Network.airplane
+                    title: "Airplane Mode"
+                    subtitle: Network.airplane ? "On" : "Off"
+                    onToggle: Network.setAirplane(!Network.airplane)
+                }
             }
         }
 
-        // Square toggles stacked on the right.
+        // Compact toggles stacked on the right.
         ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
-            spacing: root.gap
+            Layout.fillHeight: true
+            spacing: 6
 
 
             SquareToggle {
                 icon: "do_not_disturb_on"
                 on: Dnd.enabled
                 title: "Do Not Disturb"
-                subtitle: Dnd.enabled ? "On" : "Off"
                 onToggle: Dnd.toggle()
             }
             SquareToggle {
                 icon: "coffee"
                 on: Ui.caffeine
                 title: "Stay Awake"
-                subtitle: Ui.caffeine ? "Screen stays on" : "Off"
                 onToggle: Ui.caffeine = !Ui.caffeine
+            }
+            SquareToggle {
+                readonly property var phone: KdeConnect.reachable[0] ?? null
+                hasMenu: true
+                icon: "smartphone"
+                on: phone !== null
+                title: phone ? phone.name : "KDE Connect"
+                subtitle: phone ? (phone.battery >= 0 ? phone.battery + "%" + (phone.charging ? " · charging" : "") : "Connected")
+                                : KdeConnect.available ? "Not reachable" : ""
+                onToggle: root.host.push("kdeconnect")
             }
         }
     }
@@ -282,10 +361,19 @@ ColumnLayout {
     // ---------- display ----------
     Tile {
         Layout.fillWidth: true
-        implicitHeight: 76
+        implicitHeight: 82
         visible: Brightness.available
 
-        Label { x: 14; y: 10; text: "Display" }
+        TileHeader {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 8
+            anchors.leftMargin: 10
+            title: "Display"
+            value: "Displays"
+            onOpen: root.host.push("display")
+        }
 
         Slider {
             anchors.left: parent.left
@@ -294,6 +382,7 @@ ColumnLayout {
             anchors.margins: 10
             icon: "light_mode"
             value: Brightness.value
+            onIconClicked: Brightness.set(Brightness.value > 0.02 ? 0.01 : 0.5)
             onMoved: v => Brightness.set(v)
         }
     }
@@ -302,39 +391,20 @@ ColumnLayout {
     Tile {
         id: sound
         Layout.fillWidth: true
-        implicitHeight: 76
+        implicitHeight: 82
 
         readonly property PwNode sink: Pipewire.defaultAudioSink
         PwObjectTracker { objects: [sound.sink] }
 
-        Label {
-            x: 14; y: 10
-            text: "Sound"
-        }
-        Label {
-            anchors.right: soundMore.left
-            anchors.rightMargin: 4
-            y: 10
-            width: parent.width * 0.55
-            horizontalAlignment: Text.AlignRight
-            secondary: true
-            text: Audio.shortName(sound.sink)
-        }
-
-        Focusable {
-            id: soundMore
+        TileHeader {
+            anchors.left: parent.left
             anchors.right: parent.right
-            anchors.rightMargin: 8
-            y: 5
-            width: 26
-            height: 26
-            onActivated: root.host.push("sound")
-            MaterialIcon {
-                anchors.centerIn: parent
-                icon: "chevron_right"
-                size: 18
-                color: Colors.surfaceVariantText
-            }
+            anchors.top: parent.top
+            anchors.margins: 8
+            anchors.leftMargin: 10
+            title: "Sound"
+            value: Audio.shortName(sound.sink)
+            onOpen: root.host.push("sound")
         }
 
         Slider {
@@ -440,6 +510,11 @@ ColumnLayout {
             icon: "screenshot_region"
             label: "Screenshot"
             onActivated: { root.host.close(); Quickshell.execDetached(["sh", "-c", "sleep 0.3; niri msg action screenshot"]); }
+        }
+        ActionButton {
+            icon: "colorize"
+            label: "Color"
+            onActivated: { root.host.close(); Quickshell.execDetached(["sh", "-c", "sleep 0.3; ~/.config/niri/scripts/pick-color"]); }
         }
         ActionButton {
             icon: "settings"

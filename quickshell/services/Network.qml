@@ -12,6 +12,7 @@ Singleton {
     property string ssid: ""
     property int signal: 0
     property bool wifiEnabled: true
+    property bool airplane: false    // every radio soft-blocked via rfkill
 
     // [{ ssid, signal, secure, enterprise, active, known }], strongest first
     property var networks: []
@@ -57,6 +58,15 @@ Singleton {
         scanner.running = true;
     }
 
+    // Airplane mode = rfkill soft-block of all radios (Wi-Fi + Bluetooth);
+    // /dev/rfkill is user-writable through logind's seat ACL.
+    function setAirplane(on) {
+        airplane = on;
+        Quickshell.execDetached(["sh", "-c", (on ? "rfkill block all" : "rfkill unblock all") + "; sleep 0.5"]);
+        rfkillTimer.restart();
+    }
+    Timer { id: rfkillTimer; interval: 800; onTriggered: root.refresh() }
+
     function setWifiEnabled(on) {
         wifiEnabled = on;
         Quickshell.execDetached(["nmcli", "radio", "wifi", on ? "on" : "off"]);
@@ -89,6 +99,7 @@ Singleton {
         id: query
         command: ["sh", "-c",
             "echo \"radio:$(nmcli radio wifi)\"; " +
+            "echo \"rfkill:$(rfkill -rn -o SOFT | sort -u | tr '\\n' ' ')\"; " +
             "nmcli -t -f TYPE,STATE dev | grep -m1 -E '^(ethernet|wifi):connected$' | sed 's/^/dev:/'; " +
             "nmcli -t -f ACTIVE,SIGNAL,SSID dev wifi list --rescan no | grep -m1 '^yes:' | sed 's/^/active:/'"]
         stdout: StdioCollector {
@@ -96,6 +107,7 @@ Singleton {
                 let type = "none", ssid = "", signal = 0;
                 for (const line of text.split("\n")) {
                     if (line.startsWith("radio:")) root.wifiEnabled = line.slice(6).trim() === "enabled";
+                    else if (line.startsWith("rfkill:")) root.airplane = line.slice(7).trim() === "blocked";
                     else if (line.startsWith("dev:")) type = line.slice(4).split(":")[0];
                     else if (line.startsWith("active:")) {
                         const f = root.splitTerse(line.slice(7));
