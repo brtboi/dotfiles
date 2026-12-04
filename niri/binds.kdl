@@ -124,6 +124,14 @@ binds {
     XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02-"; }
     XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
     XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
+    // Media keys (also what Bluetooth earbud buttons send). Play and Pause
+    // both toggle, so the buttons work even if the earbuds' idea of the play
+    // state is out of sync. Skips KDE Connect's phone player.
+    XF86AudioPlay  allow-when-locked=true { spawn "playerctl" "--ignore-player=kdeconnect" "play-pause"; }
+    XF86AudioPause allow-when-locked=true { spawn "playerctl" "--ignore-player=kdeconnect" "play-pause"; }
+    XF86AudioStop  allow-when-locked=true { spawn "playerctl" "--ignore-player=kdeconnect" "stop"; }
+    XF86AudioNext  allow-when-locked=true { spawn "playerctl" "--ignore-player=kdeconnect" "next"; }
+    XF86AudioPrev  allow-when-locked=true { spawn "playerctl" "--ignore-player=kdeconnect" "previous"; }
     XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "set" "5%+"; }
     XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
 
