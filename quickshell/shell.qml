@@ -4,6 +4,7 @@ import Quickshell
 import QtQuick
 import "bar"
 import "controlcenter"
+import "lock"
 import "services"
 
 ShellRoot {
@@ -16,4 +17,5 @@ ShellRoot {
     }
 
     ControlCenter {}
+    Lock {}
 }

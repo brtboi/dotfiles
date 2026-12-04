@@ -130,7 +130,7 @@ binds {
     Mod+MouseMiddle hotkey-overlay-title=null { spawn "true"; }
 
     // ---------- Session ----------
-    Mod+Alt+L   hotkey-overlay-title="Lock screen" { spawn "swaylock"; }
+    Mod+Alt+L   hotkey-overlay-title="Lock screen" { spawn-sh "~/.config/niri/scripts/lock"; }
     Mod+Escape  allow-inhibiting=false hotkey-overlay-title=null { toggle-keyboard-shortcuts-inhibit; }
     Mod+Shift+E hotkey-overlay-title="Log out of niri" { quit; }
 }

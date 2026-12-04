@@ -434,7 +434,7 @@ ColumnLayout {
         ActionButton {
             icon: "lock"
             label: "Lock"
-            onActivated: { root.host.close(); Quickshell.execDetached(["swaylock", "-f"]); }
+            onActivated: { root.host.close(); Quickshell.execDetached(["sh", "-c", "~/.config/niri/scripts/lock"]); }
         }
         ActionButton {
             icon: "screenshot_region"

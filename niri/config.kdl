@@ -65,7 +65,7 @@ spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
 // Wallpaper: drop an image at ~/.config/niri/wallpaper.png (falls back to a solid color)
 spawn-sh-at-startup "swaybg -m fill -i ~/.config/niri/wallpaper.png || swaybg -c '#1e1e2e'"
 // Lock after 10 min idle, screens off after 15, lock before sleep
-spawn-sh-at-startup "swayidle -w timeout 600 'swaylock -f' timeout 900 'niri msg action power-off-monitors' before-sleep 'swaylock -f'"
+spawn-sh-at-startup "swayidle -w timeout 600 '~/.config/niri/scripts/lock' timeout 900 'niri msg action power-off-monitors' before-sleep '~/.config/niri/scripts/lock'"
 
 // xwayland-satellite is picked up automatically when installed.
 
