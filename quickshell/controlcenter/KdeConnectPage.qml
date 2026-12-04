@@ -31,7 +31,7 @@ ColumnLayout {
                 anchors.centerIn: parent
                 spacing: 3
                 MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: act.icon; size: 20 }
-                Label { anchors.horizontalCenter: parent.horizontalCenter; text: act.label; secondary: true; font.pixelSize: Theme.fontSize - 2 }
+                Label { anchors.horizontalCenter: parent.horizontalCenter; text: act.label; secondary: true }
             }
         }
     }

@@ -7,6 +7,10 @@ Focusable {
     id: root
 
     property string icon
+    // Faint full glyph drawn behind `icon`, e.g. "wifi" behind "wifi_1_bar":
+    // partial-signal glyphs only draw the bottom of the fan, so on their own
+    // they look low in the circle.
+    property string iconBackdrop: ""
     property bool iconFilled: false
     property bool highlighted: false        // e.g. connected network / active device
     property string title
@@ -35,6 +39,15 @@ Focusable {
         color: root.highlighted ? Colors.primary : Colors.surfaceContainerHighest
         Behavior on color { ColorAnimation { duration: 180 } }
 
+        MaterialIcon {
+            anchors.centerIn: parent
+            visible: root.iconBackdrop !== "" && root.iconBackdrop !== root.icon
+            icon: root.iconBackdrop
+            size: 17
+            fill: 1
+            color: root.highlighted ? Colors.primaryText : Colors.surfaceText
+            opacity: 0.25
+        }
         MaterialIcon {
             anchors.centerIn: parent
             icon: root.icon

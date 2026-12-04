@@ -121,9 +121,12 @@ PanelWindow {
             x: (win.targetScreen?.width ?? 0) - width - Theme.edgeMargin
             y: 4
             width: 360
-            height: Math.max(52, win.fullHeight * eased)
+            height: win.fullHeight * eased
             visible: win.shown
             clip: true
+            // The last bit of the close (and first of the open) is a fade,
+            // so no empty sliver of glass lingers.
+            opacity: Math.min(1, win.progress * 4)
 
             // Swallow clicks so they don't reach the close-on-outside area.
             MouseArea { anchors.fill: parent }

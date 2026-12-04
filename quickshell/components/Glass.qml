@@ -45,6 +45,7 @@ ClippingRectangle {
             blur: 1.0
             blurMax: Theme.glassBlur
             saturation: Theme.glassSaturation
+            brightness: -Theme.glassDim
         }
     }
 

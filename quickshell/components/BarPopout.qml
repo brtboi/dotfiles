@@ -67,9 +67,10 @@ PanelWindow {
         x: root.anchorX
         y: 4
         width: root.cardWidth
-        height: Math.max(44, root.fullHeight * root.progress)
+        height: root.fullHeight * root.progress
         visible: root.shown
         clip: true
+        opacity: Math.min(1, root.progress * 4)
         focus: true
         Keys.onEscapePressed: root.dismissed()
 

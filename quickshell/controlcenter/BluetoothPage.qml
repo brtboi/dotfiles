@@ -39,67 +39,62 @@ ColumnLayout {
         onToggled: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
     }
 
-    Tile {
+    // One flat list (no card inside the panel).
+    ColumnLayout {
+        id: body
         Layout.fillWidth: true
-        implicitHeight: body.implicitHeight + 12
+        spacing: 2
 
-        ColumnLayout {
-            id: body
-            anchors.fill: parent
-            anchors.margins: 6
-            spacing: 2
+        Label {
+            Layout.fillWidth: true
+            Layout.margins: 8
+            visible: !root.adapter?.enabled || root.devices.length === 0
+            secondary: true
+            text: !root.adapter?.enabled ? "Bluetooth is off" : "No paired devices"
+        }
 
-            Label {
-                Layout.fillWidth: true
-                Layout.margins: 8
-                visible: !root.adapter?.enabled || root.devices.length === 0
-                secondary: true
-                text: !root.adapter?.enabled ? "Bluetooth is off" : "No paired devices"
-            }
+        ScrollList {
+            Layout.fillWidth: true
+            visible: (root.adapter?.enabled ?? false) && root.devices.length > 0
+            maxHeight: 300
 
-            ScrollList {
-                Layout.fillWidth: true
-                visible: (root.adapter?.enabled ?? false) && root.devices.length > 0
-                maxHeight: 300
+            Repeater {
+                model: root.devices
 
-                Repeater {
-                    model: root.devices
-
-                    ListRow {
-                        required property var modelData
-                        readonly property bool busy_: modelData.state === BluetoothDeviceState.Connecting
-                                                    || modelData.state === BluetoothDeviceState.Disconnecting
-                        width: parent.width
-                        icon: root.deviceIcon(modelData)
-                        highlighted: modelData.connected
-                        title: modelData.name || modelData.deviceName || modelData.address
-                        subtitle: busy_ ? (modelData.connected ? "Disconnecting…" : "Connecting…")
-                                : modelData.connected
-                                    ? "Connected" + (modelData.batteryAvailable ? " · " + Math.round(modelData.battery * 100) + "%" : "")
-                                    : "Not connected"
-                        busy: busy_
-                        trailingIcon: modelData.connected ? "check" : ""
-                        onActivated: modelData.connected ? modelData.disconnect() : modelData.connect()
-                    }
+                ListRow {
+                    required property var modelData
+                    readonly property bool busy_: modelData.state === BluetoothDeviceState.Connecting
+                                                || modelData.state === BluetoothDeviceState.Disconnecting
+                    width: parent.width
+                    icon: root.deviceIcon(modelData)
+                    highlighted: modelData.connected
+                    title: modelData.name || modelData.deviceName || modelData.address
+                    subtitle: busy_ ? (modelData.connected ? "Disconnecting…" : "Connecting…")
+                            : modelData.connected
+                                ? "Connected" + (modelData.batteryAvailable ? " · " + Math.round(modelData.battery * 100) + "%" : "")
+                                : "Not connected"
+                    busy: busy_
+                    trailingIcon: modelData.connected ? "check" : ""
+                    onActivated: modelData.connected ? modelData.disconnect() : modelData.connect()
                 }
             }
+        }
 
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.leftMargin: 8
-                Layout.rightMargin: 8
-                Layout.topMargin: 2
-                Layout.bottomMargin: 2
-                implicitHeight: 1
-                color: Colors.outlineVariant
-            }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+            Layout.rightMargin: 8
+            Layout.topMargin: 2
+            Layout.bottomMargin: 2
+            implicitHeight: 1
+            color: Colors.outlineVariant
+        }
 
-            ListRow {
-                Layout.fillWidth: true
-                icon: "settings"
-                title: "Bluetooth Settings…"
-                onActivated: { root.host.close(); Quickshell.execDetached(["kcmshell6", "kcm_bluetooth"]); }
-            }
+        ListRow {
+            Layout.fillWidth: true
+            icon: "settings"
+            title: "Bluetooth Settings…"
+            onActivated: { root.host.close(); Quickshell.execDetached(["kcmshell6", "kcm_bluetooth"]); }
         }
     }
 }

@@ -21,7 +21,6 @@ ColumnLayout {
         Layout.leftMargin: 8
         Layout.topMargin: 2
         secondary: true
-        font.pixelSize: Theme.fontSize - 1
         font.weight: Font.Medium
     }
 
@@ -117,7 +116,6 @@ ColumnLayout {
                             anchors.rightMargin: 8
                             y: 4
                             text: Audio.appName(appRow.modelData)
-                            font.pixelSize: Theme.fontSize - 1
                         }
                         Slider {
                             anchors.left: appIcon.right

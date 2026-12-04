@@ -24,7 +24,6 @@ Pill {
         property string label: ""
         property color tint: Colors.surfaceText
         property real fill: 1
-        property real flip: 0            // degrees around the vertical axis
         signal clicked(var mouse)
         signal wheel(var wheel)
 
@@ -50,12 +49,6 @@ Pill {
                 icon: si.icon
                 fill: si.fill
                 color: si.tint
-                transform: Rotation {
-                    origin.x: glyph.width / 2
-                    origin.y: glyph.height / 2
-                    axis { x: 0; y: 1; z: 0 }
-                    angle: si.flip
-                }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -167,13 +160,52 @@ Pill {
     }
 
     // --- control center ---
-    // Knob on the left while closed; flips over to the right when open.
-    StatusItem {
-        icon: "toggle_on"
-        flip: Ui.ccOpen ? 0 : 180
-        Behavior on flip { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
-        fill: Ui.ccOpen ? 1 : 0
-        tint: Ui.ccOpen ? Colors.primary : Colors.surfaceText
-        onClicked: Ui.toggleCc(root.screenName)   // left or right
+    // Control center toggle: a little drawn switch whose knob slides
+    // right (and fills in) while the control center is open.
+    Item {
+        id: ccToggle
+        implicitHeight: Theme.pillHeight - 6
+        implicitWidth: implicitHeight + 8
+        readonly property real t: Ui.ccOpen ? 1 : 0
+        property real pos: t
+        Behavior on pos { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        readonly property color tint: Ui.ccOpen ? Colors.primary : Colors.surfaceText
+
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: ccToggle.tint
+            opacity: ccMouse.pressed ? 0.16 : ccMouse.containsMouse ? 0.10 : 0
+            Behavior on opacity { NumberAnimation { duration: 120 } }
+        }
+
+        Rectangle {
+            id: track
+            anchors.centerIn: parent
+            width: 20
+            height: 12
+            radius: 6
+            color: Qt.alpha(Colors.primary, ccToggle.pos)
+            border.width: 1.5
+            border.color: Qt.tint(Colors.surfaceText, Qt.alpha(Colors.primary, ccToggle.pos))
+
+            Rectangle {
+                width: 6 + 1 * ccToggle.pos
+                height: width
+                radius: width / 2
+                anchors.verticalCenter: parent.verticalCenter
+                x: 3 + (parent.width - width - 6) * ccToggle.pos
+                color: Qt.tint(Colors.surfaceText, Qt.alpha(Colors.primaryText, ccToggle.pos))
+            }
+        }
+
+        MouseArea {
+            id: ccMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: Qt.PointingHandCursor
+            onClicked: Ui.toggleCc(root.screenName)
+        }
     }
 }

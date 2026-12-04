@@ -132,7 +132,6 @@ ColumnLayout {
                             Label {
                                 anchors.centerIn: parent
                                 text: chip.modelData + "×"
-                                font.pixelSize: Theme.fontSize - 1
                                 color: chip.active ? Colors.secondaryContainerText : Colors.surfaceText
                             }
                         }
@@ -147,7 +146,6 @@ ColumnLayout {
         Layout.leftMargin: 6
         secondary: true
         wrapMode: Text.Wrap
-        font.pixelSize: Theme.fontSize - 2
         text: "Changes last until you log out. Make them permanent in niri/config.kdl."
     }
 }

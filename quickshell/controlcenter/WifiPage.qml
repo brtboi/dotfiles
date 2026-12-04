@@ -28,131 +28,126 @@ ColumnLayout {
         onToggled: Network.setWifiEnabled(!Network.wifiEnabled)
     }
 
-    Tile {
+    // One flat list (no card inside the panel).
+    ColumnLayout {
+        id: body
         Layout.fillWidth: true
-        implicitHeight: body.implicitHeight + 12
+        spacing: 2
 
-        ColumnLayout {
-            id: body
-            anchors.fill: parent
-            anchors.margins: 6
-            spacing: 2
+        Label {
+            Layout.fillWidth: true
+            Layout.margins: 8
+            visible: !Network.wifiEnabled || (Network.networks.length === 0)
+            secondary: true
+            text: !Network.wifiEnabled ? "Wi-Fi is off" : Network.scanning ? "Searching…" : "No networks found"
+        }
 
-            Label {
-                Layout.fillWidth: true
-                Layout.margins: 8
-                visible: !Network.wifiEnabled || (Network.networks.length === 0)
-                secondary: true
-                text: !Network.wifiEnabled ? "Wi-Fi is off" : Network.scanning ? "Searching…" : "No networks found"
-            }
+        ScrollList {
+            Layout.fillWidth: true
+            visible: Network.wifiEnabled && Network.networks.length > 0
+            maxHeight: 300
 
-            ScrollList {
-                Layout.fillWidth: true
-                visible: Network.wifiEnabled && Network.networks.length > 0
-                maxHeight: 300
+            Repeater {
+                model: Network.networks
 
-                Repeater {
-                    model: Network.networks
+                Column {
+                    id: entry
+                    required property var modelData
+                    readonly property bool asking: root.askingFor === modelData.ssid
+                    width: parent.width
+                    spacing: 2
 
-                    Column {
-                        id: entry
-                        required property var modelData
-                        readonly property bool asking: root.askingFor === modelData.ssid
+                    ListRow {
                         width: parent.width
-                        spacing: 2
+                        icon: Network.signalIcon(entry.modelData.signal)
+                        iconFilled: true
+                        highlighted: entry.modelData.active
+                        title: entry.modelData.ssid
+                        subtitle: entry.modelData.active ? "Connected"
+                                : Network.connecting === entry.modelData.ssid ? "Connecting…"
+                                : entry.modelData.known ? "Saved" : ""
+                        trailingIcon: entry.modelData.active ? "check"
+                                    : entry.modelData.secure ? "lock" : ""
+                        busy: Network.connecting === entry.modelData.ssid
+                        onActivated: root.choose(entry.modelData)
+                    }
 
-                        ListRow {
-                            width: parent.width
-                            icon: Network.signalIcon(entry.modelData.signal)
-                            iconFilled: true
-                            highlighted: entry.modelData.active
-                            title: entry.modelData.ssid
-                            subtitle: entry.modelData.active ? "Connected"
-                                    : Network.connecting === entry.modelData.ssid ? "Connecting…"
-                                    : entry.modelData.known ? "Saved" : ""
-                            trailingIcon: entry.modelData.active ? "check"
-                                        : entry.modelData.secure ? "lock" : ""
-                            busy: Network.connecting === entry.modelData.ssid
-                            onActivated: root.choose(entry.modelData)
+                    // Password entry for a new secured network.
+                    Rectangle {
+                        visible: entry.asking
+                        width: parent.width
+                        height: 38
+                        radius: 12
+                        color: Colors.surfaceContainerHighest
+                        border.width: pw.activeFocus ? 2 : 0
+                        border.color: Colors.primary
+
+                        MaterialIcon {
+                            id: key
+                            x: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            icon: "key"
+                            size: 16
+                            color: Colors.surfaceVariantText
                         }
-
-                        // Password entry for a new secured network.
-                        Rectangle {
-                            visible: entry.asking
-                            width: parent.width
-                            height: 38
-                            radius: 12
-                            color: Colors.surfaceContainerHighest
-                            border.width: pw.activeFocus ? 2 : 0
-                            border.color: Colors.primary
-
-                            MaterialIcon {
-                                id: key
-                                x: 12
-                                anchors.verticalCenter: parent.verticalCenter
-                                icon: "key"
-                                size: 16
-                                color: Colors.surfaceVariantText
+                        TextInput {
+                            id: pw
+                            readonly property bool ccFocusable: true
+                            anchors.left: key.right
+                            anchors.leftMargin: 8
+                            anchors.right: parent.right
+                            anchors.rightMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            echoMode: TextInput.Password
+                            color: Colors.surfaceText
+                            selectionColor: Colors.primary
+                            font.family: Theme.font
+                            font.pixelSize: Theme.fontSize
+                            clip: true
+                            onVisibleChanged: if (visible) { text = ""; forceActiveFocus(); }
+                            onAccepted: {
+                                Network.connect(entry.modelData, text);
+                                root.askingFor = "";
                             }
-                            TextInput {
-                                id: pw
-                                readonly property bool ccFocusable: true
-                                anchors.left: key.right
-                                anchors.leftMargin: 8
-                                anchors.right: parent.right
-                                anchors.rightMargin: 12
-                                anchors.verticalCenter: parent.verticalCenter
-                                echoMode: TextInput.Password
-                                color: Colors.surfaceText
-                                selectionColor: Colors.primary
-                                font.family: Theme.font
-                                font.pixelSize: Theme.fontSize
-                                clip: true
-                                onVisibleChanged: if (visible) { text = ""; forceActiveFocus(); }
-                                onAccepted: {
-                                    Network.connect(entry.modelData, text);
-                                    root.askingFor = "";
-                                }
 
-                                Label {
-                                    anchors.fill: parent
-                                    visible: pw.text === ""
-                                    secondary: true
-                                    text: "Password — Enter to join"
-                                }
+                            Label {
+                                anchors.fill: parent
+                                visible: pw.text === ""
+                                secondary: true
+                                text: "Password — Enter to join"
                             }
                         }
                     }
                 }
             }
+        }
 
-            Label {
-                Layout.fillWidth: true
-                Layout.leftMargin: 8
-                Layout.rightMargin: 8
-                visible: Network.error !== ""
-                text: Network.error
-                color: Colors.error
-                secondary: true
-                wrapMode: Text.Wrap
-            }
+        Label {
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+            Layout.rightMargin: 8
+            visible: Network.error !== ""
+            text: Network.error
+            color: Colors.error
+            secondary: true
+            wrapMode: Text.Wrap
+        }
 
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.leftMargin: 8
-                Layout.rightMargin: 8
-                Layout.topMargin: 2
-                Layout.bottomMargin: 2
-                implicitHeight: 1
-                color: Colors.outlineVariant
-            }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+            Layout.rightMargin: 8
+            Layout.topMargin: 2
+            Layout.bottomMargin: 2
+            implicitHeight: 1
+            color: Colors.outlineVariant
+        }
 
-            ListRow {
-                Layout.fillWidth: true
-                icon: "settings"
-                title: "Wi-Fi Settings…"
-                onActivated: Network.openSettings()
-            }
+        ListRow {
+            Layout.fillWidth: true
+            icon: "settings"
+            title: "Wi-Fi Settings…"
+            onActivated: Network.openSettings()
         }
     }
 

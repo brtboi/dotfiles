@@ -111,8 +111,8 @@ ColumnLayout {
                 anchors.right: stChevron.visible ? stChevron.left : parent.right
                 anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
-                Label { width: parent.width; text: st.title; font.pixelSize: Theme.fontSize - 1 }
-                Label { width: parent.width; text: st.subtitle; secondary: true; visible: text !== ""; font.pixelSize: Theme.fontSize - 2 }
+                Label { width: parent.width; text: st.title }
+                Label { width: parent.width; text: st.subtitle; secondary: true; visible: text !== "" }
             }
             MaterialIcon {
                 id: stChevron
@@ -200,7 +200,6 @@ ColumnLayout {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: ab.label
                     secondary: true
-                    font.pixelSize: Theme.fontSize - 2
                 }
             }
         }
@@ -349,7 +348,6 @@ ColumnLayout {
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
                             text: seg.modelData.label
-                            font.pixelSize: Theme.fontSize - 1
                             color: seg.active ? Colors.secondaryContainerText : Colors.surfaceText
                         }
                     }
