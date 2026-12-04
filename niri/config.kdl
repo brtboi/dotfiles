@@ -134,3 +134,13 @@ layer-rule {
         xray false
     }
 }
+
+// Bar popouts (media, privacy) get the same frosted glass.
+layer-rule {
+    match namespace="^quickshell-popout$"
+    geometry-corner-radius 22
+    background-effect {
+        blur true
+        xray false
+    }
+}

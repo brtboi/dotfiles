@@ -33,14 +33,19 @@ PanelWindow {
         Stats {}
     }
 
-    // Center: clock
-    Clock { anchors.centerIn: parent }
+    // Center: clock, with now-playing just to its right (clock stays centered)
+    Clock { id: clock; anchors.centerIn: parent }
+    NowPlaying {
+        screenName: bar.screen?.name ?? ""
+        anchors { left: clock.right; leftMargin: Theme.gap; verticalCenter: parent.verticalCenter }
+    }
 
-    // Right: tray, status (+ control center toggle)
+    // Right: mic/camera indicators, tray, status (+ control center toggle)
     RowLayout {
         anchors { right: parent.right; rightMargin: Theme.edgeMargin; verticalCenter: parent.verticalCenter }
         spacing: Theme.gap
 
+        PrivacyIndicator { screenName: bar.screen?.name ?? "" }
         Tray { window: bar }
         Status { screenName: bar.screen?.name ?? "" }
     }

@@ -14,6 +14,15 @@ Singleton {
     property string ccOutput: ""      // output the control center opens on
     property string ccStartPage: "main"
     property bool caffeine: false     // idle inhibitor
+    // Bar popout currently pinned open ("media", "privacy" or ""), and where.
+    property string popout: ""
+    property string popoutOutput: ""
+
+    function togglePopout(name, output) {
+        if (popout === name) { popout = ""; return; }
+        popoutOutput = output || focusedOutput();
+        popout = name;
+    }
 
     function focusedOutput() {
         return Niri.workspaces.find(w => w.is_focused)?.output
@@ -21,6 +30,7 @@ Singleton {
     }
 
     function openCc(output, page) {
+        popout = "";
         ccStartPage = page || "main";
         if (ccOpen) { ccPageRequested(ccStartPage); return; }
         ccOutput = output || focusedOutput();
@@ -47,5 +57,13 @@ Singleton {
         function power(): void { root.openCc("", "power"); }
         function kdeconnect(): void { root.openCc("", "kdeconnect"); }
         function display(): void { root.openCc("", "display"); }
+    }
+
+    //   qs ipc call bar media | privacy   (toggle the bar popouts)
+    IpcHandler {
+        target: "bar"
+        function media(): void { root.togglePopout("media", ""); }
+        function privacy(): void { root.togglePopout("privacy", ""); }
+        function close(): void { root.popout = ""; }
     }
 }
