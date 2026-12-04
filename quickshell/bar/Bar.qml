@@ -36,27 +36,12 @@ PanelWindow {
     // Center: clock
     Clock { anchors.centerIn: parent }
 
-    // Right: tray, status, settings
+    // Right: tray, status (+ control center toggle)
     RowLayout {
         anchors { right: parent.right; rightMargin: Theme.edgeMargin; verticalCenter: parent.verticalCenter }
         spacing: Theme.gap
 
         Tray { window: bar }
-        Status {}
-
-        Pill {
-            padding: 2
-            spacing: 0
-            IconButton {
-                icon: "toggle_on"
-                fill: Ui.ccOpen ? 1 : 0
-                iconColor: Ui.ccOpen ? Colors.primary : Colors.surfaceText
-                onClicked: Ui.toggleCc(bar.screen?.name ?? "")
-            }
-            IconButton {
-                icon: "settings"
-                onClicked: Ui.openSettings()
-            }
-        }
+        Status { screenName: bar.screen?.name ?? "" }
     }
 }

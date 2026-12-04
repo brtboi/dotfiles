@@ -6,9 +6,12 @@ import QtQuick
 import "../components"
 import "../services"
 
-// Network, bluetooth, volume and battery in one pill.
+// Network, bluetooth, volume, battery and the control center toggle in
+// one pill. Wi-Fi / Bluetooth open their control center pages.
 Pill {
     id: root
+
+    property string screenName: ""
 
     padding: 4
     spacing: 2
@@ -73,7 +76,10 @@ Pill {
         icon: Network.icon
         fill: 0
         tint: Network.type === "none" ? Colors.outline : Colors.surfaceText
-        onClicked: Quickshell.execDetached(["kcmshell6", "kcm_networkmanagement"])
+        onClicked: m => {
+            if (m.button === Qt.RightButton) Quickshell.execDetached(["kcmshell6", "kcm_networkmanagement"]);
+            else Ui.openCc(root.screenName, "wifi");
+        }
     }
 
     // --- bluetooth ---
@@ -84,8 +90,8 @@ Pill {
         icon: !adapter?.enabled ? "bluetooth_disabled" : connected ? "bluetooth_connected" : "bluetooth"
         tint: adapter?.enabled ? Colors.surfaceText : Colors.outline
         onClicked: m => {
-            if (m.button === Qt.RightButton) Quickshell.execDetached(["kcmshell6", "kcm_bluetooth"]);
-            else if (adapter) adapter.enabled = !adapter.enabled;
+            if (m.button === Qt.RightButton) { if (adapter) adapter.enabled = !adapter.enabled; }
+            else Ui.openCc(root.screenName, "bluetooth");
         }
     }
 
@@ -102,7 +108,7 @@ Pill {
         label: Math.round(level * 100) + "%"
         tint: muted ? Colors.outline : Colors.surfaceText
         onClicked: m => {
-            if (m.button === Qt.RightButton) Quickshell.execDetached(["kcmshell6", "kcm_pulseaudio"]);
+            if (m.button === Qt.RightButton) Ui.openCc(root.screenName, "sound");
             else if (sink?.audio) sink.audio.muted = !sink.audio.muted;
         }
         onWheel: w => {
@@ -133,5 +139,13 @@ Pill {
             return "battery_" + Math.max(0, Math.round(pct / 100 * 6)) + "_bar";
         }
         onClicked: Quickshell.execDetached(["kcmshell6", "kcm_powerdevilprofilesconfig"])
+    }
+
+    // --- control center ---
+    StatusItem {
+        icon: "toggle_on"
+        fill: Ui.ccOpen ? 1 : 0
+        tint: Ui.ccOpen ? Colors.primary : Colors.surfaceText
+        onClicked: Ui.toggleCc(root.screenName)
     }
 }
