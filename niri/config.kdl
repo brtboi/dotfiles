@@ -23,7 +23,7 @@ input {
     }
 
     focus-follows-mouse max-scroll-amount="0%"
-    warp-mouse-to-focus
+    // warp-mouse-to-focus is off: keyboard focus changes leave the pointer where it is.
 }
 
 // Find output names with: niri msg outputs
