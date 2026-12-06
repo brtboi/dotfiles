@@ -17,6 +17,8 @@ Singleton {
     // Output whose bar is renaming its workspace ("" = none); that bar takes
     // keyboard focus meanwhile.
     property string renamingOutput: ""
+    // Save the inline rename (Enter, Mod+R again, or a click anywhere else).
+    signal commitRename()
     // Bar popout currently pinned open ("media", "privacy" or ""), and where.
     property string popout: ""
     property string popoutOutput: ""
@@ -82,7 +84,7 @@ Singleton {
     }
 
     //   qs ipc call bar media | privacy | calendar | stats   (toggle the bar popouts)
-    //   qs ipc call bar rename   (rename the focused workspace inline; again = cancel)
+    //   qs ipc call bar rename   (rename the focused workspace inline; again = save)
     IpcHandler {
         target: "bar"
         function media(): void { root.togglePopout("media", ""); }
@@ -91,7 +93,7 @@ Singleton {
         function stats(): void { root.togglePopout("stats", ""); }
         function close(): void { root.popout = ""; }
         function rename(): void {
-            if (root.renamingOutput !== "") { root.renamingOutput = ""; return; }   // toggle
+            if (root.renamingOutput !== "") { root.commitRename(); return; }   // again = save
             const ws = Niri.workspaces.find(w => w.is_focused);
             if (!ws) return;
             root.quiet(400);

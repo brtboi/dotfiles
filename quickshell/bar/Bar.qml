@@ -17,8 +17,7 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-bar"
     WlrLayershell.layer: WlrLayer.Top
     // Keyboard only while renaming a workspace inline.
-    WlrLayershell.keyboardFocus: Ui.renamingOutput !== "" && Ui.renamingOutput === (bar.screen?.name ?? "")
-                                 ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: renaming ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     // "Stay Awake" toggle in the control center.
     IdleInhibitor {
@@ -26,12 +25,43 @@ PanelWindow {
         enabled: Ui.caffeine
     }
 
+    readonly property string screenName: bar.screen?.name ?? ""
+    readonly property bool renaming: Ui.renamingOutput !== "" && Ui.renamingOutput === screenName
+
+    // While renaming, a click anywhere else saves the name.
+    ClickCatcher {
+        screen: bar.screen
+        active: bar.renaming
+        onClicked: Ui.commitRename()
+    }
+
+    // Clicks on the bar itself, seen before the pills get them (and then
+    // passed through): save a rename when the click is outside the text
+    // box, and close the control center unless the click is on the status
+    // pill (its icons switch the control center's page instead).
+    MouseArea {
+        anchors.fill: parent
+        z: 1000
+        acceptedButtons: Qt.AllButtons
+        enabled: bar.renaming || Ui.ccOpen
+        function hits(item, m) {
+            if (!item || !item.visible) return false;
+            const p = item.mapFromItem(this, m.x, m.y);
+            return p.x >= 0 && p.y >= 0 && p.x < item.width && p.y < item.height;
+        }
+        onPressed: m => {
+            if (bar.renaming && !hits(workspaces.editorItem, m)) Ui.commitRename();
+            if (Ui.ccOpen && !hits(status, m)) Ui.closeCc();
+            m.accepted = false;
+        }
+    }
+
     // Left: workspaces (+ active name) and system stats
     RowLayout {
         anchors { left: parent.left; leftMargin: Theme.edgeMargin; verticalCenter: parent.verticalCenter }
         spacing: Theme.gap
 
-        Workspaces { output: bar.screen?.name ?? "" }
+        Workspaces { id: workspaces; output: bar.screenName }
         Stats { screenName: bar.screen?.name ?? "" }
     }
 
@@ -53,6 +83,6 @@ PanelWindow {
 
         PrivacyIndicator { screenName: bar.screen?.name ?? "" }
         Tray { window: bar; screenName: bar.screen?.name ?? "" }
-        Status { screenName: bar.screen?.name ?? "" }
+        Status { id: status; screenName: bar.screenName }
     }
 }

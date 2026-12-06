@@ -8,11 +8,13 @@ import "../services"
 // moving first so it stretches like an MD3 tab indicator.
 // After the dots: the active workspace's name, which slides up/down with
 // the switch (niri's workspaces are a vertical strip). Click it to rename
-// (Enter saves, empty name clears it, Esc cancels).
+// (Enter, Mod+R or a click anywhere else saves; an empty name clears it;
+// Esc cancels).
 Pill {
     id: root
 
     property string output: ""
+    readonly property Item editorItem: editorBox   // the bar hit-tests clicks against it
     readonly property var list: Niri.workspacesOn(output)
     readonly property int activeIndex: list.findIndex(w => w.is_active)
 
@@ -98,8 +100,13 @@ Pill {
         id: nameBox
 
         readonly property var ws: root.list[root.activeIndex] ?? null
-        readonly property string label: ws ? (ws.name || "Workspace " + ws.idx) : ""
-        readonly property bool named: !!ws?.name
+        // Just-saved name, shown until niri reports it (no flash of the old one).
+        property var pending: null      // { id, name }
+        readonly property string wsName: ws && pending && pending.id === ws.id ? pending.name : (ws?.name ?? "")
+        readonly property string label: ws ? (wsName || "Workspace " + ws.idx) : ""
+        readonly property bool named: wsName !== ""
+        Timer { id: pendingTimeout; interval: 3000; onTriggered: nameBox.pending = null }
+        onWsChanged: if (pending && ws && ws.id === pending.id && (ws.name ?? "") === pending.name) pending = null
         readonly property bool editing: Ui.renamingOutput !== "" && Ui.renamingOutput === root.output
         property int lastIdx: -1
 
@@ -163,6 +170,7 @@ Pill {
 
         // Inline editor (the bar takes keyboard focus while it's open).
         Rectangle {
+            id: editorBox
             anchors.fill: parent
             visible: nameBox.editing
             radius: height / 2
@@ -190,17 +198,28 @@ Pill {
                     forceActiveFocus();
                 }
                 function finish(save) {
-                    if (save) {
-                        const name = text.trim();
-                        if (name !== "") Quickshell.execDetached(["niri", "msg", "action", "set-workspace-name", name]);
-                        else if (nameBox.ws?.name) Quickshell.execDetached(["niri", "msg", "action", "unset-workspace-name"]);
+                    if (!nameBox.editing) return;
+                    const ws = nameBox.ws;
+                    const name = text.trim();
+                    if (save && ws && name !== (ws.name ?? "")) {
+                        nameBox.pending = { id: ws.id, name: name };
+                        pendingTimeout.restart();
+                        // Name the workspace explicitly: the click that saved this may
+                        // also be switching workspaces.
+                        const ref = ws.name || String(ws.idx);
+                        if (name !== "") Quickshell.execDetached(["niri", "msg", "action", "set-workspace-name", "--workspace", ref, name]);
+                        else Quickshell.execDetached(["niri", "msg", "action", "unset-workspace-name", ref]);
                     }
                     Ui.renamingOutput = "";
+                }
+                Connections {
+                    target: Ui
+                    function onCommitRename() { editor.finish(true); }
                 }
                 Keys.onReturnPressed: finish(true)
                 Keys.onEnterPressed: finish(true)
                 Keys.onEscapePressed: finish(false)
-                onActiveFocusChanged: if (!activeFocus && nameBox.editing) finish(false)
+                onActiveFocusChanged: if (!activeFocus && nameBox.editing) finish(true)
             }
         }
         onEditingChanged: if (editing) Qt.callLater(editor.begin)
