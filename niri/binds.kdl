@@ -43,8 +43,8 @@ binds {
     Mod+Alt+End   hotkey-overlay-title="Move column to end"   { move-column-to-last; }
 
     // ---------- Snap sizing (Shift+J/L horizontal, Shift+I/K vertical; arrows too) ----------
-    Mod+Shift+J hotkey-overlay-title="Snap ←: R¼ R⅓ R½ full L½ L⅓ L¼" { spawn-sh "~/.config/niri/scripts/niri-snap left"; }
-    Mod+Shift+L hotkey-overlay-title="Snap →: L¼ L⅓ L½ full R½ R⅓ R¼" { spawn-sh "~/.config/niri/scripts/niri-snap right"; }
+    Mod+Shift+J hotkey-overlay-title="Window smaller: full → ⅔ → ½ → ⅓" { spawn-sh "~/.config/niri/scripts/column-size smaller"; }
+    Mod+Shift+L hotkey-overlay-title="Window bigger: ⅓ → ½ → ⅔ → full" { spawn-sh "~/.config/niri/scripts/column-size bigger"; }
     Mod+Shift+I hotkey-overlay-title="Snap ↑: bottom½ → full → top½" { spawn-sh "~/.config/niri/scripts/niri-snap up"; }
     Mod+Shift+K hotkey-overlay-title="Snap ↓: top½ → full → bottom½" { spawn-sh "~/.config/niri/scripts/niri-snap down"; }
     Mod+Shift+Left  hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap left"; }
@@ -106,7 +106,7 @@ binds {
     Mod+R       repeat=false hotkey-overlay-title="Rename workspace" { spawn "qs" "ipc" "call" "bar" "rename"; }
     Mod+F       hotkey-overlay-title="Maximize column" { maximize-column; }
     Mod+Shift+F hotkey-overlay-title="Fullscreen" { fullscreen-window; }
-    Mod+Shift+O hotkey-overlay-title="Grow window ⅓ → ½ → full" { spawn-sh "~/.config/niri/scripts/column-size grow"; }
+    Mod+Shift+O hotkey-overlay-title="Window full width" { set-column-width "100%"; }
     Mod+Shift+U hotkey-overlay-title="Shrink window full → ½ → ⅓" { spawn-sh "~/.config/niri/scripts/column-size shrink"; }
     Mod+C       hotkey-overlay-title="Center column" { center-column; }
     Mod+V       hotkey-overlay-title="Float / tile window" { toggle-window-floating; }
