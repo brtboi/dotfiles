@@ -6,6 +6,8 @@ import QtQuick
 // CPU / RAM / GPU usage and CPU package temperature, sampled every 2s by
 // reading /proc and sysfs directly (no subprocesses per sample).
 // GPU busy % (Intel i915) = 1 - (time spent in RC6 sleep / wall time).
+// Network speed = byte counters in /proc/net/dev of the real interfaces
+// (Wi-Fi, Ethernet), so it costs one small file read per sample.
 Singleton {
     id: root
 
@@ -14,6 +16,15 @@ Singleton {
     property real ramUsedGiB: 0
     property real gpu: -1      // 0..100, -1 if unavailable
     property real temp: -1     // °C, -1 if unavailable
+    property real netDown: 0   // bytes/s
+    property real netUp: 0     // bytes/s
+
+    // "1.2M", "340K", "0K": short enough for the bar.
+    function fmtRate(b) {
+        if (b >= 10 * 1048576) return Math.round(b / 1048576) + "M";
+        if (b >= 1048576) return (b / 1048576).toFixed(1) + "M";
+        return Math.round(b / 1024) + "K";
+    }
 
     // sysfs paths that vary per machine, resolved once at startup.
     property string rc6Path: ""
@@ -21,10 +32,12 @@ Singleton {
 
     property var prevCpu: null
     property var prevGpu: null
+    property var prevNet: null
 
     function sample() {
         stat.reload();
         meminfo.reload();
+        netdev.reload();
         if (rc6Path) rc6.reload();
         if (tempPath) tempFile.reload();
     }
@@ -71,6 +84,29 @@ Singleton {
                 root.ram = 100 * (1 - avail / total);
                 root.ramUsedGiB = (total - avail) / 1048576;
             }
+        }
+    }
+
+    FileView {
+        id: netdev
+        path: "/proc/net/dev"
+        onLoaded: {
+            let rx = 0, tx = 0;
+            for (const line of text().split("\n").slice(2)) {
+                const m = line.match(/^\s*([^:]+):\s*(.*)$/);
+                if (!m) continue;
+                // Skip loopback, VPN tunnels and container/VM bridges (their
+                // traffic also crosses the real interface).
+                if (/^(lo|tun|tap|wg|tailscale|virbr|docker|br-|veth|vnet)/.test(m[1])) continue;
+                const f = m[2].trim().split(/\s+/).map(Number);
+                rx += f[0]; tx += f[8];
+            }
+            const now = Date.now(), p = root.prevNet;
+            if (p && now > p.now && rx >= p.rx && tx >= p.tx) {
+                root.netDown = (rx - p.rx) * 1000 / (now - p.now);
+                root.netUp = (tx - p.tx) * 1000 / (now - p.now);
+            }
+            root.prevNet = { now, rx, tx };
         }
     }
 

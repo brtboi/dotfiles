@@ -36,6 +36,10 @@ PanelWindow {
         anchorX = Math.round(Math.max(Theme.edgeMargin, Math.min(sw - cardWidth - Theme.edgeMargin, p.x - cardWidth / 2)));
     }
     onOpenChanged: if (open) { reposition(); glass.capture(); }
+    // Slide along when the anchor changes while open (tooltips moving
+    // between icons). The snapshot blur covers the move.
+    onAnchorItemChanged: if (open) reposition()
+    Behavior on anchorX { enabled: root.progress === 1; NumberAnimation { id: slideAnim; duration: 220; easing.type: Easing.OutCubic } }
 
     readonly property bool shown: open || progress > 0
     // Sized from the content's implicit height (childrenRect would loop).
@@ -46,7 +50,7 @@ PanelWindow {
     Behavior on shownHeight { enabled: root.progress === 1; NumberAnimation { id: heightAnim; duration: 220; easing.type: Easing.OutCubic } }
 
     // Live blur while the card sits still (snapshot during animations).
-    readonly property bool still: open && progress === 1 && !heightAnim.running
+    readonly property bool still: open && progress === 1 && !heightAnim.running && !slideAnim.running
     GlassBackdrop {
         screen: root.screen
         radius: 22

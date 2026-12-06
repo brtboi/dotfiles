@@ -24,6 +24,13 @@ Pill {
         property string label: ""
         property color tint: Colors.surfaceText
         property real fill: 1
+        // Widest label it can show (e.g. "↓999K ↑999K"); the label keeps this
+        // width so a changing number doesn't make the pill jitter.
+        property string labelTemplate: ""
+        // Hover tooltip: { title, lines: [...] }, or null for none.
+        property var tip: null
+        readonly property bool hovered: mouse.containsMouse
+        onHoveredChanged: root.hoverChanged(si, hovered)
         signal clicked(var mouse)
         signal wheel(var wheel)
 
@@ -50,9 +57,12 @@ Pill {
                 fill: si.fill
                 color: si.tint
             }
+            TextMetrics { id: widest; font: lbl.font; text: si.labelTemplate }
             Text {
+                id: lbl
                 anchors.verticalCenter: parent.verticalCenter
                 visible: si.label !== ""
+                width: Math.max(implicitWidth, si.labelTemplate !== "" ? Math.ceil(widest.advanceWidth) : 0)
                 text: si.label
                 color: si.tint
                 font.family: Theme.font
@@ -68,7 +78,7 @@ Pill {
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             cursorShape: Qt.PointingHandCursor
-            onClicked: m => si.clicked(m)
+            onClicked: m => { root.hideTip(); si.clicked(m); }
             onWheel: w => si.wheel(w)
         }
     }
@@ -78,6 +88,18 @@ Pill {
         icon: Network.icon
         fill: 0
         tint: Network.type === "none" ? Colors.outline : Colors.surfaceText
+        // Download / upload speed (sampled with CPU/RAM, every 2s).
+        label: Network.type === "none" ? "" : "↓" + SysStats.fmtRate(SysStats.netDown) + " ↑" + SysStats.fmtRate(SysStats.netUp)
+        labelTemplate: "↓9.9M ↑9.9M"
+        tip: ({
+            title: Network.type === "wifi" ? Network.ssid
+                 : Network.type === "ethernet" ? "Ethernet"
+                 : Network.wifiEnabled ? "Not connected" : "Wi-Fi off",
+            lines: Network.type === "none" ? [] : [
+                ...(Network.type === "wifi" ? ["Signal " + Network.signal + "%"] : []),
+                "Down " + root.fmtSpeed(SysStats.netDown) + "  ·  Up " + root.fmtSpeed(SysStats.netUp)
+            ]
+        })
         onClicked: m => {
             if (m.button === Qt.RightButton) Ui.openCc(root.screenName, "wifi");
             else Network.setWifiEnabled(!Network.wifiEnabled);
@@ -90,6 +112,12 @@ Pill {
         readonly property bool connected: Bluetooth.devices.values.some(d => d.connected)
         visible: adapter !== null
         icon: !adapter?.enabled ? "bluetooth_disabled" : connected ? "bluetooth_connected" : "bluetooth"
+        tip: {
+            if (!adapter?.enabled) return { title: "Bluetooth off", lines: [] };
+            const devs = Bluetooth.devices.values.filter(d => d.connected)
+                .map(d => (d.name || d.deviceName || d.address) + (d.batteryAvailable ? "  ·  " + Math.round(d.battery * 100) + "%" : ""));
+            return { title: "Bluetooth", lines: devs.length ? devs : ["No devices connected"] };
+        }
         tint: adapter?.enabled ? Colors.surfaceText : Colors.outline
         onClicked: m => {
             if (m.button === Qt.RightButton) Ui.openCc(root.screenName, "bluetooth");
@@ -113,6 +141,7 @@ Pill {
             : level < 0.5 ? "volume_down" : "volume_up"
         label: Math.round(level * 100) + "%"
         tint: muted ? Colors.outline : Colors.surfaceText
+        tip: ({ title: sink ? Audio.shortName(sink) : "No output", lines: [muted ? "Muted" : "Volume " + Math.round(level * 100) + "%"] })
         onClicked: m => {
             if (m.button === Qt.RightButton) Ui.openCc(root.screenName, "sound");
             else if (sink?.audio) sink.audio.muted = !sink.audio.muted;
@@ -143,6 +172,15 @@ Pill {
         readonly property bool charging: dev?.state === UPowerDeviceState.Charging
 
         visible: dev?.isLaptopBattery ?? false
+        tip: {
+            const secs = charging ? (dev?.timeToFull ?? 0) : (dev?.timeToEmpty ?? 0);
+            const t = secs > 0 ? (secs >= 3600 ? Math.floor(secs / 3600) + " h " : "") + Math.round(secs % 3600 / 60) + " min" : "";
+            return {
+                title: (mode ? mode.label : "Balanced") + " mode",
+                lines: [Math.round(pct) + "%" + (charging ? "  ·  charging" : "")
+                        + (t ? (charging ? ", full in " : "  ·  ") + t + (charging ? "" : " left") : "")]
+            };
+        }
         label: showMode && mode ? mode.label : Math.round(pct) + "%"
         tint: pct <= 15 && !charging ? Colors.error : Colors.surfaceText
         icon: {
@@ -160,6 +198,62 @@ Pill {
             PowerProfiles.profile = modes[(i + 1) % modes.length].profile;
             showMode = true;
             modeTimer.restart();
+        }
+    }
+
+    // --- hover tooltip ---
+    // Shows after a short hover; moving to a neighbouring icon slides it
+    // over right away. Hidden on click and while a panel is open.
+    property Item hoverTarget: null
+    property Item tipItem: null
+    function hoverChanged(item, on) {
+        if (on) {
+            hoverTarget = item;
+            if (tipItem) { tipItem = item; hideTimer.stop(); }
+            else showTimer.restart();
+        } else if (hoverTarget === item) {
+            hoverTarget = null;
+            showTimer.stop();
+            hideTimer.restart();
+        }
+    }
+    function hideTip() { showTimer.stop(); tipItem = null; }
+    Timer { id: showTimer; interval: 450; onTriggered: root.tipItem = root.hoverTarget }
+    Timer { id: hideTimer; interval: 120; onTriggered: if (!root.hoverTarget) root.tipItem = null }
+
+    function fmtSpeed(b) {
+        if (b >= 1048576) return (b / 1048576).toFixed(1) + " MB/s";
+        return Math.round(b / 1024) + " KB/s";
+    }
+
+    BarPopout {
+        anchorItem: root.tipItem ?? root
+        screen: root.QsWindow.window?.screen ?? null
+        open: root.tipItem !== null && root.tipItem.tip !== null && !Ui.ccOpen && Ui.popout === ""
+        modal: false
+        cardWidth: 230
+        padding: 12
+
+        Column {
+            width: parent.width
+            spacing: 3
+            Label {
+                width: parent.width
+                text: root.tipItem?.tip?.title ?? ""
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+            Repeater {
+                model: root.tipItem?.tip?.lines ?? []
+                Label {
+                    required property string modelData
+                    width: parent.width
+                    text: modelData
+                    secondary: true
+                    elide: Text.ElideRight
+                    font.features: ({ "tnum": 1 })
+                }
+            }
         }
     }
 

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Run Quickshell and bring it back if it crashes (segfault / abort), e.g.
+# the Qt Wayland surface_enter crash that can follow a hot reload. A normal
+# exit or `pkill qs` (SIGTERM) is left alone.
+while :; do
+    qs "$@"
+    s=$?
+    case $s in
+        134|136|139) sleep 1 ;;   # SIGABRT, SIGFPE, SIGSEGV
+        *) exit "$s" ;;
+    esac
+done
