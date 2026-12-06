@@ -151,3 +151,10 @@ layer-rule {
         xray false
     }
 }
+
+// No overview when the pointer hits the top-left corner.
+gestures {
+    hot-corners {
+        off
+    }
+}
