@@ -47,8 +47,8 @@ def read_procs():
             uid = os.stat(f"/proc/{pid}").st_uid
         except (OSError, ValueError, IndexError):
             continue
-        if fields[0] == "Z" or (rss == 0 and ticks == 0):
-            continue  # zombies, kernel threads
+        if fields[0] == "Z" or rss == 0:
+            continue  # zombies, kernel threads (no user memory)
         out[int(pid)] = (comm, ticks, rss, cg, uid)
     return out
 
