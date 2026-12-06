@@ -10,6 +10,8 @@ import "services"
 ShellRoot {
     // Touch the Ui singleton so its IPC handler (qs ipc call cc ...) exists at startup.
     readonly property bool ready: Ui.ccOpen || true
+    // Start the charger → power mode switching.
+    readonly property bool powerAuto: PowerAuto.enabled
 
     Variants {
         model: Quickshell.screens
