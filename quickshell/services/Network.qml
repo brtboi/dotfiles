@@ -20,6 +20,27 @@ Singleton {
     property string connecting: ""   // ssid being connected to
     property string error: ""        // last connection error
 
+    // Link speed + ping, measured only while something shows them (the
+    // Wi-Fi tooltip or the Wi-Fi page set these).
+    property bool tipOpen: false
+    property bool pageOpen: false
+    readonly property bool detailsWanted: (tipOpen || pageOpen) && type !== "none"
+    property real linkMbps: -1   // Wi-Fi: negotiated tx rate with the router; Ethernet: port speed
+    property real pingMs: -1     // round trip to 1.1.1.1 (internet), -1 = no reply
+
+    // Speed test on demand (Cloudflare's speed endpoints, one stream each
+    // way, ~12s max per direction, up to ~75 MB of data).
+    property string speedPhase: ""   // "", "download", "upload"
+    property real speedDown: -1      // Mbit/s of the last test
+    property real speedUp: -1
+    property string speedError: ""
+    function runSpeedTest() {
+        if (speedTester.running) return;
+        speedError = ""; speedDown = -1; speedUp = -1;
+        speedPhase = "download";
+        speedTester.running = true;
+    }
+
     readonly property string icon: {
         if (type === "ethernet") return "lan";
         if (type !== "wifi") return wifiEnabled ? "wifi_find" : "wifi_off";
@@ -93,6 +114,37 @@ Singleton {
     function openSettings() {
         Ui.closeCc();
         Quickshell.execDetached(["kcmshell6", "kcm_networkmanagement"]);
+    }
+
+    Process {
+        running: root.detailsWanted
+        command: ["setpriv", "--pdeathsig", "TERM", "sh", Quickshell.shellDir + "/scripts/netinfo.sh"]
+        stdout: SplitParser {
+            onRead: line => {
+                const v = parseFloat(line.slice(5));
+                if (line.startsWith("link:")) root.linkMbps = isNaN(v) || v <= 0 ? -1 : v;
+                else if (line.startsWith("ping:")) root.pingMs = isNaN(v) ? -1 : v;
+            }
+        }
+        onRunningChanged: if (!running) { root.linkMbps = -1; root.pingMs = -1; }
+    }
+
+    Process {
+        id: speedTester
+        command: ["setpriv", "--pdeathsig", "TERM", "sh", Quickshell.shellDir + "/scripts/speedtest.sh"]
+        stdout: SplitParser {
+            onRead: line => {
+                const [k, v] = [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1)];
+                const mbps = parseFloat(v) * 8 / 1e6;
+                if (k === "phase") root.speedPhase = v;
+                else if (k === "down") root.speedDown = mbps > 0 ? mbps : -1;
+                else if (k === "up") root.speedUp = mbps > 0 ? mbps : -1;
+            }
+        }
+        onExited: {
+            root.speedPhase = "";
+            if (root.speedDown < 0 && root.speedUp < 0) root.speedError = "Speed test failed";
+        }
     }
 
     Process {

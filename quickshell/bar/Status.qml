@@ -88,16 +88,16 @@ Pill {
         icon: Network.icon
         fill: 0
         tint: Network.type === "none" ? Colors.outline : Colors.surfaceText
-        // Download / upload speed (sampled with CPU/RAM, every 2s).
-        label: Network.type === "none" ? "" : "↓" + SysStats.fmtRate(SysStats.netDown) + " ↑" + SysStats.fmtRate(SysStats.netUp)
-        labelTemplate: "↓9.9M ↑9.9M"
+        id: netItem
         tip: ({
             title: Network.type === "wifi" ? Network.ssid
                  : Network.type === "ethernet" ? "Ethernet"
                  : Network.wifiEnabled ? "Not connected" : "Wi-Fi off",
             lines: Network.type === "none" ? [] : [
                 ...(Network.type === "wifi" ? ["Signal " + Network.signal + "%"] : []),
-                "Down " + root.fmtSpeed(SysStats.netDown) + "  ·  Up " + root.fmtSpeed(SysStats.netUp)
+                "Link " + (Network.linkMbps > 0 ? Math.round(Network.linkMbps) + " Mbit/s" : "…")
+                    + "  ·  Ping " + (Network.pingMs >= 0 ? Math.round(Network.pingMs) + " ms" : Network.linkMbps > 0 ? "—" : "…"),
+                "Now ↓ " + root.fmtSpeed(SysStats.netDown) + "  ·  ↑ " + root.fmtSpeed(SysStats.netUp)
             ]
         })
         onClicked: m => {
@@ -217,6 +217,8 @@ Pill {
             hideTimer.restart();
         }
     }
+    // Link speed / ping are only measured while the Wi-Fi tooltip is up.
+    Binding { target: Network; property: "tipOpen"; value: root.tipItem === netItem }
     function hideTip() { showTimer.stop(); tipItem = null; }
     Timer { id: showTimer; interval: 450; onTriggered: root.tipItem = root.hoverTarget }
     Timer { id: hideTimer; interval: 120; onTriggered: if (!root.hoverTarget) root.tipItem = null }

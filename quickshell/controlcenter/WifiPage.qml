@@ -143,6 +143,27 @@ ColumnLayout {
             color: Colors.outlineVariant
         }
 
+        // Connection quality (measured only while this page is open) and an
+        // on-demand speed test.
+        ListRow {
+            Layout.fillWidth: true
+            visible: Network.type !== "none"
+            icon: "speed"
+            busy: Network.speedPhase !== ""
+            title: Network.speedPhase === "download" ? "Testing download…"
+                 : Network.speedPhase === "upload" ? "Testing upload…"
+                 : "Run Speed Test"
+            subtitle: {
+                const live = "Link " + (Network.linkMbps > 0 ? Math.round(Network.linkMbps) + " Mbit/s" : "…")
+                           + "  ·  Ping " + (Network.pingMs >= 0 ? Math.round(Network.pingMs) + " ms" : "…");
+                if (Network.speedError) return Network.speedError;
+                if (Network.speedDown < 0 && Network.speedUp < 0) return live;
+                const f = v => v < 0 ? "—" : v >= 100 ? Math.round(v) : v.toFixed(1);
+                return "↓ " + f(Network.speedDown) + "  ↑ " + f(Network.speedUp) + " Mbit/s  ·  " + live;
+            }
+            onActivated: Network.runSpeedTest()
+        }
+
         ListRow {
             Layout.fillWidth: true
             icon: "settings"
@@ -152,4 +173,5 @@ ColumnLayout {
     }
 
     Component.onCompleted: Network.scan()
+    Binding { target: Network; property: "pageOpen"; value: root.visible }
 }
