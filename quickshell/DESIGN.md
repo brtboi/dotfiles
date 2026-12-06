@@ -24,6 +24,9 @@ default; filled (`fill: 1`) for "on"/active states and inside filled
 circles. App icons (tray, per-app volume, privacy) use `IconImage` with the
 system icon theme.
 
+- `MaterialIcon` is exactly `size`×`size` (the glyph's design square, placed
+  0.1 em up and rendered unhinted), so `anchors.centerIn` centers the icon
+  itself. Don't wrap it in fudge offsets.
 - Glyphs that aren't visually centered in their box (e.g. partial
   `wifi_1_bar`) get a faint full glyph behind them (`ListRow.iconBackdrop`).
 
@@ -130,8 +133,19 @@ buffer reallocation, and that is what makes animations stutter. The pattern
 **Panels and popouts**
 
 - One open at a time: `Ui.popout` holds which bar popout is open (`media`,
-  `privacy`, `tray`), and opening one closes the control center (and vice
-  versa).
+  `privacy`, `tray`, `stats`, `calendar`), and opening one closes the
+  control center (and vice versa). Clicking anywhere else on the bar
+  closes the control center (the click still reaches that pill).
+- Control-center pages have a fixed left-to-right order (`pageOrder`:
+  main, Wi-Fi, Bluetooth, Sound, ...), matching the bar icons; switching
+  pages slides in that direction. Add new pages to `pageOrder`.
+- Hover tooltips on bar icons: a non-modal `BarPopout` after ~450 ms hover
+  (title + secondary lines), sliding between neighbouring icons, hidden on
+  click or while a panel is open (see `Status.qml`).
+- Inline editing in the bar (workspace rename) takes keyboard focus; Enter,
+  the same shortcut again, or a click anywhere else saves (bar click
+  hit-test + `components/ClickCatcher.qml` for the rest of the screen); Esc
+  cancels. Show the saved value immediately, don't wait for the round-trip.
 - Close on an outside click or Esc. Esc in a submenu goes back first.
 - Close on keyboard window actions too: `Niri.userAction` (workspace
   switch, focus change, window move/resize, overview) closes every panel
@@ -171,7 +185,11 @@ destructive toggle).
 
 ## Testing changes
 
-- `qs` hot-reloads, but after big rewrites restart it: `pkill -x qs; setsid qs &`.
+- `qs` hot-reloads, but new files need a restart, and a reload can hit a
+  Qt Wayland segfault (`surface_enter`). niri runs it through
+  `niri/scripts/qs-supervise`, which restarts it after a crash. To restart
+  by hand without parenting it to your terminal:
+  `pkill -x qs; niri msg action spawn -- ~/.config/niri/scripts/qs-supervise`.
 - Open things via IPC and screenshot with
   `niri msg action screenshot-screen --path <scratch>/x.png` (never into or
   out of `~/Pictures/Screenshots`).

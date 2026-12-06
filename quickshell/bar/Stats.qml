@@ -84,18 +84,29 @@ Pill {
 
     // ---------------- popout ----------------
 
+    // Rows = the top apps by CPU plus the top by memory, refreshed every
+    // 2s while the popout is open. Click a column header to sort by it;
+    // click again to flip the direction.
     property string sortBy: "cpu"          // "cpu" | "mem"
-    property var groups: ({ cpu: [], mem: [] })
-    readonly property var rows: groups[sortBy] ?? []
+    property bool sortDesc: true
+    property var groups: []
+    readonly property var rows: groups.slice().sort((a, b) => {
+        const d = sortBy === "cpu" ? (a.cpu - b.cpu) || (a.mem - b.mem) : (a.mem - b.mem) || (a.cpu - b.cpu);
+        return sortDesc ? -d : d;
+    })
+    function sortOn(key) {
+        if (sortBy === key) sortDesc = !sortDesc;
+        else { sortBy = key; sortDesc = true; }
+    }
 
     // Sampler runs only while the popout is open.
     Process {
         running: root.open
         command: ["setpriv", "--pdeathsig", "TERM", "python3", Quickshell.shellDir + "/scripts/procs.py"]
         stdout: SplitParser {
-            onRead: line => { try { root.groups = JSON.parse(line); } catch (e) {} }
+            onRead: line => { try { root.groups = JSON.parse(line).rows ?? []; } catch (e) {} }
         }
-        onRunningChanged: if (!running) root.groups = ({ cpu: [], mem: [] })
+        onRunningChanged: if (!running) root.groups = []
     }
 
     function appEntry(g) {
@@ -109,20 +120,73 @@ Pill {
         Quickshell.execDetached(["kill", "-TERM"].concat(g.pids.map(String)));
     }
 
+    readonly property int cpuWidth: 56
+    readonly property int memWidth: 70
+    readonly property int killWidth: 36
+
+    // Clickable column title with a direction arrow when it's the sort key.
+    component SortHeader: Item {
+        id: sh
+        property string key
+        property string title
+        readonly property bool active: root.sortBy === key
+        height: 22
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.leftMargin: 4
+            radius: 8
+            color: Colors.surfaceText
+            opacity: shMouse.containsMouse ? 0.08 : 0
+            Behavior on opacity { NumberAnimation { duration: 110 } }
+        }
+        Row {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            MaterialIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                icon: "arrow_downward"
+                size: 14
+                color: Colors.primary
+                opacity: sh.active ? 1 : 0
+                rotation: root.sortDesc ? 0 : 180
+                Behavior on rotation { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: sh.title
+                secondary: !sh.active
+                font.weight: sh.active ? Font.DemiBold : Font.Medium
+            }
+        }
+        MouseArea {
+            id: shMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.sortOn(sh.key)
+        }
+    }
+
     component Meter: Column {
         id: meter
         property string icon
         property string title
         property string value
         property real level: 0          // 0..100
+        // Equal columns whatever the label lengths.
         Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        Layout.minimumWidth: 0
         spacing: 5
 
         Row {
             width: parent.width
             spacing: 5
             MaterialIcon { anchors.verticalCenter: parent.verticalCenter; icon: meter.icon; size: 15; fill: 1; color: Colors.primary }
-            Label { anchors.verticalCenter: parent.verticalCenter; text: meter.title; secondary: true }
+            Label { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 20; text: meter.title; secondary: true; elide: Text.ElideRight }
         }
         Label { text: meter.value; font.weight: Font.DemiBold; font.features: ({ "tnum": 1 }) }
         Rectangle {
@@ -144,7 +208,7 @@ Pill {
         anchorItem: root
         screen: root.QsWindow.window?.screen ?? null
         open: root.open
-        cardWidth: 340
+        cardWidth: 380
         onDismissed: Ui.popout = ""
 
         Column {
@@ -160,33 +224,14 @@ Pill {
                 Meter { visible: SysStats.temp >= 0; icon: "thermostat"; title: "Temp"; value: Math.round(SysStats.temp) + "°C"; level: (SysStats.temp - 30) * 100 / 65 }
             }
 
-            // Sort: CPU | Memory
-            Row {
-                spacing: 6
-                Repeater {
-                    model: [{ key: "cpu", label: "CPU" }, { key: "mem", label: "Memory" }]
-                    Rectangle {
-                        id: chip
-                        required property var modelData
-                        readonly property bool active: root.sortBy === modelData.key
-                        width: chipLabel.implicitWidth + 24
-                        height: 26
-                        radius: 13
-                        color: active ? Colors.secondaryContainer : Qt.alpha(Colors.surfaceContainerHighest, Theme.glassTileOpacity)
-                        Behavior on color { ColorAnimation { duration: 180 } }
-                        Label {
-                            id: chipLabel
-                            anchors.centerIn: parent
-                            text: chip.modelData.label
-                            color: chip.active ? Colors.secondaryContainerText : Colors.surfaceText
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.sortBy = chip.modelData.key
-                        }
-                    }
-                }
+            // Header: App · CPU · Memory (CPU / Memory sort; click again flips)
+            Item {
+                width: parent.width
+                height: 22
+
+                Label { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "App"; secondary: true }
+                SortHeader { id: memHead; anchors.right: parent.right; anchors.rightMargin: root.killWidth; width: root.memWidth; key: "mem"; title: "Memory" }
+                SortHeader { anchors.right: memHead.left; width: root.cpuWidth; key: "cpu"; title: "CPU" }
             }
 
             Column {
@@ -197,6 +242,7 @@ Pill {
                     visible: root.rows.length === 0
                     secondary: true
                     text: "Measuring…"
+                    leftPadding: 8
                     height: 36
                 }
 
@@ -230,24 +276,36 @@ Pill {
                         Label {
                             anchors.left: picon.right
                             anchors.leftMargin: 10
-                            anchors.right: pval.left
-                            anchors.rightMargin: 8
+                            anchors.right: pcpu.left
+                            anchors.rightMargin: 6
                             anchors.verticalCenter: parent.verticalCenter
+                            elide: Text.ElideRight
                             text: (prow.entry?.name || prow.g.name) + (prow.g.pids.length > 1 ? "  ·  " + prow.g.pids.length : "")
                         }
                         Label {
-                            id: pval
-                            anchors.right: kill.left
-                            anchors.rightMargin: 6
+                            id: pcpu
+                            anchors.right: pmem.left
                             anchors.verticalCenter: parent.verticalCenter
-                            secondary: true
+                            width: root.cpuWidth
+                            horizontalAlignment: Text.AlignRight
+                            secondary: root.sortBy !== "cpu"
                             font.features: ({ "tnum": 1 })
-                            text: root.sortBy === "cpu" ? prow.g.cpu.toFixed(1) + "%" : root.fmtMem(prow.g.mem)
+                            text: prow.g.cpu.toFixed(1) + "%"
+                        }
+                        Label {
+                            id: pmem
+                            anchors.right: parent.right
+                            anchors.rightMargin: root.killWidth
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: root.memWidth
+                            horizontalAlignment: Text.AlignRight
+                            secondary: root.sortBy !== "mem"
+                            font.features: ({ "tnum": 1 })
+                            text: root.fmtMem(prow.g.mem)
                         }
                         IconButton {
-                            id: kill
                             anchors.right: parent.right
-                            anchors.rightMargin: 4
+                            anchors.rightMargin: 2
                             anchors.verticalCenter: parent.verticalCenter
                             size: 28
                             icon: "close"

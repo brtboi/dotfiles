@@ -2,8 +2,9 @@
 """Top resource users, grouped by app, for the shell's system monitor.
 
 Prints one JSON line every INTERVAL seconds while running (the shell only
-runs it while the popout is open):
-  {"cpu": [group...], "mem": [group...]}
+runs it while the popout is open; the first sample comes after FIRST
+seconds so the list fills in quickly):
+  {"rows": [group...]}   the top TOP by CPU plus the top TOP by memory
   group = {"key", "name", "flatpak", "cpu" (% of the whole machine),
            "mem" (bytes RSS), "pids": [...], "own": bool}
 
@@ -16,6 +17,7 @@ after the unit; anything else after its own command.
 import json, os, re, sys, time
 
 INTERVAL = 2.0
+FIRST = 0.5
 TOP = 8
 HZ = os.sysconf("SC_CLK_TCK")
 PAGE = os.sysconf("SC_PAGE_SIZE")
@@ -61,8 +63,10 @@ def group_key(pid, info):
 def main():
     prev = read_procs()
     prev_t = time.monotonic()
+    wait = FIRST
     while True:
-        time.sleep(INTERVAL)
+        time.sleep(wait)
+        wait = INTERVAL
         cur = read_procs()
         now = time.monotonic()
         dt = max(1e-3, now - prev_t)
@@ -90,9 +94,9 @@ def main():
             g["cpu"] = round(g["cpu"], 1)
             del g["first"]
         vals = list(groups.values())
-        top_cpu = sorted(vals, key=lambda g: -g["cpu"])[:TOP]
-        top_mem = sorted(vals, key=lambda g: -g["mem"])[:TOP]
-        print(json.dumps({"cpu": top_cpu, "mem": top_mem}), flush=True)
+        top = {g["key"]: g for g in sorted(vals, key=lambda g: -g["cpu"])[:TOP]}
+        top.update({g["key"]: g for g in sorted(vals, key=lambda g: -g["mem"])[:TOP]})
+        print(json.dumps({"rows": list(top.values())}), flush=True)
         prev, prev_t = cur, now
 
 
