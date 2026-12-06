@@ -7,6 +7,8 @@ seconds so the list fills in quickly):
   {"rows": [group...]}   the top TOP by CPU plus the top TOP by memory
   group = {"key", "name", "flatpak", "cpu" (% of the whole machine),
            "mem" (bytes RSS), "pids": [...], "own": bool}
+  "own" = ours and safe to end (app launches and loose processes, never
+  systemd services or the shell itself).
 
 Grouping: processes in the same systemd scope belong to one app launch
 (e.g. all of Firefox's content processes). A scope is named after its
@@ -91,6 +93,11 @@ def main():
                     g["name"] = m.group(1).rsplit(".", 1)[-1]
             elif key.startswith("svc:"):
                 g["name"] = key[4:].removesuffix(".service").split("@")[0]
+                # Services (niri itself, pipewire, this shell, ...) can't be
+                # ended from here: their group can hold the whole session.
+                g["own"] = False
+            if os.getppid() in g["pids"]:
+                g["own"] = False  # the shell running us
             g["cpu"] = round(g["cpu"], 1)
             del g["first"]
         vals = list(groups.values())
