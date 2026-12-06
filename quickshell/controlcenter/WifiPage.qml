@@ -153,13 +153,15 @@ ColumnLayout {
             title: Network.speedPhase === "download" ? "Testing download…"
                  : Network.speedPhase === "upload" ? "Testing upload…"
                  : "Run Speed Test"
+            // Before a test: link speed. After: download · upload · ping.
             subtitle: {
-                const live = "Link " + (Network.linkMbps > 0 ? Math.round(Network.linkMbps) + " Mbit/s" : "…")
-                           + "  ·  Ping " + (Network.pingMs >= 0 ? Math.round(Network.pingMs) + " ms" : "…");
                 if (Network.speedError) return Network.speedError;
-                if (Network.speedDown < 0 && Network.speedUp < 0) return live;
-                const f = v => v < 0 ? "—" : v >= 100 ? Math.round(v) : v.toFixed(1);
-                return "↓ " + f(Network.speedDown) + "  ↑ " + f(Network.speedUp) + " Mbit/s  ·  " + live;
+                if (Network.speedDown < 0 && Network.speedUp < 0)
+                    return "Link " + (Network.linkMbps > 0 ? Math.round(Network.linkMbps) + " Mb/s" : "…");
+                const rate = v => v < 0 ? "—" : v >= 100 ? Math.round(v) + " Mb/s"
+                                : v >= 1 ? v.toFixed(1) + " Mb/s" : Math.round(v * 1000) + " kb/s";
+                return "↓ " + rate(Network.speedDown) + "  ·  ↑ " + rate(Network.speedUp)
+                     + "  ·  " + (Network.pingMs >= 0 ? Math.round(Network.pingMs) + " ms" : "— ms");
             }
             onActivated: Network.runSpeedTest()
         }
