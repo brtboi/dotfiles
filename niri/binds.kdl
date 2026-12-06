@@ -103,9 +103,9 @@ binds {
     Mod+Shift+WheelScrollUp   { focus-column-left; }
 
     // ---------- Window state ----------
+    Mod+R       repeat=false hotkey-overlay-title="Rename workspace" { spawn "qs" "ipc" "call" "bar" "rename"; }
     Mod+F       hotkey-overlay-title="Maximize column" { maximize-column; }
     Mod+Shift+F hotkey-overlay-title="Fullscreen" { fullscreen-window; }
-    Mod+R       hotkey-overlay-title="Cycle width ⅓ / ½ / ⅔" { switch-preset-column-width; }
     Mod+Shift+O hotkey-overlay-title="Grow window ⅓ → ½ → full" { spawn-sh "~/.config/niri/scripts/column-size grow"; }
     Mod+Shift+U hotkey-overlay-title="Shrink window full → ½ → ⅓" { spawn-sh "~/.config/niri/scripts/column-size shrink"; }
     Mod+C       hotkey-overlay-title="Center column" { center-column; }

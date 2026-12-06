@@ -82,6 +82,7 @@ Singleton {
     }
 
     //   qs ipc call bar media | privacy | calendar | stats   (toggle the bar popouts)
+    //   qs ipc call bar rename   (rename the focused workspace inline; again = cancel)
     IpcHandler {
         target: "bar"
         function media(): void { root.togglePopout("media", ""); }
@@ -89,5 +90,14 @@ Singleton {
         function calendar(): void { root.togglePopout("calendar", ""); }
         function stats(): void { root.togglePopout("stats", ""); }
         function close(): void { root.popout = ""; }
+        function rename(): void {
+            if (root.renamingOutput !== "") { root.renamingOutput = ""; return; }   // toggle
+            const ws = Niri.workspaces.find(w => w.is_focused);
+            if (!ws) return;
+            root.quiet(400);
+            root.popout = "";
+            root.ccOpen = false;
+            root.renamingOutput = ws.output;
+        }
     }
 }
