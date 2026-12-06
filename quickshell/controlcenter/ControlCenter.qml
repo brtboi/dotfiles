@@ -47,6 +47,7 @@ PanelWindow {
 
     // ---- page navigation ----
     property string page: "main"
+    readonly property var pageOrder: ["main", "wifi", "bluetooth", "sound", "power", "kdeconnect", "display"]
     property var openers: []           // focus to restore when going back
 
     function push(name) {
@@ -154,11 +155,15 @@ PanelWindow {
                 height: win.pageItem(win.page)?.implicitHeight ?? 0
                 Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
-                // Main sits to the left, submenus to the right; the current
-                // one slides to x = 0.
+                // Pages have a fixed left-to-right order (main first, then the
+                // submenus as their icons sit in the bar: Wi-Fi, Bluetooth,
+                // Sound, ...). Pages left of the current one wait at x = -48,
+                // pages right of it at +48, so switching Wi-Fi → Bluetooth
+                // slides Wi-Fi out left and Bluetooth in from the right.
                 component PageSlot: Item {
-                    property bool current: false
-                    property int side: 1
+                    property string name
+                    readonly property bool current: win.page === name
+                    readonly property int side: win.pageOrder.indexOf(name) < win.pageOrder.indexOf(win.page) ? -1 : 1
                     width: parent.width
                     height: childrenRect.height
                     x: current ? 0 : side * 48
@@ -170,8 +175,7 @@ PanelWindow {
                 }
 
                 PageSlot {
-                    current: win.page === "main"
-                    side: -1
+                    name: "main"
                     MainPage { id: mainPage; width: host.width; host: win }
                 }
 
@@ -187,32 +191,32 @@ PanelWindow {
 
                 SubPage {
                     id: wifiPage
-                    current: win.page === "wifi"
+                    name: "wifi"
                     source: Component { WifiPage { host: win } }
                 }
                 SubPage {
                     id: btPage
-                    current: win.page === "bluetooth"
+                    name: "bluetooth"
                     source: Component { BluetoothPage { host: win } }
                 }
                 SubPage {
                     id: soundPage
-                    current: win.page === "sound"
+                    name: "sound"
                     source: Component { SoundPage { host: win } }
                 }
                 SubPage {
                     id: powerPage
-                    current: win.page === "power"
+                    name: "power"
                     source: Component { PowerPage { host: win } }
                 }
                 SubPage {
                     id: kdePage
-                    current: win.page === "kdeconnect"
+                    name: "kdeconnect"
                     source: Component { KdeConnectPage { host: win } }
                 }
                 SubPage {
                     id: displayPage
-                    current: win.page === "display"
+                    name: "display"
                     source: Component { DisplayPage { host: win } }
                 }
             }

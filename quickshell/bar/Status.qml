@@ -106,7 +106,11 @@ Pill {
 
         PwObjectTracker { objects: [volume.sink] }
 
-        icon: muted ? "volume_off" : level < 0.5 ? "volume_down" : "volume_up"
+        // Headphones/earbuds/headset show as themselves; speakers by level.
+        readonly property string device: Audio.icon(sink)
+        icon: muted ? "volume_off"
+            : ["headphones", "earbuds", "headset_mic"].includes(device) ? device
+            : level < 0.5 ? "volume_down" : "volume_up"
         label: Math.round(level * 100) + "%"
         tint: muted ? Colors.outline : Colors.surfaceText
         onClicked: m => {

@@ -59,6 +59,23 @@ ColumnLayout {
 
                 SectionLabel { text: "Output" }
 
+                // Volume of the current output (same as the main page slider).
+                Slider {
+                    id: outVol
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 4
+                    Layout.rightMargin: 4
+                    Layout.bottomMargin: 4
+                    readonly property PwNode sink: Pipewire.defaultAudioSink
+                    readonly property bool isMuted: sink?.audio?.muted ?? false
+                    PwObjectTracker { objects: [outVol.sink] }
+                    muted: isMuted
+                    icon: isMuted ? "volume_off" : Audio.icon(sink) === "speaker" ? "volume_up" : Audio.icon(sink)
+                    value: Math.min(1, sink?.audio?.volume ?? 0)
+                    onMoved: v => { if (sink?.audio) { sink.audio.volume = v; sink.audio.muted = false; } }
+                    onIconClicked: if (sink?.audio) sink.audio.muted = !sink.audio.muted
+                }
+
                 Repeater {
                     model: Audio.sinks
 
