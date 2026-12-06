@@ -28,30 +28,34 @@ PanelWindow {
     readonly property string screenName: bar.screen?.name ?? ""
     readonly property bool renaming: Ui.renamingOutput !== "" && Ui.renamingOutput === screenName
 
-    // While renaming, a click anywhere else saves the name.
+    // Outside clicks (see Ui.outsideClick): this screen's empty area while
+    // something is open that doesn't cover it (a rename, or a panel open
+    // on another screen)...
     ClickCatcher {
         screen: bar.screen
-        active: bar.renaming
-        onClicked: Ui.commitRename()
+        active: Ui.renamingOutput !== ""
+             || (Ui.ccOpen && Ui.ccOutput !== bar.screenName)
+             || (Ui.popout !== "" && Ui.popoutOutput !== bar.screenName)
+        onClicked: Ui.outsideClick(bar.screenName, () => false)
     }
 
-    // Clicks on the bar itself, seen before the pills get them (and then
-    // passed through): save a rename when the click is outside the text
-    // box, and close the control center unless the click is on the status
-    // pill (its icons switch the control center's page instead).
+    // ...and every press on the bar itself, seen before the pills get it
+    // (then passed through, so the click still does what it normally does).
     MouseArea {
         anchors.fill: parent
         z: 1000
         acceptedButtons: Qt.AllButtons
-        enabled: bar.renaming || Ui.ccOpen
+        enabled: Ui.anythingOpen
         function hits(item, m) {
-            if (!item || !item.visible) return false;
+            if (!item || !item.visible || item.QsWindow.window !== bar) return false;
             const p = item.mapFromItem(this, m.x, m.y);
             return p.x >= 0 && p.y >= 0 && p.x < item.width && p.y < item.height;
         }
         onPressed: m => {
-            if (bar.renaming && !hits(workspaces.editorItem, m)) Ui.commitRename();
-            if (Ui.ccOpen && !hits(status, m)) Ui.closeCc();
+            Ui.outsideClick(bar.screenName, what =>
+                what === "rename" ? hits(workspaces.editorItem, m)
+              : what === "status" ? hits(status, m)
+              : hits(what, m));
             m.accepted = false;
         }
     }

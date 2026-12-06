@@ -7,8 +7,10 @@ import "../services"
 // `anchorItem`. Same model as the control center: one surface covering the
 // screen below the bar (bar stays clickable), resized only on open/close,
 // a Glass background, and a GPU clip reveal so the blur grows and retracts
-// with the card. Modal popouts close on an outside click or Esc; non-modal
-// ones are hover tooltips that are fully click-through.
+// with the card. Modal popouts close on Esc or a click anywhere outside the
+// card: below the bar via this surface, on the bar (except the popout's own
+// pill, which toggles it) and on other screens via Ui.outsideClick (see
+// Bar.qml). Non-modal ones are hover tooltips, fully click-through.
 PanelWindow {
     id: root
 
@@ -35,7 +37,7 @@ PanelWindow {
         const sw = screen?.width ?? 1920;
         anchorX = Math.round(Math.max(Theme.edgeMargin, Math.min(sw - cardWidth - Theme.edgeMargin, p.x - cardWidth / 2)));
     }
-    onOpenChanged: if (open) { reposition(); glass.capture(); }
+    onOpenChanged: if (open) { reposition(); glass.capture(); if (modal) Ui.popoutAnchor = anchorItem; }
     // Slide along when the anchor changes while open (tooltips moving
     // between icons). The snapshot blur covers the move.
     onAnchorItemChanged: if (open) reposition()

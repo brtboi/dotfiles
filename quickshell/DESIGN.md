@@ -146,7 +146,14 @@ buffer reallocation, and that is what makes animations stutter. The pattern
   the same shortcut again, or a click anywhere else saves (bar click
   hit-test + `components/ClickCatcher.qml` for the rest of the screen); Esc
   cancels. Show the saved value immediately, don't wait for the round-trip.
-- Close on an outside click or Esc. Esc in a submenu goes back first.
+- Close on Esc or a click **anywhere** outside: below the bar (the panel's
+  own full-screen surface), on the bar (a pass-through `MouseArea` in
+  `Bar.qml`), or on another screen (`ClickCatcher`). All three call
+  `Ui.outsideClick()`, the single rule: a click on the thing's own pill is
+  left to that pill's toggle (`Ui.popoutAnchor`, set by `BarPopout`; the
+  status pill for the control center); anything else closes it and still
+  does what it normally does. New popouts get this for free by using
+  `BarPopout` and `Ui.popout`. Esc in a submenu goes back first.
 - Close on keyboard window actions too: `Niri.userAction` (workspace
   switch, focus change, window move/resize, overview) closes every panel
   and popout. Open/close of our own panels moves focus, so `Ui.quiet(ms)`

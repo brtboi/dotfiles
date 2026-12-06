@@ -22,6 +22,20 @@ Singleton {
     // Bar popout currently pinned open ("media", "privacy" or ""), and where.
     property string popout: ""
     property string popoutOutput: ""
+    // Bar item the open modal popout belongs to (set by BarPopout). A click
+    // on it is left to its own toggle; any other click closes the popout.
+    property Item popoutAnchor: null
+
+    // The one outside-click rule for everything that drops from the bar
+    // (popouts, control center, inline rename). Called for every press on a
+    // bar, and for presses on screens the open panel doesn't cover.
+    //   hits(item) → whether the press landed on that bar item.
+    function outsideClick(output, hits) {
+        if (renamingOutput !== "" && !(renamingOutput === output && hits("rename"))) commitRename();
+        if (ccOpen && !hits("status")) closeCc();
+        if (popout !== "" && !(popoutOutput === output && hits(popoutAnchor))) popout = "";
+    }
+    readonly property bool anythingOpen: ccOpen || popout !== "" || renamingOutput !== ""
 
     // Close panels/popouts when the user does something with windows from
     // the keyboard (Alt+Tab, Mod+arrows, workspace switch, overview, ...).
