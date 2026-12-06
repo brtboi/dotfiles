@@ -1,0 +1,4 @@
+#%PAM-1.0
+# Lock screen: fingerprint only, run alongside the password check. One try
+# per run; the lock screen restarts it after a miss or a timeout.
+auth     required  pam_fprintd.so max-tries=1 timeout=30

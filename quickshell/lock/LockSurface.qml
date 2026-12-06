@@ -178,14 +178,29 @@ Item {
                 }
             }
 
+            // Lock icon, or a fingerprint while the sensor is listening:
+            // breathes while waiting, turns red on a miss.
             MaterialIcon {
                 id: lockIcon
+                readonly property bool fp: root.lock.fprintState !== "off"
+                readonly property bool fpFailed: root.lock.fprintState === "failed"
                 x: 18
                 anchors.verticalCenter: parent.verticalCenter
-                icon: "lock"
+                icon: fp ? "fingerprint" : "lock"
                 size: 20
-                fill: 1
-                color: field.failed ? Colors.error : Colors.surfaceVariantText
+                fill: fp ? 0 : 1
+                color: field.failed || fpFailed ? Colors.error : fp ? Colors.primary : Colors.surfaceVariantText
+                SequentialAnimation on opacity {
+                    running: lockIcon.fp && !lockIcon.fpFailed
+                    loops: Animation.Infinite
+                    alwaysRunToEnd: true
+                    NumberAnimation { from: 1; to: 0.45; duration: 1100; easing.type: Easing.InOutSine }
+                    NumberAnimation { from: 0.45; to: 1; duration: 1100; easing.type: Easing.InOutSine }
+                }
+            }
+            Connections {
+                target: root.lock
+                function onFprintStateChanged() { if (root.lock.fprintState === "failed") shakeAnim.restart(); }
             }
 
             TextInput {
@@ -212,8 +227,12 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 x: 50
                 visible: input.text === "" && !field.checking
-                text: field.failed ? root.lock.message : root.preview ? "Password (preview)" : "Enter password"
-                color: field.failed ? Colors.error : Colors.surfaceVariantText
+                text: field.failed ? root.lock.message
+                    : root.lock.fprintState === "failed" ? "Fingerprint not recognized"
+                    : root.preview ? "Password (preview)"
+                    : root.lock.fprintState === "scanning" ? "Password or fingerprint"
+                    : "Enter password"
+                color: field.failed || root.lock.fprintState === "failed" ? Colors.error : Colors.surfaceVariantText
                 font.family: Theme.font
                 font.pixelSize: 15
             }
