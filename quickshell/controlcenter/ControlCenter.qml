@@ -144,9 +144,6 @@ PanelWindow {
                 width: parent.width
                 height: parent.height
                 radius: 26
-                live: true          // niri's blur (BackgroundEffect)
-                screen: win.targetScreen
-                screenPos: Qt.point(panel.x, Theme.barHeight + panel.y)
             }
 
             // Content fades in a touch behind the reveal.

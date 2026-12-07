@@ -147,14 +147,6 @@ blur {
     noise 0
     saturation 1.2
 }
-layer-rule {
-    match namespace="^quickshell-glass-26$"
-    geometry-corner-radius 26
-    background-effect {
-        blur true
-        xray false
-    }
-}
 // Bar popouts and the control center ask for blur themselves (just the
 // card / panel area); blur what's actually behind them, not the wallpaper.
 layer-rule {
@@ -170,14 +162,6 @@ layer-rule {
     background-effect {
         xray false
         saturation 1.8
-    }
-}
-layer-rule {
-    match namespace="^quickshell-glass-22$"
-    geometry-corner-radius 22
-    background-effect {
-        blur true
-        xray false
     }
 }
 

@@ -136,9 +136,6 @@ PanelWindow {
                 id: pillGlass
                 anchors.fill: parent
                 radius: win.pillRadius
-                screen: win.targetScreen
-                screenPos: Qt.point(stack.x, stack.y)
-                live: true          // niri's blur only (BackgroundEffect)
                 tintOpacity: 0
                 border.width: 0
             }
@@ -370,9 +367,6 @@ PanelWindow {
                 width: parent.width
                 height: parent.height
                 radius: 22
-                live: true          // niri's blur only (BackgroundEffect)
-                screen: win.targetScreen
-                screenPos: Qt.point(stack.x, stack.y + card.y)
             }
 
             ListView {

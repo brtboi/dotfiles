@@ -55,46 +55,26 @@ jitter.
 | Icon badge circle | 30 px, glyph 17 |
 | Gaps | `Theme.gap` 6 between pills, 8 between tiles |
 
-**Glass.** Panels and popouts use `components/Glass.qml`: a blurred snapshot
-of the screen behind, a faint tint, and an outline. Tune it only in
-`services/Theme.qml`:
+**Glass.** Panels, popouts and the launcher have niri's live background
+blur behind a faint tint and an outline (`components/Glass.qml`, tuned in
+`services/Theme.qml`: `glassTint` / `glassOpacity`, `glassOutline`,
+`glassTileOpacity` for cards/buttons inside panels).
 
-- `glassTint` / `glassOpacity` — the grey over the blur (5% now)
-- `glassBlur`, `glassSaturation` — blur strength and color
-- `glassOutline` — outline alpha (panels always keep an outline)
-- `glassTileOpacity` — how solid the cards/buttons inside a panel are (0.75)
+The blur is requested by the panel's own window with
+`BackgroundEffect.blurRegion` (Quickshell 0.3+, the ext-background-effect
+protocol): niri blurs exactly that area of the surface, live, and the area
+can move or change size every frame, so the blur follows open/close clips,
+height changes and slides with no snapshot and no surface resizing.
 
-Blur has two modes, swapped automatically:
-
-- **While animating** (open, close, height changes): `Glass` blurs a screen
-  snapshot taken on open, so the blur moves exactly with the clip.
-- **While still**: a `components/GlassBackdrop.qml` surface (Top layer, under
-  the panel, click-through) gets niri's *live* blur via the
-  `quickshell-glass-<radius>` layer-rules in `niri/config.kdl`, and
-  `Glass.live` hides the snapshot. niri's global `blur {}` is tuned to look
-  like the snapshot blur, so the swap is invisible.
-
-**Brightness film** (`components/BrightnessFilm.qml`, launcher pill):
-glass with no tint stays readable on bright backgrounds because a grey
-film darkens only the too-bright parts, live. niri's blur can't be read or
-filtered, so a live screen capture of the area is measured with our own
-film/sheen worked back out (`shaders/film_map.frag`). Tune `knee`,
-`target`, `maxFilm`; rebuild shaders with `shaders/build.sh`. Never switch
-a `ScreencopyView`'s `captureSource` while a surface appears (it crashed
-Qt Wayland); toggle `live` instead.
-
-**Preferred (Quickshell 0.3+): `BackgroundEffect`.** A surface can ask
-niri to blur just some areas of itself (`BackgroundEffect.blurRegion`, the
-ext-background-effect protocol), and those areas can move every frame, so
-the blur is niri's live blur even while animating, with no snapshot and no
-`GlassBackdrop`. `Region` only follows its item's own x/y/size, so give it
-stand-in items computed from the animation (see `LauncherPanel.qml`).
-Tune per surface with a niri layer-rule on the namespace (`xray false`,
-`saturation`). The launcher uses this; the other panels still use the
-snapshot + `GlassBackdrop` pair below until they're moved over.
-
-A new glass panel = `Glass` + `GlassBackdrop` with the same rect and radius
-(see `BarPopout.qml`). A new radius needs its own layer-rule.
+- Point the `Region` at the clipping item (`item: card`, `radius: 22`).
+  `Region` only follows its item's own x/y/size, not animated parents or
+  transforms; for those use a stand-in item whose geometry is computed from
+  the animation (`LauncherPanel.qml`).
+- Turn the region off (`item: null`) for the last bit of a close, which is
+  a fade, so no blurred sliver lingers.
+- Each surface namespace needs a niri layer-rule with `xray false` (blur
+  what's behind, not just the wallpaper) and optionally `saturation`. Blur
+  strength (`passes`/`offset`) is global, in `blur {}`.
 
 Cards inside glass panels are `controlcenter/Tile.qml`. Avoid nesting cards
 in cards: a submenu is one flat list directly on the panel.
@@ -135,8 +115,8 @@ buffer reallocation, and that is what makes animations stutter. The pattern
    bar*. That keeps the bar clickable while a panel is open, and the empty
    area doubles as the click-outside-to-close catcher.
 3. All motion is QML (clip height, opacity, translate) on the GPU.
-4. Blur comes from `Glass` while moving and from a separate `GlassBackdrop`
-   surface (sized once) while still, never from resizing the panel surface.
+4. Blur comes from niri via `BackgroundEffect.blurRegion`, which moves with
+   the animation; never from resizing the panel surface.
 
 ## Interaction
 

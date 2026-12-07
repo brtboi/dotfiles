@@ -98,9 +98,6 @@ PanelWindow {
             width: parent.width
             height: parent.height
             radius: 22
-            screen: root.screen
-            live: true          // niri's blur (BackgroundEffect)
-            screenPos: Qt.point(card.x, Theme.barHeight + card.y)
         }
 
         Item {
