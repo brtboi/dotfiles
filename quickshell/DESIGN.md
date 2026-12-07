@@ -74,6 +74,15 @@ Blur has two modes, swapped automatically:
   `Glass.live` hides the snapshot. niri's global `blur {}` is tuned to look
   like the snapshot blur, so the swap is invisible.
 
+**Brightness film** (`components/BrightnessFilm.qml`, launcher pill):
+glass with no tint stays readable on bright backgrounds because a grey
+film darkens only the too-bright parts, live. niri's blur can't be read or
+filtered, so a live screen capture of the area is measured with our own
+film/sheen worked back out (`shaders/film_map.frag`). Tune `knee`,
+`target`, `maxFilm`; rebuild shaders with `shaders/build.sh`. Never switch
+a `ScreencopyView`'s `captureSource` while a surface appears (it crashed
+Qt Wayland); toggle `live` instead.
+
 A new glass panel = `Glass` + `GlassBackdrop` with the same rect and radius
 (see `BarPopout.qml`). A new radius needs its own layer-rule.
 

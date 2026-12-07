@@ -1,0 +1,29 @@
+#version 440
+// Grey film over a glass surface: darkens only where the background (from
+// the brightness map) is too bright for white text. Rounded-rect shaped.
+layout(location = 0) in vec2 qt_TexCoord0;
+layout(location = 0) out vec4 fragColor;
+layout(std140, binding = 0) uniform buf {
+    mat4 qt_Matrix;
+    float qt_Opacity;
+    float knee;
+    float target;
+    float maxFilm;
+    float greyLum;
+    float radius;
+    vec2 size;
+    vec4 grey;
+};
+layout(binding = 1) uniform sampler2D mapTex;
+
+#include "film_common.glsl"
+
+void main() {
+    float L = texture(mapTex, qt_TexCoord0).r;
+    float a = filmAlpha(L, knee, target, maxFilm, greyLum);
+    vec2 p = qt_TexCoord0 * size;
+    vec2 q = abs(p - size * 0.5) - (size * 0.5 - radius);
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+    a *= clamp(0.5 - d, 0.0, 1.0);
+    fragColor = vec4(grey.rgb * a, a) * qt_Opacity;
+}

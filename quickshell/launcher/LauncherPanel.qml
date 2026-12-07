@@ -57,6 +57,7 @@ PanelWindow {
                 input.text = "";
                 list.currentIndex = 0;
                 pillGlass.capture();
+                pillFilm.capture();
                 cardGlass.capture();
                 input.forceActiveFocus();
             }
@@ -134,6 +135,17 @@ PanelWindow {
                 blurMax: 32
                 saturation: 0.5
                 border.width: 0
+            }
+
+            // Grey film, live, only where the background is too bright
+            // for white text.
+            BrightnessFilm {
+                id: pillFilm
+                anchors.fill: parent
+                screen: win.targetScreen
+                area: Qt.rect(stack.x, stack.y, stack.width, win.pillHeight)
+                radius: win.pillRadius
+                live: win.pillStill
             }
 
             // Liquid-glass light: a soft sheen across the top half, and a
@@ -226,6 +238,21 @@ PanelWindow {
                 }
             }
 
+            // Faint soft shadow under the typed text / placeholder (a blurred
+            // copy behind it; the real text stays crisp).
+            Text {
+                anchors.fill: input
+                anchors.topMargin: 1.5
+                verticalAlignment: Text.AlignVCenter
+                text: input.text !== "" ? input.text : placeholder.text
+                font: input.font
+                color: "black"
+                opacity: 0.45
+                clip: true
+                layer.enabled: true
+                layer.effect: MultiEffect { blurEnabled: true; blur: 0.6; blurMax: 10 }
+            }
+
             TextInput {
                 id: input
                 anchors.left: modeSlot.right
@@ -252,6 +279,7 @@ PanelWindow {
                 }
 
                 Text {
+                    id: placeholder
                     anchors.fill: parent
                     verticalAlignment: Text.AlignVCenter
                     visible: input.text === ""
