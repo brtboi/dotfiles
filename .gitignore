@@ -1,2 +1,3 @@
 niri/wallpaper.*
 *.bak.*
+__pycache__/
