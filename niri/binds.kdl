@@ -52,6 +52,12 @@ binds {
     Mod+Shift+Up    hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap up"; }
     Mod+Shift+Down  hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap down"; }
 
+    // ---------- Monitors (workspaces switch together: scripts/ws-sync) ----------
+    Mod+Ctrl+Left        hotkey-overlay-title="Focus monitor left"  { focus-monitor-left; }
+    Mod+Ctrl+Right       hotkey-overlay-title="Focus monitor right" { focus-monitor-right; }
+    Mod+Shift+Ctrl+Left  hotkey-overlay-title="Move column to monitor left"  { move-column-to-monitor-left; }
+    Mod+Shift+Ctrl+Right hotkey-overlay-title="Move column to monitor right" { move-column-to-monitor-right; }
+
     // ---------- Columns by number (Super+N), workspaces (Super+Shift+N) ----------
     Mod+1 hotkey-overlay-title="Super+1…9: go to column N" { focus-column 1; }
     Mod+2 hotkey-overlay-title=null { focus-column 2; }

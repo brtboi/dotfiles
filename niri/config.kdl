@@ -26,10 +26,18 @@ input {
     // warp-mouse-to-focus is off: keyboard focus changes leave the pointer where it is.
 }
 
-// Find output names with: niri msg outputs
-// output "eDP-1" {
-//     scale 1.25
-// }
+// Monitors (names from: niri msg outputs). Logical sizes: laptop
+// 3072x1920 / 1.75 = 1755x1097; the external sits to its right, tops aligned.
+// The Displays page in the control center changes these live (not saved).
+output "eDP-1" {
+    scale 1.75
+    position x=0 y=0
+}
+output "PNP(FXZ) GF245A Unknown" {
+    mode "1920x1080@120.000"
+    scale 1
+    position x=1756 y=0
+}
 
 layout {
     gaps 6
@@ -60,7 +68,8 @@ layout {
 // ---- Autostart (niri only; none of this runs in KDE) ----
 spawn-sh-at-startup "~/.config/niri/scripts/qs-supervise"  // quickshell bar, restarted if it crashes (~/.config/quickshell); waybar config kept as fallback
 spawn-at-startup "mako"
-spawn-sh-at-startup "~/.config/niri/scripts/niri-apps watch"  // for Super+Shift+T
+spawn-sh-at-startup "~/.config/niri/scripts/niri-apps watch"
+spawn-sh-at-startup "~/.config/niri/scripts/ws-sync"  // workspaces switch on all monitors together  // for Super+Shift+T
 spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
 // Wallpaper: drop an image at ~/.config/niri/wallpaper.png (falls back to a solid color)
 spawn-sh-at-startup "swaybg -m fill -i ~/.config/niri/wallpaper.png || swaybg -c '#1e1e2e'"

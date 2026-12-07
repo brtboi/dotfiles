@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Switch workspaces on all monitors together.
+
+niri gives every monitor its own workspaces (each its own tape). This keeps
+them paired by position: when the active workspace changes on one monitor
+(Mod+Up/Down, overview, moving a window up/down, a click on the bar...),
+every other monitor goes to its workspace with the same number. Monitors
+with fewer workspaces go to their last (empty) one.
+
+Moving the mouse or keyboard focus between monitors changes nothing; only a
+monitor's *active workspace* changing does. Our own switches are recognised
+and not echoed back.
+
+Runs for the whole session (spawn-at-startup in config.kdl).
+"""
+import json
+import os
+import socket
+import sys
+import time
+
+SOCK = os.environ.get("NIRI_SOCKET")
+
+
+def request(req):
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.connect(SOCK)
+        s.sendall((json.dumps(req) + "\n").encode())
+        s.makefile().readline()
+
+
+def action(name, **args):
+    request({"Action": {name: args}})
+
+
+class Sync:
+    def __init__(self):
+        self.ws = {}          # id -> workspace dict
+        self.active = {}      # output -> active workspace id
+        self.expect = {}      # output -> idx we switched it to (not to echo)
+
+    def outputs(self):
+        out = {}
+        for w in self.ws.values():
+            if w["output"]:
+                out.setdefault(w["output"], []).append(w)
+        return out
+
+    def focused_output(self):
+        return next((w["output"] for w in self.ws.values() if w["is_focused"]), None)
+
+    def changed(self, output):
+        """`output`'s active workspace changed: bring the others along."""
+        idx = self.ws[self.active[output]]["idx"]
+        if self.expect.pop(output, None) == idx:
+            return                      # our own switch arriving
+        self.align(idx, exclude=output)
+
+    def align(self, idx, exclude=None):
+        home = self.focused_output()
+        moves = []
+        for out, wss in self.outputs().items():
+            if out == exclude:
+                continue
+            target = min(idx, max(w["idx"] for w in wss))
+            cur = self.ws.get(self.active.get(out), {}).get("idx")
+            if cur != target:
+                moves.append((out, target))
+        if not moves:
+            return
+        for out, target in moves:
+            self.expect[out] = target
+            action("FocusMonitor", output=out)
+            action("FocusWorkspace", reference={"Index": target})
+        if home:
+            action("FocusMonitor", output=home)
+
+    def on_workspaces(self, wss):
+        before = dict(self.active)
+        self.ws = {w["id"]: w for w in wss}
+        self.active = {w["output"]: w["id"] for w in wss if w["is_active"] and w["output"]}
+        new_outputs = [o for o in self.active if o not in before]
+        if before and new_outputs:
+            # A monitor was plugged in: match it to the focused one.
+            home = self.focused_output()
+            if home in self.active:
+                self.align(self.ws[self.active[home]]["idx"], exclude=home)
+            return
+        for out, wid in self.active.items():
+            if out in before and before[out] != wid:
+                self.changed(out)
+                break
+
+    def on_activated(self, wid, focused):
+        w = self.ws.get(wid)
+        if not w or not w["output"]:
+            return
+        out = w["output"]
+        for x in self.ws.values():
+            if x["output"] == out:
+                x["is_active"] = x["id"] == wid
+            if focused:
+                x["is_focused"] = x["id"] == wid
+        if self.active.get(out) != wid:
+            self.active[out] = wid
+            self.changed(out)
+
+
+def main():
+    if not SOCK:
+        sys.exit("NIRI_SOCKET not set")
+    sync = Sync()
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.connect(SOCK)
+        s.sendall(b'"EventStream"\n')
+        for line in s.makefile():
+            ev = json.loads(line)
+            if "WorkspacesChanged" in ev:
+                sync.on_workspaces(ev["WorkspacesChanged"]["workspaces"])
+            elif "WorkspaceActivated" in ev:
+                a = ev["WorkspaceActivated"]
+                sync.on_activated(a["id"], a["focused"])
+
+
+if __name__ == "__main__":
+    while True:                 # reconnect if niri restarts the socket
+        try:
+            main()
+        except (ConnectionError, FileNotFoundError):
+            pass
+        time.sleep(2)
