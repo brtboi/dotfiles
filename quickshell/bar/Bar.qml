@@ -36,6 +36,7 @@ PanelWindow {
         active: Ui.renamingOutput !== ""
              || (Ui.ccOpen && Ui.ccOutput !== bar.screenName)
              || (Ui.popout !== "" && Ui.popoutOutput !== bar.screenName)
+             || (Launcher.open && Launcher.output !== bar.screenName)
         onClicked: Ui.outsideClick(bar.screenName, () => false)
     }
 

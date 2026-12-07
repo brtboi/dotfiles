@@ -164,6 +164,16 @@ buffer reallocation, and that is what makes animations stutter. The pattern
   so it can be bound to a key. Add the binding to `niri/binds.kdl` with a
   `hotkey-overlay-title` so it shows in Mod+/.
 
+**Launcher** (tap Super; `launcher/LauncherPanel.qml`, state + search in
+`services/Launcher.qml`). A liquid-glass search pill (height 56, radius 28:
+lighter tint, top sheen, gradient rim) at 22% of the screen height, with a
+glass results card (radius 22) under it. Rows are 52 px. Nothing typed
+shows your most-launched apps. A prefix typed first turns into a mode chip:
+`/` files and folders (`fd` over `~`), `?` web (new Firefox window; URLs
+open directly). Backspace on an empty field leaves the mode. Enter
+opens, Shift+Enter shows a file in Dolphin. Add a mode in `Launcher.prefixes`
+plus a results list.
+
 **Keyboard (control center).** Interactive elements are `Focusable`
 (`ccFocusable`). Arrows move spatially (`CcNav`), Enter/Space activates,
 Left/Right adjust sliders. The focus ring only shows after keyboard use

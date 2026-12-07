@@ -144,6 +144,14 @@ layer-rule {
     }
 }
 layer-rule {
+    match namespace="^quickshell-glass-28$"
+    geometry-corner-radius 28
+    background-effect {
+        blur true
+        xray false
+    }
+}
+layer-rule {
     match namespace="^quickshell-glass-22$"
     geometry-corner-radius 22
     background-effect {

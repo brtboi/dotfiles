@@ -34,8 +34,9 @@ Singleton {
         if (renamingOutput !== "" && !(renamingOutput === output && hits("rename"))) commitRename();
         if (ccOpen && !hits("status")) closeCc();
         if (popout !== "" && !(popoutOutput === output && hits(popoutAnchor))) popout = "";
+        Launcher.hide();
     }
-    readonly property bool anythingOpen: ccOpen || popout !== "" || renamingOutput !== ""
+    readonly property bool anythingOpen: ccOpen || popout !== "" || renamingOutput !== "" || Launcher.open
 
     // Close panels/popouts when the user does something with windows from
     // the keyboard (Alt+Tab, Mod+arrows, workspace switch, overview, ...).
@@ -49,6 +50,7 @@ Singleton {
             if (Date.now() < root.quietUntil) return;
             root.ccOpen = false;
             root.popout = "";
+            Launcher.hide();
         }
     }
 
@@ -57,6 +59,7 @@ Singleton {
         if (popout === name) { popout = ""; return; }
         popoutOutput = output || focusedOutput();
         ccOpen = false;
+        Launcher.hide();
         popout = name;
     }
 
@@ -71,6 +74,7 @@ Singleton {
         ccStartPage = page || "main";
         if (ccOpen) { ccPageRequested(ccStartPage); return; }
         ccOutput = output || focusedOutput();
+        Launcher.hide();
         ccOpen = true;
     }
     signal ccPageRequested(string page)

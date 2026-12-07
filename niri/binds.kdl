@@ -5,8 +5,8 @@
 
 binds {
     // ---------- Launcher / overview / help ----------
-    XF86Launch9 hotkey-overlay-title="<b>Tap Super</b>: app launcher (in overview: open selected + launcher)" {
-        spawn-sh "pkill -x fuzzel || { niri msg action close-overview; fuzzel; }";
+    XF86Launch9 hotkey-overlay-title="<b>Tap Super</b>: launcher (/ files, ? web)" {
+        spawn-sh "niri msg action close-overview; qs ipc call launcher toggle";
     }
     Mod+Tab repeat=false hotkey-overlay-title="Overview" { toggle-overview; }
     Mod+Slash       hotkey-overlay-title="Show these hotkeys" { show-hotkey-overlay; }
