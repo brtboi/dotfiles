@@ -58,7 +58,6 @@ PanelWindow {
             if (Launcher.open) {
                 input.text = "";
                 list.currentIndex = 0;
-                pillFilm.capture();
                 input.forceActiveFocus();
             }
         }
@@ -82,8 +81,6 @@ PanelWindow {
         onClicked: Launcher.hide()
     }
 
-    // Fully open (the brightness film switches to its live measurement).
-    readonly property bool pillStill: Launcher.open && progress === 1
 
     // niri blurs exactly these areas behind us. Region only follows its
     // item's own geometry, not an animated parent, so these stand-ins
@@ -140,16 +137,6 @@ PanelWindow {
                 border.width: 0
             }
 
-            // Grey film, live, only where the background is too bright
-            // for white text.
-            BrightnessFilm {
-                id: pillFilm
-                anchors.fill: parent
-                screen: win.targetScreen
-                area: Qt.rect(stack.x, stack.y, stack.width, win.pillHeight)
-                radius: win.pillRadius
-                live: win.pillStill
-            }
 
             // Liquid-glass light: a soft sheen across the top half, and a
             // rim that catches light at the top edge and again, fainter,
