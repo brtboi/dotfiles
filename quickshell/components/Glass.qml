@@ -22,6 +22,8 @@ ClippingRectangle {
     property point screenPos: Qt.point(0, 0)  // our top-left on that screen
     property color tint: Theme.glassTint
     property real tintOpacity: Theme.glassOpacity
+    property int blurMax: Theme.glassBlur
+    property real saturation: Theme.glassSaturation
     // True while a GlassBackdrop provides live niri blur behind us: the
     // snapshot is hidden and only tint + outline are drawn.
     property bool live: false
@@ -48,8 +50,8 @@ ClippingRectangle {
             autoPaddingEnabled: false
             blurEnabled: true
             blur: 1.0
-            blurMax: Theme.glassBlur
-            saturation: Theme.glassSaturation
+            blurMax: root.blurMax
+            saturation: root.saturation
         }
     }
 

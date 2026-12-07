@@ -83,10 +83,12 @@ PanelWindow {
 
     // Live blur behind the pill and the card while nothing moves.
     readonly property bool still: Launcher.open && progress === 1 && !cardAnim.running
+    // The pill never resizes, so it goes live as soon as it's fully open.
+    readonly property bool pillStill: Launcher.open && progress === 1
     GlassBackdrop {
         screen: win.targetScreen
         radius: win.pillRadius
-        active: win.still
+        active: win.pillStill
         area: Qt.rect(stack.x, stack.y, stack.width, win.pillHeight)
     }
     GlassBackdrop {
@@ -95,8 +97,10 @@ PanelWindow {
         active: win.still && card.height > 0
         area: Qt.rect(stack.x, stack.y + card.y, stack.width, card.height)
     }
-    Timer { id: goLive; interval: 120; onTriggered: { pillGlass.live = win.still; cardGlass.live = win.still; } }
-    onStillChanged: { if (still) goLive.restart(); else { pillGlass.live = false; cardGlass.live = false; } }
+    Timer { id: goLive; interval: 120; onTriggered: cardGlass.live = win.still }
+    onStillChanged: { if (still) goLive.restart(); else cardGlass.live = false; }
+    Timer { id: pillLive; interval: 120; onTriggered: pillGlass.live = win.pillStill }
+    onPillStillChanged: { if (pillStill) pillLive.restart(); else pillGlass.live = false; }
 
     Item {
         id: stack
@@ -125,7 +129,10 @@ PanelWindow {
                 radius: win.pillRadius
                 screen: win.targetScreen
                 screenPos: Qt.point(stack.x, stack.y)
-                tintOpacity: 0.55
+                // Just the blur (niri's, saturated: layer-rule glass-28).
+                tintOpacity: 0
+                blurMax: 32
+                saturation: 0.5
                 border.width: 0
             }
 

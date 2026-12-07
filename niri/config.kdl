@@ -142,8 +142,8 @@ include "binds.kdl"
 // shell blurs a snapshot itself during animations; see quickshell/DESIGN.md).
 // Global blur tuned to match that snapshot blur.
 blur {
-    passes 4
-    offset 4
+    passes 3
+    offset 3
     noise 0
     saturation 1.2
 }
@@ -156,11 +156,12 @@ layer-rule {
     }
 }
 layer-rule {
-    match namespace="^quickshell-glass-28$"
+    match namespace="^quickshell-glass-28$"   // launcher search pill
     geometry-corner-radius 28
     background-effect {
         blur true
         xray false
+        saturation 1.8
     }
 }
 layer-rule {

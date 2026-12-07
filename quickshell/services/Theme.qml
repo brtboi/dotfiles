@@ -17,7 +17,7 @@ Singleton {
     // Frosted glass (control center, bar popouts — see components/Glass.qml).
     readonly property color glassTint: "#202124"  // dark grey over the blur
     readonly property real glassOpacity: 0.75     // ...and its opacity (0 = clear)
-    readonly property int glassBlur: 64           // blur radius (px, max 64)
+    readonly property int glassBlur: 44           // blur radius (px, max 64); matches niri blur passes 3 offset 3
     readonly property real glassSaturation: 0.2   // extra color in the blur
     readonly property real glassOutline: 0.55     // outline alpha
     readonly property real glassTileOpacity: 0.75 // cards/buttons inside glass panels
