@@ -192,7 +192,16 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     icon: "search"
                     size: 24
-                    color: Colors.surfaceVariantText
+                    color: Colors.surfaceText
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: "black"
+                        shadowOpacity: 1.0
+                        shadowBlur: 0.8
+                        shadowVerticalOffset: 1
+                        shadowHorizontalOffset: 0
+                    }
                     opacity: Launcher.mode === "apps" ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 160 } }
                 }
@@ -228,20 +237,24 @@ PanelWindow {
                 }
             }
 
-            // Faint soft shadow under the typed text / placeholder (a blurred
-            // copy behind it; the real text stays crisp).
-            Text {
+            // Soft dark halo under the typed text / placeholder so white text
+            // reads over bright backgrounds too (a blurred copy behind it;
+            // the real text stays crisp).
+            component TextHalo: Text {
+                property int spread
                 anchors.fill: input
-                anchors.topMargin: 1.5
+                anchors.topMargin: 1
                 verticalAlignment: Text.AlignVCenter
                 text: input.text !== "" ? input.text : placeholder.text
                 font: input.font
                 color: "black"
-                opacity: 0.45
                 clip: true
                 layer.enabled: true
-                layer.effect: MultiEffect { blurEnabled: true; blur: 0.6; blurMax: 10 }
+                layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: spread }
             }
+            TextHalo { spread: 24; opacity: 1 }     // wide, soft
+            TextHalo { spread: 6; opacity: 1 }      // tight, defines the letters
+            TextHalo { spread: 3; opacity: 0.8 }    // ...twice as dense
 
             TextInput {
                 id: input
@@ -276,8 +289,8 @@ PanelWindow {
                     text: Launcher.mode === "files" ? "Search files and folders"
                         : Launcher.mode === "web" ? "Search the web or type a URL"
                         : "Search apps"
-                    color: Colors.surfaceVariantText
-                    opacity: 0.8
+                    color: Colors.surfaceText
+                    opacity: 0.92
                     font: input.font
                 }
 
