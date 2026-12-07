@@ -10,7 +10,10 @@ import "../services"
 //   qs ipc call lock preview       (shows the UI for 8s WITHOUT locking, for styling)
 //
 // If this shell ever crashes while locked, niri keeps the screen locked
-// (by design). Recover from a TTY (Ctrl+Alt+F3), then switch back and unlock:
+// (by design, shown red). qs-supervise restarts the shell, and a marker in
+// $XDG_RUNTIME_DIR (present while locked) makes the new shell lock again
+// right away. If that ever fails, recover from a TTY (Ctrl+Alt+F3), then
+// switch back and unlock:
 //   WAYLAND_DISPLAY=wayland-1 ~/.config/niri/scripts/lock
 Scope {
     id: root
@@ -30,17 +33,32 @@ Scope {
     property bool fprintEnrolled: false
     property string fprintState: "off"   // off | scanning | failed
     property int fprintErrors: 0
+    property bool fprintNoMatch: false   // this attempt said "Failed to match"
+    property real fprintStarted: 0
+
+    // Present while locked, so a shell restarted after a crash re-locks.
+    readonly property string marker: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-locked"
+    function setMarker(on) {
+        Quickshell.execDetached(on ? ["touch", marker] : ["rm", "-f", marker]);
+    }
+    Process {
+        running: true
+        command: ["test", "-e", root.marker]
+        onExited: code => { if (code === 0 && !root.locked) root.lock(); }
+    }
 
     function lock() {
         authState = "idle";
         message = "";
         fprintErrors = 0;
         locked = true;
+        setMarker(true);
         Ui.closeCc();
         startFprint();
     }
     function unlock() {
         locked = false;
+        setMarker(false);
         authState = "idle";
         fprintRetry.stop();
         if (fprint.active) fprint.abort();
@@ -50,6 +68,8 @@ Scope {
     function startFprint() {
         if (!locked || !fprintEnrolled || fprint.active) return;
         fprintState = "scanning";
+        fprintNoMatch = false;
+        fprintStarted = Date.now();
         fprint.start();
     }
     // Restart after a miss/timeout; back off if the reader keeps erroring
@@ -101,21 +121,38 @@ Scope {
         configDirectory: root.pamDir
         config: "fingerprint"
 
+        onPamMessage: { if (message.indexOf("Failed to match") >= 0) root.fprintNoMatch = true; }
         onCompleted: result => {
             if (!root.locked) return;
             if (result === PamResult.Success) { root.unlock(); return; }
-            // No match or timed out: flash, then listen again.
-            root.fprintErrors = 0;
-            root.fprintState = "failed";
-            fprintRetry.interval = 900;
+            if (root.fprintNoMatch) {
+                // A finger that isn't enrolled: flash red, listen again.
+                root.fprintErrors = 0;
+                root.fprintState = "failed";
+                fprintRetry.interval = 900;
+            } else if (Date.now() - root.fprintStarted > 20000) {
+                // The 30s scan window ran out: just listen again.
+                root.fprintErrors = 0;
+                root.fprintState = "scanning";
+                fprintRetry.interval = 100;
+            } else {
+                // An error, or the reader isn't ready (fprintd says "Cannot
+                // run while suspended" around sleep/resume): retry quietly.
+                root.retryQuietly();
+                return;
+            }
             fprintRetry.restart();
         }
-        onError: err => {
-            if (!root.locked) return;
-            root.fprintErrors++;
-            root.fprintState = root.fprintErrors > 5 ? "off" : "scanning";
-            if (root.fprintErrors <= 5) { fprintRetry.interval = 2000 * root.fprintErrors; fprintRetry.restart(); }
-        }
+        onError: err => { if (root.locked) root.retryQuietly(); }
+    }
+    // Back off 0.5s, 2s, 4s ... up to 10s, never giving up: the reader can
+    // take a while to come back after resume. Back to the plain lock icon
+    // while it's not answering.
+    function retryQuietly() {
+        fprintErrors++;
+        fprintState = fprintErrors > 2 ? "off" : "scanning";
+        fprintRetry.interval = fprintErrors === 1 ? 500 : Math.min(10000, 2000 * (fprintErrors - 1));
+        fprintRetry.restart();
     }
 
     // Does this user have a fingerprint enrolled?
