@@ -83,6 +83,16 @@ film/sheen worked back out (`shaders/film_map.frag`). Tune `knee`,
 a `ScreencopyView`'s `captureSource` while a surface appears (it crashed
 Qt Wayland); toggle `live` instead.
 
+**Preferred (Quickshell 0.3+): `BackgroundEffect`.** A surface can ask
+niri to blur just some areas of itself (`BackgroundEffect.blurRegion`, the
+ext-background-effect protocol), and those areas can move every frame, so
+the blur is niri's live blur even while animating, with no snapshot and no
+`GlassBackdrop`. `Region` only follows its item's own x/y/size, so give it
+stand-in items computed from the animation (see `LauncherPanel.qml`).
+Tune per surface with a niri layer-rule on the namespace (`xray false`,
+`saturation`). The launcher uses this; the other panels still use the
+snapshot + `GlassBackdrop` pair below until they're moved over.
+
 A new glass panel = `Glass` + `GlassBackdrop` with the same rect and radius
 (see `BarPopout.qml`). A new radius needs its own layer-rule.
 

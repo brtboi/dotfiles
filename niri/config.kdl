@@ -155,11 +155,11 @@ layer-rule {
         xray false
     }
 }
+// The launcher asks for blur itself (ext-background-effect: just the pill
+// and card areas, following its animation); this only tunes it.
 layer-rule {
-    match namespace="^quickshell-glass-28$"   // launcher search pill
-    geometry-corner-radius 28
+    match namespace="^quickshell-launcher$"
     background-effect {
-        blur true
         xray false
         saturation 1.8
     }

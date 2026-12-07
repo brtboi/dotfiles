@@ -12,8 +12,10 @@ import "../services"
 //
 // Same surface model as the other panels: mapped at 1x1 while closed,
 // full screen while open (so a click anywhere outside closes it), all
-// motion in QML, snapshot blur while moving and niri's live blur
-// (GlassBackdrop, radius 28 pill + 22 card) while still.
+// motion in QML. Blur is niri's, live the whole time, even while animating:
+// the surface asks niri to blur just the pill and card areas
+// (BackgroundEffect, ext-background-effect), and those areas follow the
+// animation. Saturation / non-xray: layer-rule "quickshell-launcher".
 //
 // Keys: type to search; "/" first = files, "?" first = web (Backspace on
 // an empty field goes back to apps). Up/Down (or Ctrl+K/J, Tab) select,
@@ -56,9 +58,7 @@ PanelWindow {
             if (Launcher.open) {
                 input.text = "";
                 list.currentIndex = 0;
-                pillGlass.capture();
                 pillFilm.capture();
-                cardGlass.capture();
                 input.forceActiveFocus();
             }
         }
@@ -82,26 +82,34 @@ PanelWindow {
         onClicked: Launcher.hide()
     }
 
-    // Live blur behind the pill and the card while nothing moves.
-    readonly property bool still: Launcher.open && progress === 1 && !cardAnim.running
-    // The pill never resizes, so it goes live as soon as it's fully open.
+    // Fully open (the brightness film switches to its live measurement).
     readonly property bool pillStill: Launcher.open && progress === 1
-    GlassBackdrop {
-        screen: win.targetScreen
-        radius: win.pillRadius
-        active: win.pillStill
-        area: Qt.rect(stack.x, stack.y, stack.width, win.pillHeight)
+
+    // niri blurs exactly these areas behind us. Region only follows its
+    // item's own geometry, not an animated parent, so these stand-ins
+    // compute where the pill and card are on screen right now (the stack
+    // scales in from its top centre). The blur waits until the content is
+    // half faded in, and goes as soon as it starts closing.
+    readonly property real scaleNow: 0.97 + 0.03 * progress
+    readonly property bool blurOn: Launcher.open && progress > 0.25
+    Item {
+        id: pillArea
+        x: stack.x + stack.width * (1 - win.scaleNow) / 2
+        y: stack.y
+        width: stack.width * win.scaleNow
+        height: win.pillHeight * win.scaleNow
     }
-    GlassBackdrop {
-        screen: win.targetScreen
-        radius: 22
-        active: win.still && card.height > 0
-        area: Qt.rect(stack.x, stack.y + card.y, stack.width, card.height)
+    Item {
+        id: cardArea
+        x: pillArea.x
+        y: stack.y + card.y * win.scaleNow
+        width: pillArea.width
+        height: card.height * win.scaleNow
     }
-    Timer { id: goLive; interval: 120; onTriggered: cardGlass.live = win.still }
-    onStillChanged: { if (still) goLive.restart(); else cardGlass.live = false; }
-    Timer { id: pillLive; interval: 120; onTriggered: pillGlass.live = win.pillStill }
-    onPillStillChanged: { if (pillStill) pillLive.restart(); else pillGlass.live = false; }
+    BackgroundEffect.blurRegion: Region {
+        Region { item: win.blurOn ? pillArea : null; radius: win.pillRadius }
+        Region { item: win.blurOn && card.height > 0 ? cardArea : null; radius: 22 }
+    }
 
     Item {
         id: stack
@@ -130,10 +138,8 @@ PanelWindow {
                 radius: win.pillRadius
                 screen: win.targetScreen
                 screenPos: Qt.point(stack.x, stack.y)
-                // Just the blur (niri's, saturated: layer-rule glass-28).
+                live: true          // niri's blur only (BackgroundEffect)
                 tintOpacity: 0
-                blurMax: 32
-                saturation: 0.5
                 border.width: 0
             }
 
@@ -364,6 +370,7 @@ PanelWindow {
                 width: parent.width
                 height: parent.height
                 radius: 22
+                live: true          // niri's blur only (BackgroundEffect)
                 screen: win.targetScreen
                 screenPos: Qt.point(stack.x, stack.y + card.y)
             }
