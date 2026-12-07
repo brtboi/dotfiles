@@ -2,6 +2,11 @@
 # Run Quickshell and bring it back if it crashes (segfault / abort), e.g.
 # the Qt Wayland surface_enter crash that can follow a hot reload. A normal
 # exit or `pkill qs` (SIGTERM) is left alone.
+# Quickshell 0.3+ has its own crash handler that relaunches in place and
+# pops up a "Quickshell has crashed" report window every time; turn it off
+# so a crash just exits and we restart it here.
+export QS_DISABLE_CRASH_HANDLER=1
+
 while :; do
     qs "$@"
     s=$?
