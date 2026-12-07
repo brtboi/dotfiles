@@ -152,7 +152,11 @@ Singleton {
             Qt.callLater(userAction);
 
         if (ev.WorkspacesChanged) {
-            workspaces = ev.WorkspacesChanged.workspaces.slice()
+            // niri/scripts/ws-sync gives workspaces hidden names
+            // ("visible⁣tag") to keep monitors paired; show only the part
+            // before the marker (empty → the workspace number).
+            workspaces = ev.WorkspacesChanged.workspaces
+                .map(w => Object.assign({}, w, { name: (w.name ?? "").split("\u2063")[0] || null }))
                 .sort((a, b) => (a.output ?? "").localeCompare(b.output ?? "") || a.idx - b.idx);
         } else if (ev.WorkspaceActivated) {
             const { id, focused } = ev.WorkspaceActivated;
