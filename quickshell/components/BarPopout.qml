@@ -6,8 +6,9 @@ import "../services"
 // A frosted-glass card that drops down from the bar, centered under
 // `anchorItem`. Same model as the control center: one surface covering the
 // screen below the bar (bar stays clickable), resized only on open/close,
-// a Glass background, and a GPU clip reveal so the blur grows and retracts
-// with the card. Modal popouts close on Esc or a click anywhere outside the
+// a Glass background (tint + outline only), and a GPU clip reveal. The
+// blur is niri's, live the whole time: BackgroundEffect asks niri to blur
+// exactly the card's area, which follows the reveal and slides. Modal popouts close on Esc or a click anywhere outside the
 // card: below the bar via this surface, on the bar (except the popout's own
 // pill, which toggles it) and on other screens via Ui.outsideClick (see
 // Bar.qml). Non-modal ones are hover tooltips, fully click-through.
@@ -37,7 +38,7 @@ PanelWindow {
         const sw = screen?.width ?? 1920;
         anchorX = Math.round(Math.max(Theme.edgeMargin, Math.min(sw - cardWidth - Theme.edgeMargin, p.x - cardWidth / 2)));
     }
-    onOpenChanged: if (open) { reposition(); glass.capture(); if (modal) Ui.popoutAnchor = anchorItem; }
+    onOpenChanged: if (open) { reposition(); if (modal) Ui.popoutAnchor = anchorItem; }
     // Slide along when the anchor changes while open (tooltips moving
     // between icons). The snapshot blur covers the move.
     onAnchorItemChanged: if (open) reposition()
@@ -51,16 +52,12 @@ PanelWindow {
     property real shownHeight: fullHeight
     Behavior on shownHeight { enabled: root.progress === 1; NumberAnimation { id: heightAnim; duration: 220; easing.type: Easing.OutCubic } }
 
-    // Live blur while the card sits still (snapshot during animations).
-    readonly property bool still: open && progress === 1 && !heightAnim.running && !slideAnim.running
-    GlassBackdrop {
-        screen: root.screen
+    // niri's live blur behind exactly the card (it follows the clip and
+    // slides); off for the last bit of a close, which is a fade.
+    BackgroundEffect.blurRegion: Region {
+        item: root.shown && root.progress > 0.1 ? card : null
         radius: 22
-        active: root.still
-        area: Qt.rect(card.x, Theme.barHeight + card.y, card.width, card.height)
     }
-    Timer { id: goLive; interval: 120; onTriggered: glass.live = root.still }
-    onStillChanged: { if (still) goLive.restart(); else glass.live = false; }
 
     visible: true
     anchors { top: true; left: true }
@@ -102,6 +99,7 @@ PanelWindow {
             height: parent.height
             radius: 22
             screen: root.screen
+            live: true          // niri's blur (BackgroundEffect)
             screenPos: Qt.point(card.x, Theme.barHeight + card.y)
         }
 
