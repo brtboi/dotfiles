@@ -174,6 +174,16 @@ open directly). Backspace on an empty field leaves the mode. Enter
 opens, Shift+Enter shows a file in Dolphin. Add a mode in `Launcher.prefixes`
 plus a results list.
 
+**Move cursor.** While Mod+Alt+CapsLock is held (CapsLock = keyd's `nav`
+layer, used to move columns), `overlays/MoveCursor.qml` shows a left-right
+cursor. Held keys come from `keyd listen` (`services/KeyLayers.qml`), which
+needs the `keyd` group.
+
+**Workspace names** may carry a hidden suffix (U+2063 + tag) from
+`niri/scripts/ws-sync`, which pairs the external monitor's workspaces with
+the laptop's. `services/Niri.qml` strips it, so UI code only sees the
+visible name; don't read raw niri workspace names elsewhere.
+
 **Keyboard (control center).** Interactive elements are `Focusable`
 (`ccFocusable`). Arrows move spatially (`CcNav`), Enter/Space activates,
 Left/Right adjust sliders. The focus ring only shows after keyboard use

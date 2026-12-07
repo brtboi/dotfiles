@@ -6,6 +6,7 @@ import "bar"
 import "controlcenter"
 import "launcher"
 import "lock"
+import "overlays"
 import "services"
 
 ShellRoot {
@@ -21,5 +22,6 @@ ShellRoot {
 
     ControlCenter {}
     LauncherPanel {}
+    MoveCursor {}
     Lock {}
 }
