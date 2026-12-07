@@ -71,8 +71,8 @@ layout {
 // ---- Autostart (niri only; none of this runs in KDE) ----
 spawn-sh-at-startup "~/.config/niri/scripts/qs-supervise"  // quickshell bar, restarted if it crashes (~/.config/quickshell); waybar config kept as fallback
 spawn-at-startup "mako"
-spawn-sh-at-startup "~/.config/niri/scripts/niri-apps watch"
-spawn-sh-at-startup "~/.config/niri/scripts/ws-sync"  // external monitor mirrors the laptop's workspaces  // for Super+Shift+T
+spawn-sh-at-startup "~/.config/niri/scripts/niri-apps watch"  // for Super+Shift+T
+spawn-sh-at-startup "~/.config/niri/scripts/ws-sync"  // external monitor mirrors the laptop's workspaces
 spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
 // Wallpaper: drop an image at ~/.config/niri/wallpaper.png (falls back to a solid color)
 spawn-sh-at-startup "swaybg -m fill -i ~/.config/niri/wallpaper.png || swaybg -c '#1e1e2e'"
