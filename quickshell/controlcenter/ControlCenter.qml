@@ -7,11 +7,12 @@ import "../services"
 // macOS-style control center that drops down under the bar's top-right.
 //
 // One layer surface covering the screen *below* the bar (so the bar stays
-// clickable while it's open): clicks outside the panel close it. The panel
-// has a frosted Glass background (QML blur of a screen snapshot), so the
-// whole reveal/retract — blur included — is a GPU animation of the panel's
-// clip height; the surface itself is only resized on open and close (it
-// stays mapped at 1x1 while closed so opening never waits on creation).
+// clickable while it's open): clicks outside the panel close it. The whole
+// reveal/retract is a GPU animation of the panel's clip height; the surface
+// itself is only resized on open and close (it stays mapped at 1x1 while
+// closed so opening never waits on creation). The blur is niri's, live the
+// whole time: BackgroundEffect asks niri to blur exactly the panel's area,
+// which follows the clip as it grows and shrinks.
 //
 // Keys: arrows move focus, Enter/Space activate, Left/Right adjust sliders,
 // Esc goes back from a submenu or closes.
@@ -72,7 +73,6 @@ PanelWindow {
         target: Ui
         function onCcOpenChanged() {
             if (Ui.ccOpen) {
-                glass.capture();
                 win.page = "main";
                 win.openers = [];
                 CcNav.keyboard = false;
@@ -84,6 +84,13 @@ PanelWindow {
             if (page === "main") { win.page = "main"; win.openers = []; Qt.callLater(() => CcNav.focusFirst(mainPage)); }
             else if (page !== win.page) win.push(page);
         }
+    }
+
+    // niri's live blur behind exactly the panel; off for the last bit of a
+    // close, which is a fade.
+    BackgroundEffect.blurRegion: Region {
+        item: win.shown && win.progress > 0.1 ? panel : null
+        radius: 26
     }
 
     // Click outside the panel (below the bar) → close.
@@ -137,6 +144,7 @@ PanelWindow {
                 width: parent.width
                 height: parent.height
                 radius: 26
+                live: true          // niri's blur (BackgroundEffect)
                 screen: win.targetScreen
                 screenPos: Qt.point(panel.x, Theme.barHeight + panel.y)
             }
