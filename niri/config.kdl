@@ -27,11 +27,14 @@ input {
 }
 
 // Monitors (names from: niri msg outputs). Logical sizes: laptop
-// 3072x1920 / 1.75 = 1755x1097; the external sits to its right, tops aligned.
+// 3072x1920 / 1.75 = 1755x1097 (22 cm tall); external 1920x1080 (31 cm).
+// The external sits to the right, its bottom a third of the way up the
+// laptop. The two have different px-per-cm, so the pointer can't line up
+// everywhere; y=457 makes it line up at the middle of the shared edge.
 // The Displays page in the control center changes these live (not saved).
 output "eDP-1" {
     scale 1.75
-    position x=0 y=0
+    position x=0 y=457
 }
 output "PNP(FXZ) GF245A Unknown" {
     mode "1920x1080@120.000"
