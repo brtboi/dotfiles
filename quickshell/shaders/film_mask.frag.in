@@ -1,0 +1,20 @@
+#version 440
+// 1 where the (slightly blurred) snapshot is light, 0 where it's dark.
+// Mipmapped down to one pixel, this gives the fraction of the area that's
+// light (see components/BrightnessFilm.qml).
+layout(location = 0) in vec2 qt_TexCoord0;
+layout(location = 0) out vec4 fragColor;
+layout(std140, binding = 0) uniform buf {
+    mat4 qt_Matrix;
+    float qt_Opacity;
+    float light;     // luminance that counts as light
+    float lod;       // pre-blur of the snapshot (mip level)
+};
+layout(binding = 1) uniform sampler2D snapTex;
+
+void main() {
+    vec3 c = textureLod(snapTex, qt_TexCoord0, lod).rgb;
+    float L = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float m = smoothstep(light - 0.05, light + 0.05, L);
+    fragColor = vec4(m, m, m, 1.0);
+}

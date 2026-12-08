@@ -1,7 +1,7 @@
 #!/bin/sh
 # Compile the shaders to .qsb (Qt's shader format). Run after editing a
 # .frag.in; the .qsb files are committed so the shell needs no build step.
-# `#include "film_common.glsl"` lines are inlined here.
+# `#include "file"` lines are inlined here.
 cd "$(dirname "$0")" || exit 1
 for src in *.frag.in; do
     out=${src%.in}

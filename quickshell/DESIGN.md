@@ -76,6 +76,14 @@ height changes and slides with no snapshot and no surface resizing.
   what's behind, not just the wallpaper) and optionally `saturation`. Blur
   strength (`passes`/`offset`) is global, in `blur {}`.
 
+**Brightness film** (`components/BrightnessFilm.qml`, used on the launcher
+pill). On open it snapshots the screen behind the pill, counts the share of
+light pixels on the GPU, and if that's over `threshold` lays one even grey
+film over the whole pill, so white text stays readable. It's static on
+purpose: niri's blur under it stays live, and a per-pixel film that chased
+moving content lagged visibly behind it. Keep the ScreencopyView's
+`captureSource` constant (toggling it crashes Qt Wayland).
+
 Cards inside glass panels are `controlcenter/Tile.qml`. Avoid nesting cards
 in cards: a submenu is one flat list directly on the panel.
 

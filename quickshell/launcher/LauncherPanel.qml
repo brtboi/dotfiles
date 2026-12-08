@@ -58,6 +58,7 @@ PanelWindow {
             if (Launcher.open) {
                 input.text = "";
                 list.currentIndex = 0;
+                pillFilm.capture();
                 input.forceActiveFocus();
             }
         }
@@ -138,6 +139,17 @@ PanelWindow {
             }
 
 
+            // Even grey film over the whole pill when the background behind it
+            // is mostly light (decided from a snapshot on open; niri's blur
+            // under it stays live).
+            BrightnessFilm {
+                id: pillFilm
+                anchors.fill: parent
+                screen: win.targetScreen
+                area: Qt.rect(stack.x, stack.y, stack.width, win.pillHeight)
+                radius: win.pillRadius
+            }
+
             // Liquid-glass light: a soft sheen across the top half, and a
             // rim that catches light at the top edge and again, fainter,
             // at the bottom.
@@ -193,15 +205,6 @@ PanelWindow {
                     icon: "search"
                     size: 24
                     color: Colors.surfaceText
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        shadowEnabled: true
-                        shadowColor: "black"
-                        shadowOpacity: 1.0
-                        shadowBlur: 0.8
-                        shadowVerticalOffset: 1
-                        shadowHorizontalOffset: 0
-                    }
                     opacity: Launcher.mode === "apps" ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 160 } }
                 }
@@ -237,24 +240,20 @@ PanelWindow {
                 }
             }
 
-            // Soft dark halo under the typed text / placeholder so white text
-            // reads over bright backgrounds too (a blurred copy behind it;
-            // the real text stays crisp).
-            component TextHalo: Text {
-                property int spread
+            // Faint soft shadow under the typed text / placeholder (a blurred
+            // copy behind it; the real text stays crisp).
+            Text {
                 anchors.fill: input
-                anchors.topMargin: 1
+                anchors.topMargin: 1.5
                 verticalAlignment: Text.AlignVCenter
                 text: input.text !== "" ? input.text : placeholder.text
                 font: input.font
                 color: "black"
+                opacity: 0.45
                 clip: true
                 layer.enabled: true
-                layer.effect: MultiEffect { blurEnabled: true; blur: 1.0; blurMax: spread }
+                layer.effect: MultiEffect { blurEnabled: true; blur: 0.6; blurMax: 10 }
             }
-            TextHalo { spread: 24; opacity: 1 }     // wide, soft
-            TextHalo { spread: 6; opacity: 1 }      // tight, defines the letters
-            TextHalo { spread: 3; opacity: 0.8 }    // ...twice as dense
 
             TextInput {
                 id: input
