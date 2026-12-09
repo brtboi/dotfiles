@@ -27,13 +27,12 @@ binds {
     Mod+Q repeat=false hotkey-overlay-title=null { close-window; }
 
     // ---------- Focus ----------
-    // Focus moves; at an edge the screen shakes instead (scripts/focus-or-bump).
-    Mod+Left  hotkey-overlay-title="Focus column left"  { spawn "~/.config/niri/scripts/focus-or-bump" "left"; }
-    Mod+Right hotkey-overlay-title="Focus column right" { spawn "~/.config/niri/scripts/focus-or-bump" "right"; }
-    Mod+Up    hotkey-overlay-title="Focus up (window, then workspace)"   { spawn "~/.config/niri/scripts/focus-or-bump" "up"; }
-    Mod+Down  hotkey-overlay-title="Focus down (window, then workspace)" { spawn "~/.config/niri/scripts/focus-or-bump" "down"; }
-    Mod+Home  hotkey-overlay-title="Focus main monitor (laptop)" { spawn "~/.config/niri/scripts/focus-or-bump" "monitor-left"; }
-    Mod+End   hotkey-overlay-title="Focus external monitor"      { spawn "~/.config/niri/scripts/focus-or-bump" "monitor-right"; }
+    Mod+Left  hotkey-overlay-title="Focus column left"  { focus-column-left; }
+    Mod+Right hotkey-overlay-title="Focus column right" { focus-column-right; }
+    Mod+Up    hotkey-overlay-title="Focus up (window, then workspace)"   { focus-window-or-workspace-up; }
+    Mod+Down  hotkey-overlay-title="Focus down (window, then workspace)" { focus-window-or-workspace-down; }
+    Mod+Home  hotkey-overlay-title="Focus main monitor (laptop)" { focus-monitor-left; }
+    Mod+End   hotkey-overlay-title="Focus external monitor"      { focus-monitor-right; }
 
     // ---------- Move ----------
     Mod+Alt+Left  hotkey-overlay-title="Move column left"  { move-column-left; }
