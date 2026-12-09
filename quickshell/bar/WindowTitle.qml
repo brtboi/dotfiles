@@ -1,33 +1,31 @@
 import Quickshell
 import Quickshell.Widgets
 import QtQuick
-import "../components"
 import "../services"
 
-// The focused window in its tape: the app's icon + name ("Firefox", not the
-// tab title), with the windows just before and after it in the tape as dim
-// icons. Tape order is column by column, top to bottom within a column.
-// Floating windows show alone.
+// The focused workspace's tape: one pill per tiled window, in tape order
+// (column by column, top to bottom within a column). The focused window's
+// pill shows its icon + app name ("Firefox", not the tab title); the
+// others are circles with a dimmed icon. Click a circle to focus it.
+// A floating focused window shows alone.
 //
-// Moving focus within a workspace slides the carousel: the name shrinks
-// off the old window and grows on the new one while the neighbours shift
-// in/out (widths and opacities animate, so the strip moves by itself).
-// Switching workspace slides the whole strip up/down (or crossfades when
-// the content didn't move, e.g. another monitor).
-Pill {
+// Moving focus within the workspace: the old pill shrinks to a circle and
+// the new one grows its name (widths animate, so the row reflows by
+// itself). Switching workspace slides the whole row up/down, or crossfades
+// when the content didn't move (e.g. another monitor). Windows opening,
+// closing or moving rebuild the row without animating.
+Item {
     id: root
 
     readonly property var win: Niri.focusedWindow
-    readonly property int maxTextWidth: 360
+    readonly property int maxTextWidth: 280
     readonly property int slideDur: 300
     readonly property int iconSize: 16
 
     property var curWs: null
     property string curKey: ""
-    property bool switching: false     // whole-strip swap (workspace change)
 
     function appInfo(w) {
-        if (!w) return { name: "", icon: "" };
         const id = w.app_id ?? "";
         const entry = id ? DesktopEntries.heuristicLookup(id) : null;
         let name = entry?.name ?? "";
@@ -36,6 +34,7 @@ Pill {
             name = last.charAt(0).toUpperCase() + last.slice(1);
         }
         return {
+            id: w.id,
             name: name || (w.title ?? ""),
             icon: Quickshell.iconPath(entry?.icon || id, "application-x-executable")
         };
@@ -58,36 +57,32 @@ Pill {
         if (!w) { curWs = null; curKey = ""; return; }
         let list = tape(w.workspace_id);
         if (!list.some(x => x.id === w.id)) list = [w];          // floating
-        const entries = list.map(x => Object.assign({ id: x.id }, appInfo(x)));
+        const entries = list.map(appInfo);
         const key = entries.map(e => `${e.id}:${e.name}:${e.icon}`).join("|");
         const idx = entries.findIndex(e => e.id === w.id);
 
         if (curWs !== null && w.workspace_id !== curWs) {
-            // Another workspace: old strip out, new one in.
+            // Another workspace: old row out, new one in.
             const dy = Niri.focusShift.dy;
             swap.stop();
             outgoing.animate = false;
             outgoing.entries = incoming.entries;
             outgoing.focusIdx = incoming.focusIdx;
             incoming.animate = false;
-            switching = true;
             incoming.entries = entries;
             incoming.focusIdx = idx;
-            swap.outY = -dy * viewport.height;
-            swap.inY = dy * viewport.height;
+            swap.outY = -dy * Theme.pillHeight;
+            swap.inY = dy * Theme.pillHeight;
             swap.slide = dy !== 0;
             swap.start();
             Qt.callLater(() => incoming.animate = true);
+        } else if (key !== curKey) {
+            incoming.animate = false;                    // rebuilt: no animation
+            incoming.entries = entries;
+            incoming.focusIdx = idx;
+            Qt.callLater(() => incoming.animate = true);
         } else {
-            if (key !== curKey) {
-                // Windows opened/closed/moved: rebuild without animating.
-                incoming.animate = false;
-                incoming.entries = entries;
-                incoming.focusIdx = idx;
-                Qt.callLater(() => incoming.animate = true);
-            } else {
-                incoming.focusIdx = idx;
-            }
+            incoming.focusIdx = idx;                     // animates
         }
         curWs = w.workspace_id;
         curKey = key;
@@ -101,74 +96,89 @@ Pill {
     Component.onCompleted: refresh()
 
     visible: win !== null
-    padding: 9
-    animateWidth: false          // the strip animates its own width
+    implicitWidth: incoming.implicitWidth
+    implicitHeight: Theme.pillHeight
 
-    Item {
-        id: viewport
-        clip: true
-        implicitHeight: Theme.pillHeight - 2
-        implicitWidth: incoming.implicitWidth
-        Behavior on implicitWidth {
-            enabled: root.switching
-            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
-        }
+    // One window: a circle, or a pill with the name when focused.
+    component Cell: Item {
+        id: cell
+        required property var modelData
+        required property int index
+        property int focusIdx: -1
+        property int count: 0
+        property bool animate: false
+        readonly property bool main: index === focusIdx
+        readonly property real iconX: (Theme.pillHeight - root.iconSize) / 2
+        readonly property real labelW: Math.min(label.implicitWidth, root.maxTextWidth)
+        readonly property bool last: index === count - 1
 
-        // One tape: every window is a cell; only the focused one and its
-        // two neighbours have width.
-        component Strip: Row {
-            id: strip
-            property var entries: []
-            property int focusIdx: -1
-            property bool animate: true
-            height: viewport.height
+        width: pill.width + (last ? 0 : Theme.gap)
+        height: Theme.pillHeight
 
-            Repeater {
-                model: strip.entries
-                delegate: Item {
-                    id: cell
-                    required property var modelData
-                    required property int index
-                    readonly property int rel: index - strip.focusIdx
-                    readonly property bool shown: strip.focusIdx >= 0 && Math.abs(rel) <= 1
-                    readonly property bool main: rel === 0
-                    readonly property real labelW: main ? 7 + Math.min(label.implicitWidth, root.maxTextWidth) : 0
-                    readonly property real gap: shown && rel < 1 && index < strip.entries.length - 1 ? 9 : 0
+        Rectangle {
+            id: pill
+            height: parent.height
+            width: cell.main ? cell.iconX + root.iconSize + 7 + cell.labelW + 11 : Theme.pillHeight
+            Behavior on width { enabled: cell.animate; NumberAnimation { duration: root.slideDur; easing.type: Easing.OutCubic } }
+            radius: height / 2
+            clip: true
+            color: Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity)
+            border.width: 1
+            border.color: Qt.alpha(Colors.outlineVariant, 0.5)
 
-                    width: shown ? root.iconSize + labelW + gap : 0
-                    height: strip.height
-                    clip: true
-                    opacity: shown ? (main ? 1 : 0.45) : 0
-                    Behavior on width { enabled: strip.animate; NumberAnimation { duration: root.slideDur; easing.type: Easing.OutCubic } }
-                    Behavior on opacity { enabled: strip.animate; NumberAnimation { duration: root.slideDur; easing.type: Easing.OutCubic } }
+            IconImage {
+                x: cell.iconX
+                anchors.verticalCenter: parent.verticalCenter
+                implicitSize: root.iconSize
+                source: cell.modelData.icon
+                asynchronous: true
+                opacity: cell.main ? 1 : 0.6
+                Behavior on opacity { enabled: cell.animate; NumberAnimation { duration: root.slideDur } }
+            }
+            Text {
+                id: label
+                x: cell.iconX + root.iconSize + 7
+                width: cell.labelW
+                anchors.verticalCenter: parent.verticalCenter
+                text: cell.modelData.name
+                elide: Text.ElideRight
+                color: Colors.surfaceText
+                font.family: Theme.font
+                font.pixelSize: Theme.fontSize
+                font.weight: Font.Medium
+                opacity: cell.main ? 1 : 0
+                Behavior on opacity { enabled: cell.animate; NumberAnimation { duration: root.slideDur * 0.6; easing.type: Easing.OutCubic } }
+            }
 
-                    IconImage {
-                        anchors.verticalCenter: parent.verticalCenter
-                        implicitSize: root.iconSize
-                        source: cell.modelData.icon
-                        asynchronous: true
-                    }
-                    Text {
-                        id: label
-                        x: root.iconSize + 7
-                        width: Math.min(implicitWidth, root.maxTextWidth)
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: cell.modelData.name
-                        elide: Text.ElideRight
-                        color: Colors.surfaceText
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSize
-                        font.weight: Font.Medium
-                        opacity: cell.main ? 1 : 0
-                        Behavior on opacity { enabled: strip.animate; NumberAnimation { duration: root.slideDur * 0.6; easing.type: Easing.OutCubic } }
-                    }
-                }
+            MouseArea {
+                anchors.fill: parent
+                enabled: !cell.main
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(cell.modelData.id)])
             }
         }
-
-        Strip { id: outgoing; opacity: 0 }
-        Strip { id: incoming }
     }
+
+    component Strip: Row {
+        id: strip
+        property var entries: []
+        property int focusIdx: -1
+        property bool animate: true
+        anchors.right: parent.right
+        height: Theme.pillHeight
+
+        Repeater {
+            model: strip.entries
+            delegate: Cell {
+                focusIdx: strip.focusIdx
+                count: strip.entries.length
+                animate: strip.animate
+            }
+        }
+    }
+
+    Strip { id: outgoing; opacity: 0 }
+    Strip { id: incoming }
 
     ParallelAnimation {
         id: swap
@@ -181,6 +191,5 @@ Pill {
         NumberAnimation { target: outgoing; property: "opacity"; from: 1; to: 0; duration: swap.slide ? swap.dur : 120; easing.type: swap.slide ? Easing.InQuad : Easing.OutCubic }
         NumberAnimation { target: incoming; property: "y"; from: swap.inY; to: 0; duration: swap.dur; easing.type: Easing.OutCubic }
         NumberAnimation { target: incoming; property: "opacity"; from: swap.slide ? 1 : 0; to: 1; duration: swap.dur; easing.type: Easing.OutCubic }
-        onFinished: root.switching = false
     }
 }
