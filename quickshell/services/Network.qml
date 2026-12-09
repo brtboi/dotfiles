@@ -113,7 +113,7 @@ Singleton {
 
     function openSettings() {
         Ui.closeCc();
-        Quickshell.execDetached(["kcmshell6", "kcm_networkmanagement"]);
+        Ui.launch(["kcmshell6", "kcm_networkmanagement"]);
     }
 
     Process {

@@ -25,7 +25,7 @@ Pill {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: m => {
-            if (m.button === Qt.MiddleButton) Quickshell.execDetached(["plasma-systemmonitor"]);
+            if (m.button === Qt.MiddleButton) Ui.launch(["plasma-systemmonitor"]);
             else Ui.togglePopout("stats", root.screenName);
         }
     }

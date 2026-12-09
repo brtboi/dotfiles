@@ -94,7 +94,7 @@ ColumnLayout {
             Layout.fillWidth: true
             icon: "settings"
             title: "Bluetooth Settings…"
-            onActivated: { root.host.close(); Quickshell.execDetached(["kcmshell6", "kcm_bluetooth"]); }
+            onActivated: { root.host.close(); Ui.launch(["kcmshell6", "kcm_bluetooth"]); }
         }
     }
 }

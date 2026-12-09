@@ -102,7 +102,7 @@ ColumnLayout {
         Action { icon: "lock"; label: "Lock"; onActivated: KdeConnect.lockDevice(root.selected) }
         Action {
             icon: "open_in_new"; label: "App"
-            onActivated: { root.host.close(); Quickshell.execDetached(["kdeconnect-app"]); }
+            onActivated: { root.host.close(); Ui.launch(["kdeconnect-app"]); }
         }
     }
 }

@@ -75,8 +75,16 @@ Singleton {
             kind: "app", title: a.name,
             subtitle: a.genericName || a.comment || "",
             icon: a.icon, glyph: "apps",
-            run: () => { a.execute(); root.used(a.id); }
+            run: () => { root.launchApp(a); root.used(a.id); }
         };
+    }
+
+    // Through niri (own scope); terminal apps and ones with a working
+    // directory keep Quickshell's own launcher, which handles those.
+    function launchApp(a) {
+        const cmd = Array.from(a.command ?? []);
+        if (cmd.length && !a.runInTerminal && !a.workingDirectory) Ui.launch(cmd);
+        else a.execute();
     }
 
     readonly property var appResults: {
@@ -117,7 +125,7 @@ Singleton {
             title: looksUrl ? `Open ${text}` : `Search the web for “${text}”`,
             subtitle: "New Firefox window",
             glyph: looksUrl ? "link" : "travel_explore",
-            run: () => Quickshell.execDetached(["firefox", "--new-window", url])
+            run: () => Ui.launch(["firefox", "--new-window", url])
         };
     }
     readonly property var webResults: query.trim() === "" ? [] : [webResult(query.trim())]
@@ -154,8 +162,8 @@ Singleton {
         return {
             kind: "file", title: name, subtitle: tildify(parent) || "/",
             glyph: fileGlyph(name, dir), path: p, dir,
-            run: () => Quickshell.execDetached(["xdg-open", p]),
-            reveal: () => Quickshell.execDetached(["dolphin", "--select", p])
+            run: () => Ui.launch(["xdg-open", p]),
+            reveal: () => Ui.launch(["dolphin", "--select", p])
         };
     }
 

@@ -15,6 +15,12 @@ Grouping: processes in the same systemd scope belong to one app launch
 flatpak app id, else its oldest process (the scope name itself is often the
 launcher, e.g. app-niri-fuzzel-123.scope for Firefox). Services are named
 after the unit; anything else after its own command.
+
+Except the compositor's own service (niri.service): everything the shell
+starts lands there too (e.g. Firefox opened by an older launcher), so it's
+split by process tree instead: each process joins its topmost ancestor
+inside the service (stopping below niri / the qs supervisor scripts), so
+Firefox and its tabs are one row and niri itself is its own.
 """
 import json, os, re, sys, time
 
@@ -27,6 +33,8 @@ NCPU = os.cpu_count() or 1
 ME = os.getuid()
 
 FLATPAK = re.compile(r"app-flatpak-(.+?)-\d+\.scope$")
+SESSION_SVC = {"niri.service"}
+TREE_STOP = {"niri", "sh", "bash", "qs-supervise"}   # parents that don't own their children
 
 
 def read_procs():
@@ -49,12 +57,26 @@ def read_procs():
             continue
         if fields[0] == "Z" or rss == 0:
             continue  # zombies, kernel threads (no user memory)
-        out[int(pid)] = (comm, ticks, rss, cg, uid)
+        out[int(pid)] = (comm, ticks, rss, cg, uid, int(fields[1]))
     return out
 
 
-def group_key(pid, info):
-    comm, _, _, cg, _ = info
+def tree_root(pid, procs):
+    cg = procs[pid][3]
+    seen = set()
+    while pid not in seen:
+        seen.add(pid)
+        parent = procs.get(procs[pid][5])
+        if not parent or parent[3] != cg or parent[0] in TREE_STOP:
+            return pid
+        pid = procs[pid][5]
+    return pid
+
+
+def group_key(pid, info, procs):
+    comm, _, _, cg, _, _ = info
+    if cg in SESSION_SVC:
+        return "tree:" + str(tree_root(pid, procs))
     if cg.endswith(".scope") and cg.startswith("app-"):
         return "scope:" + cg
     if cg.endswith(".service") and cg not in ("init.scope",):
@@ -74,9 +96,9 @@ def main():
         dt = max(1e-3, now - prev_t)
         groups = {}
         for pid, info in cur.items():
-            comm, ticks, rss, cg, uid = info
+            comm, ticks, rss, cg, uid, _ = info
             dticks = ticks - prev[pid][1] if pid in prev else 0
-            key = group_key(pid, info)
+            key = group_key(pid, info, cur)
             g = groups.setdefault(key, {"key": key, "cpu": 0.0, "mem": 0, "pids": [], "own": True,
                                         "first": pid, "flatpak": "", "name": comm})
             g["cpu"] += dticks / HZ / dt / NCPU * 100
@@ -91,6 +113,12 @@ def main():
                 if m:
                     g["flatpak"] = m.group(1)
                     g["name"] = m.group(1).rsplit(".", 1)[-1]
+            elif key.startswith("tree:"):
+                root = cur.get(int(key[5:]))
+                if root:
+                    g["name"] = root[0]
+                if g["name"] == "niri":
+                    g["own"] = False   # the compositor: never offer to end it
             elif key.startswith("svc:"):
                 g["name"] = key[4:].removesuffix(".service").split("@")[0]
                 # Services (niri itself, pipewire, this shell, ...) can't be

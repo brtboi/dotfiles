@@ -81,9 +81,17 @@ Singleton {
     function closeCc() { ccOpen = false; }
     function toggleCc(output) { ccOpen ? closeCc() : openCc(output); }
 
+    // Start an app through niri, so it gets its own systemd scope like
+    // apps from niri's binds. Started directly, it would run inside the
+    // shell's (= niri's) service: the stats popout would count it as
+    // "niri", and it would share the shell's fate.
+    function launch(cmd) {
+        Quickshell.execDetached(["niri", "msg", "action", "spawn", "--"].concat(cmd));
+    }
+
     function openSettings() {
         closeCc();
-        Quickshell.execDetached(["systemsettings"]);
+        launch(["systemsettings"]);
     }
 
     IpcHandler {

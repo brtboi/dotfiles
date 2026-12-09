@@ -207,7 +207,7 @@ ColumnLayout {
                 anchors.margins: 6
                 icon: "settings"
                 title: "Sound Settings…"
-                onActivated: { root.host.close(); Quickshell.execDetached(["kcmshell6", "kcm_pulseaudio"]); }
+                onActivated: { root.host.close(); Ui.launch(["kcmshell6", "kcm_pulseaudio"]); }
             }
         }
     }
