@@ -23,5 +23,6 @@ ShellRoot {
     ControlCenter {}
     LauncherPanel {}
     MoveCursor {}
+    Bump {}
     Lock {}
 }

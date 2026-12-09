@@ -184,6 +184,12 @@ open directly). Backspace on an empty field leaves the mode. Enter
 opens, Shift+Enter shows a file in Dolphin. Add a mode in `Launcher.prefixes`
 plus a results list.
 
+**Edge bump.** Mod+arrow runs `niri/scripts/focus-or-bump`, which moves
+focus as niri would, or, when focus is already at that edge, calls
+`qs ipc call nav bump <dir>`: `overlays/Bump.qml` shakes a one-frame
+snapshot of the screen below the bar (~10 px, damped, ~300 ms) in that
+direction. Click-through, no keyboard focus, 1x1 when idle.
+
 **Move cursor.** While Mod+Alt+CapsLock is held (CapsLock = keyd's `nav`
 layer, used to move columns), `overlays/MoveCursor.qml` shows a left-right
 cursor. Held keys come from `keyd listen` (`services/KeyLayers.qml`), which
