@@ -30,10 +30,16 @@ Item {
     property bool bulk: true
     Timer { id: bulkEnd; interval: 120; running: true; onTriggered: root.bulk = false }
 
+    // Shorter names for apps whose official one is a mouthful.
+    readonly property var shortNames: ({
+        "Visual Studio Code": "VS Code",
+    })
+
     function appInfo(w) {
         const id = w.app_id ?? "";
         const entry = id ? DesktopEntries.heuristicLookup(id) : null;
         let name = entry?.name ?? "";
+        name = shortNames[name] ?? name;
         if (!name && id) {
             const last = id.split(".").pop();
             name = last.charAt(0).toUpperCase() + last.slice(1);
