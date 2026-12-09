@@ -191,7 +191,7 @@ PanelWindow {
                 layer.enabled: true
             }
 
-            // Mode: a search glyph for apps, a chip for files / web.
+            // Mode: a search glyph for apps, an icon chip for files / web.
             Item {
                 id: modeSlot
                 x: 18
@@ -211,7 +211,7 @@ PanelWindow {
                 Rectangle {
                     id: chip
                     anchors.verticalCenter: parent.verticalCenter
-                    width: chipRow.implicitWidth + 22
+                    width: 32
                     height: 32
                     radius: 16
                     color: Colors.primaryContainer
@@ -220,22 +220,11 @@ PanelWindow {
                     Behavior on opacity { NumberAnimation { duration: 160 } }
                     Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
-                    Row {
-                        id: chipRow
+                    MaterialIcon {
                         anchors.centerIn: parent
-                        spacing: 6
-                        MaterialIcon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            icon: Launcher.mode === "web" ? "travel_explore" : "folder_open"
-                            size: 18
-                            color: Colors.primaryContainerText
-                        }
-                        Label {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: Launcher.mode === "web" ? "Web" : "Files"
-                            font.pixelSize: 14
-                            color: Colors.primaryContainerText
-                        }
+                        icon: Launcher.mode === "web" ? "travel_explore" : "folder_open"
+                        size: 18
+                        color: Colors.primaryContainerText
                     }
                 }
             }
@@ -391,6 +380,11 @@ PanelWindow {
                     required property var modelData
                     required property int index
                     readonly property bool current: ListView.isCurrentItem
+                    // Rows are rebuilt on every keystroke (new results), so a
+                    // new row shows its state straight away; only moving the
+                    // selection (arrows, hover) animates.
+                    property bool settled: false
+                    Component.onCompleted: Qt.callLater(() => row.settled = true)
                     width: list.width
                     height: win.rowHeight
 
@@ -399,7 +393,7 @@ PanelWindow {
                         radius: 14
                         color: Colors.secondaryContainer
                         opacity: row.current ? Theme.glassTileOpacity : rowMouse.containsMouse ? 0.25 : 0
-                        Behavior on opacity { NumberAnimation { duration: 110 } }
+                        Behavior on opacity { enabled: row.settled; NumberAnimation { duration: 110 } }
                     }
 
                     // App icon, or a Material glyph in a badge for everything else.
@@ -422,7 +416,7 @@ PanelWindow {
                             radius: width / 2
                             visible: !appIcon.visible
                             color: row.current ? Colors.primary : Colors.surfaceContainerHighest
-                            Behavior on color { ColorAnimation { duration: 180 } }
+                            Behavior on color { enabled: row.settled; ColorAnimation { duration: 180 } }
                             MaterialIcon {
                                 anchors.centerIn: parent
                                 icon: row.modelData.glyph ?? "apps"
