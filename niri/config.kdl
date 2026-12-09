@@ -161,15 +161,14 @@ blur {
 // Bar popouts and the control center ask for blur themselves (just the
 // card / panel area); blur what's actually behind them, not the wallpaper.
 layer-rule {
-    match namespace="^quickshell-(popout|cc)$"
+    match namespace="^quickshell-popout$"
     background-effect {
         xray false
     }
 }
-// The launcher asks for blur itself (ext-background-effect: just the pill
-// and card areas, following its animation); this only tunes it.
+// The launcher and control center: same blur, extra color.
 layer-rule {
-    match namespace="^quickshell-launcher$"
+    match namespace="^quickshell-(launcher|cc)$"
     background-effect {
         xray false
         saturation 1.8
