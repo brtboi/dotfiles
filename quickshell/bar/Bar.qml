@@ -74,6 +74,7 @@ PanelWindow {
     Clock { id: clock; anchors.centerIn: parent; screenName: bar.screen?.name ?? "" }
     // Focused app, just left of the clock (grows leftward).
     WindowTitle {
+        screenName: bar.screenName
         anchors { right: clock.left; rightMargin: Theme.gap; verticalCenter: parent.verticalCenter }
     }
     NowPlaying {

@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Widgets
 import QtQuick
+import "../components"
 import "../services"
 
 // The focused workspace's tape: one pill per tiled window, in tape order
@@ -149,9 +150,15 @@ Item {
     ListModel { id: incomingModel }
     ListModel { id: outgoingModel }
 
-    visible: win !== null
+    // While the launcher is open on this monitor, the pills crossfade into
+    // a "Search" pill, as if the launcher were the focused window.
+    property string screenName: ""
+    readonly property bool searching: Launcher.open && Launcher.output === screenName
+
+    visible: win !== null || searching
     // Every cell carries a gap after it; the last one hangs past our edge.
-    implicitWidth: Math.max(0, incoming.implicitWidth - Theme.gap)
+    implicitWidth: searching ? searchPill.width : Math.max(0, incoming.implicitWidth - Theme.gap)
+    Behavior on implicitWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
     implicitHeight: Theme.pillHeight
 
     // One window: a circle, or a pill with the name when focused. `shown`
@@ -241,8 +248,46 @@ Item {
         }
     }
 
-    Strip { id: outgoing; model: outgoingModel; opacity: 0 }
-    Strip { id: incoming; model: incomingModel }
+    Item {
+        anchors.fill: parent
+        opacity: root.searching || root.win === null ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+        Strip { id: outgoing; model: outgoingModel; opacity: 0 }
+        Strip { id: incoming; model: incomingModel }
+    }
+
+    Rectangle {
+        id: searchPill
+        anchors.right: parent.right
+        height: Theme.pillHeight
+        width: (Theme.pillHeight - root.iconSize) / 2 + root.iconSize + 7 + searchLabel.implicitWidth + 11
+        radius: height / 2
+        color: Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity)
+        border.width: 1
+        border.color: Qt.alpha(Colors.outlineVariant, 0.5)
+        opacity: root.searching ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+        MaterialIcon {
+            x: (Theme.pillHeight - root.iconSize) / 2
+            anchors.verticalCenter: parent.verticalCenter
+            icon: "search"
+            size: root.iconSize
+            color: Colors.primary
+        }
+        Text {
+            id: searchLabel
+            x: (Theme.pillHeight - root.iconSize) / 2 + root.iconSize + 7
+            anchors.verticalCenter: parent.verticalCenter
+            text: "Search"
+            color: Colors.surfaceText
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSize
+            font.weight: Font.Medium
+        }
+    }
 
     ParallelAnimation {
         id: swap
