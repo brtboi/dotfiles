@@ -158,7 +158,7 @@ Item {
     visible: win !== null || searching
     // Every cell carries a gap after it; the last one hangs past our edge.
     implicitWidth: searching ? searchPill.width : Math.max(0, incoming.implicitWidth - Theme.gap)
-    Behavior on implicitWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on implicitWidth { NumberAnimation { duration: 400; easing.type: Easing.InOutQuad } }
     implicitHeight: Theme.pillHeight
 
     // One window: a circle, or a pill with the name when focused. `shown`
@@ -251,7 +251,7 @@ Item {
     Item {
         anchors.fill: parent
         opacity: root.searching || root.win === null ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.InOutQuad } }
 
         Strip { id: outgoing; model: outgoingModel; opacity: 0 }
         Strip { id: incoming; model: incomingModel }
@@ -268,7 +268,7 @@ Item {
         border.color: Qt.alpha(Colors.outlineVariant, 0.5)
         opacity: root.searching ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.InOutQuad } }
 
         MaterialIcon {
             x: (Theme.pillHeight - root.iconSize) / 2
