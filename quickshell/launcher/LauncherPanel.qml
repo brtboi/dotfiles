@@ -107,6 +107,9 @@ PanelWindow {
     BackgroundEffect.blurRegion: Region {
         Region { item: win.blurOn ? pillArea : null; radius: win.pillRadius }
         Region { item: win.blurOn && card.height > 0 ? cardArea : null; radius: 22 }
+        // Never empty: niri treats an empty blur region as the whole
+        // surface and saturates the entire screen, so keep 1x1 px.
+        Region { width: 1; height: 1 }
     }
 
     Item {

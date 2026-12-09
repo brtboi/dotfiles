@@ -57,6 +57,9 @@ PanelWindow {
     BackgroundEffect.blurRegion: Region {
         item: root.shown && root.progress > 0.1 ? card : null
         radius: 22
+        // Never empty: niri treats an empty blur region as the whole
+        // surface and saturates the entire screen, so "off" is 1x1 px.
+        width: 1; height: 1
     }
 
     visible: true

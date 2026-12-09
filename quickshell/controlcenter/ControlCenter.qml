@@ -91,6 +91,9 @@ PanelWindow {
     BackgroundEffect.blurRegion: Region {
         item: win.shown && win.progress > 0.1 ? panel : null
         radius: 26
+        // Never empty: niri treats an empty blur region as the whole
+        // surface and saturates the entire screen, so "off" is 1x1 px.
+        width: 1; height: 1
     }
 
     // Click outside the panel (below the bar) → close.

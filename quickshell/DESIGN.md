@@ -70,8 +70,11 @@ height changes and slides with no snapshot and no surface resizing.
   `Region` only follows its item's own x/y/size, not animated parents or
   transforms; for those use a stand-in item whose geometry is computed from
   the animation (`LauncherPanel.qml`).
-- Turn the region off (`item: null`) for the last bit of a close, which is
-  a fade, so no blurred sliver lingers.
+- Turn the region off for the last bit of a close, which is a fade, so no
+  blurred sliver lingers. "Off" must still be a 1x1 px region, never an
+  empty one: Quickshell sends an empty region as null, and niri then applies
+  the effect (saturation) to the whole surface, which for our full-screen
+  surfaces flashes the entire screen.
 - Each surface namespace needs a niri layer-rule with `xray false` (blur
   what's behind, not just the wallpaper) and optionally `saturation`. Blur
   strength (`passes`/`offset`) is global, in `blur {}`.
