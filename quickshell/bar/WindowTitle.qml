@@ -128,7 +128,6 @@ Item {
             incoming.focusId = w.id;
         }
         curWs = w.workspace_id;
-        focusName = entries.find(e => e.wid === w.id)?.name ?? "";
     }
 
     onWinChanged: refresh()
@@ -156,34 +155,10 @@ Item {
     property string screenName: ""
     readonly property bool searching: Launcher.open && Launcher.output === screenName
 
-    // Search <-> windows is one motion: the Search pill grows out of (and
-    // shrinks back into) the focused window's pill, the windows fade out
-    // fast and "Search" fades in just after (and the reverse), all on one
-    // duration and easing. `morphing` limits the width easing to that swap
-    // so it doesn't add lag to ordinary focus moves.
-    readonly property int morphDur: 260
-    property bool morphing: false
-    onSearchingChanged: { morphing = true; morphEnd.restart(); }
-    Timer { id: morphEnd; interval: root.morphDur + 40; onTriggered: root.morphing = false }
-
-    property string focusName: ""
-    TextMetrics {
-        id: focusMetrics
-        text: root.focusName
-        font.family: Theme.font
-        font.pixelSize: Theme.fontSize
-        font.weight: Font.Medium
-    }
-    readonly property real iconX: (Theme.pillHeight - iconSize) / 2
-    readonly property real focusPillWidth: iconX + iconSize + 7 + Math.min(focusMetrics.advanceWidth, maxTextWidth) + 11
-
     visible: win !== null || searching
     // Every cell carries a gap after it; the last one hangs past our edge.
     implicitWidth: searching ? searchPill.width : Math.max(0, incoming.implicitWidth - Theme.gap)
-    Behavior on implicitWidth {
-        enabled: root.morphing
-        NumberAnimation { duration: root.morphDur; easing.type: Easing.OutCubic }
-    }
+    Behavior on implicitWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
     implicitHeight: Theme.pillHeight
 
     // One window: a circle, or a pill with the name when focused. `shown`
@@ -276,13 +251,7 @@ Item {
     Item {
         anchors.fill: parent
         opacity: root.searching || root.win === null ? 0 : 1
-        // Out fast; back in only once Search has mostly gone.
-        Behavior on opacity {
-            SequentialAnimation {
-                PauseAnimation { duration: root.searching ? 0 : 90 }
-                NumberAnimation { duration: root.searching ? 90 : root.morphDur - 90; easing.type: Easing.OutCubic }
-            }
-        }
+        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
         Strip { id: outgoing; model: outgoingModel; opacity: 0 }
         Strip { id: incoming; model: incomingModel }
@@ -292,23 +261,14 @@ Item {
         id: searchPill
         anchors.right: parent.right
         height: Theme.pillHeight
-        readonly property real fullWidth: root.iconX + root.iconSize + 7 + searchLabel.implicitWidth + 11
-        // Starts from the focused window's pill and grows to its own size.
-        width: root.searching || root.win === null ? fullWidth : root.focusPillWidth
-        Behavior on width { NumberAnimation { duration: root.morphDur; easing.type: Easing.OutCubic } }
-        clip: true
+        width: (Theme.pillHeight - root.iconSize) / 2 + root.iconSize + 7 + searchLabel.implicitWidth + 11
         radius: height / 2
         color: Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity)
         border.width: 1
         border.color: Qt.alpha(Colors.outlineVariant, 0.5)
         opacity: root.searching ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity {
-            SequentialAnimation {
-                PauseAnimation { duration: root.searching ? 90 : 0 }
-                NumberAnimation { duration: root.searching ? root.morphDur - 90 : 90; easing.type: Easing.OutCubic }
-            }
-        }
+        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
         MaterialIcon {
             x: (Theme.pillHeight - root.iconSize) / 2
