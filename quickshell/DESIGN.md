@@ -184,7 +184,7 @@ open directly). Backspace on an empty field leaves the mode. Enter
 opens, Shift+Enter shows a file in Dolphin. Add a mode in `Launcher.prefixes`
 plus a results list.
 
-**Edge bump.** Mod+arrow runs `niri/scripts/focus-or-bump`, which moves
+**Edge bump.** Mod+arrows and Mod+Home/End run `niri/scripts/focus-or-bump`, which moves
 focus as niri would, or, when focus is already at that edge, calls
 `qs ipc call nav bump <dir>`: `overlays/Bump.qml` shakes a one-frame
 snapshot of the screen below the bar (~10 px, damped, ~300 ms) in that
