@@ -133,14 +133,25 @@ window-rule {
     open-floating true
 }
 
+// Zoom (flatpak, runs under XWayland as app-id "zoom"): the main window and
+// the meeting window tile; everything else it opens (pop-ups, the screen-
+// share toolbar, settings, chat, participants) floats. Mod+V flips one.
+window-rule {
+    match app-id="^zoom$"
+    open-floating true
+}
+window-rule {
+    match app-id="^zoom$" title=r#"^Zoom( Workplace.*| Meeting| Webinar)?$"#
+    open-floating false
+}
+
 // All key bindings live here (kept separate so themes/shells can add their own files).
 include "binds.kdl"
 
 
 
-// Live blur behind quickshell's glass panels while they sit still (the
-// shell blurs a snapshot itself during animations; see quickshell/DESIGN.md).
-// Global blur tuned to match that snapshot blur.
+// Live blur behind quickshell's glass panels (they ask for it with
+// BackgroundEffect; see quickshell/DESIGN.md). Strength is global.
 blur {
     passes 3
     offset 3
