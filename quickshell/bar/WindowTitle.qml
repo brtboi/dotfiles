@@ -103,15 +103,15 @@ Item {
             root.bulk = true;
             bulkEnd.restart();
             outgoing.animate = false;
+            outgoing.focusId = incoming.focusId;
             outgoingModel.clear();
             for (let i = 0; i < incomingModel.count; i++) {
                 const m = incomingModel.get(i);
                 if (!m.leaving) outgoingModel.append({ wid: m.wid, name: m.name, icon: m.icon, leaving: false });
             }
-            outgoing.focusId = incoming.focusId;
+            incoming.focusId = w.id;          // before the cells exist, so none animates
             incomingModel.clear();
             for (const e of entries) incomingModel.append(e);
-            incoming.focusId = w.id;
             swap.outY = -dy * Theme.pillHeight;
             swap.inY = dy * Theme.pillHeight;
             swap.slide = dy !== 0;
@@ -165,7 +165,7 @@ Item {
 
         Component.onCompleted: shown = 1
         Binding on shown { when: cell.leaving; value: 0 }
-        Behavior on shown { enabled: cell.animate; NumberAnimation { duration: root.slideDur; easing.type: Easing.OutCubic } }
+        Behavior on shown { enabled: cell.animate && !root.bulk; NumberAnimation { duration: root.slideDur; easing.type: Easing.OutCubic } }
 
         width: (pill.width + Theme.gap) * shown
         height: Theme.pillHeight
@@ -175,7 +175,7 @@ Item {
             id: pill
             height: parent.height
             width: cell.main ? cell.iconX + root.iconSize + 7 + cell.labelW + 11 : Theme.pillHeight
-            Behavior on width { enabled: cell.animate; NumberAnimation { duration: root.slideDur; easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: cell.animate && !root.bulk; NumberAnimation { duration: root.slideDur; easing.type: Easing.OutCubic } }
             radius: height / 2
             clip: true
             opacity: cell.shown
@@ -191,7 +191,7 @@ Item {
                 source: cell.icon
                 asynchronous: true
                 opacity: cell.main ? 1 : 0.6
-                Behavior on opacity { enabled: cell.animate; NumberAnimation { duration: root.slideDur } }
+                Behavior on opacity { enabled: cell.animate && !root.bulk; NumberAnimation { duration: root.slideDur } }
             }
             Text {
                 id: label
@@ -205,7 +205,7 @@ Item {
                 font.pixelSize: Theme.fontSize
                 font.weight: Font.Medium
                 opacity: cell.main ? 1 : 0
-                Behavior on opacity { enabled: cell.animate; NumberAnimation { duration: root.slideDur * 0.6; easing.type: Easing.OutCubic } }
+                Behavior on opacity { enabled: cell.animate && !root.bulk; NumberAnimation { duration: root.slideDur * 0.6; easing.type: Easing.OutCubic } }
             }
 
             MouseArea {
