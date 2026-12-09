@@ -144,6 +144,10 @@ PanelWindow {
                 width: parent.width
                 height: parent.height
                 radius: 26
+                // Lighter than other glass: more of niri's blur shows, and a
+                // big dark panel doesn't make the screen's adaptive backlight
+                // (Dell CABC) dim and re-boost the whole picture as much.
+                tintOpacity: 0.45
             }
 
             // Content fades in a touch behind the reveal.
