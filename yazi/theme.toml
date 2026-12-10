@@ -1,0 +1,17 @@
+# yazi colours: Material 3 dark (same scheme as kitty and the shell). Only
+# what differs from the defaults, whose status-bar pills put light text on
+# light blue / light grey.
+
+[mode]
+normal_main = { fg = "#003258", bg = "#9ecaff", bold = true }
+normal_alt  = { fg = "#d1e4ff", bg = "#1f4a74" }
+select_main = { fg = "#690005", bg = "#ffb4ab", bold = true }
+select_alt  = { fg = "#ffdad6", bg = "#93000a" }
+unset_main  = { fg = "#690005", bg = "#ffb4ab", bold = true }
+unset_alt   = { fg = "#ffdad6", bg = "#93000a" }
+
+[status]
+perm_sep        = { fg = "#8c9199" }
+progress_label  = { fg = "#e1e2e8", bold = true }
+progress_normal = { fg = "#9ecaff", bg = "#272a2f" }
+progress_error  = { fg = "#ffb4ab", bg = "#272a2f" }
