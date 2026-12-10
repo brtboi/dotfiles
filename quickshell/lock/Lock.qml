@@ -162,6 +162,20 @@ Scope {
         stdout: StdioCollector { onStreamFinished: { root.fprintEnrolled = text.trim() === "yes"; root.startFprint(); } }
     }
 
+    // niri can refuse a new lock for a moment after a crash: it still sees
+    // the dead shell's lock as active while the crash dump is being written
+    // ("already locked with an active client"), and the screen stays red.
+    // So until niri confirms the lock (secure), keep asking again.
+    Timer {
+        interval: 1500
+        repeat: true
+        running: root.locked && !sessionLock.secure
+        onTriggered: {
+            sessionLock.locked = false;
+            sessionLock.locked = Qt.binding(() => root.locked);
+        }
+    }
+
     WlSessionLock {
         id: sessionLock
         locked: root.locked
