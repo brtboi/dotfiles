@@ -102,7 +102,7 @@ def launch(app_id, prefer_new_window=False):
         line = exec_line(entry, prefer_new_window)
         argv = [a for a in shlex.split(re.sub(r"%[fFuUick]", "", line).replace("%%", "%")) if a]
         if entry.get("Desktop Entry", "Terminal", fallback="false") == "true":
-            argv = ["konsole", "-e", *argv]
+            argv = ["kitty", "-e", *argv]
     elif shutil.which(app_id):
         argv = [app_id]
     else:

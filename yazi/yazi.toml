@@ -1,0 +1,14 @@
+# yazi: terminal file manager (Mod+Y opens it floating in kitty).
+# Only what differs from the defaults.
+
+[mgr]
+ratio          = [1, 3, 4]
+sort_by        = "natural"
+sort_dir_first = true
+linemode       = "size"
+show_hidden    = false
+scrolloff      = 5
+
+[preview]
+max_width  = 1200
+max_height = 1600
