@@ -96,16 +96,35 @@ Item {
         reaper.restart();
     }
 
+    // The focused workspace, for when no window has focus (an empty one).
+    readonly property var focusedWsId: Niri.workspaces.find(x => x.is_focused)?.id ?? null
+    onFocusedWsIdChanged: refresh()
+
     function refresh() {
         const w = win;
-        if (!w) return;
-        let list = tape(w.workspace_id);
-        if (!list.some(x => x.id === w.id)) list = [w];          // floating
-        const entries = list.map(appInfo);
+        let wsId, entries;
+        if (w) {
+            wsId = w.workspace_id;
+            let list = tape(wsId);
+            if (!list.some(x => x.id === w.id)) list = [w];      // floating
+            entries = list.map(appInfo);
+        } else {
+            // No focused window: an empty workspace, or the last window
+            // here closed. niri may report the focus loss before the
+            // workspace switch, so give it a moment before treating it as
+            // "this workspace emptied" (the pills shrink away).
+            wsId = focusedWsId;
+            if (wsId === null) return;
+            if (wsId === curWs) { emptied.restart(); return; }
+            entries = [];
+        }
 
-        if (curWs !== null && w.workspace_id !== curWs) {
-            // Another workspace: old row out, new one in.
-            const dy = Niri.focusShift.dy;
+        if (curWs !== null && wsId !== curWs) {
+            // Another workspace: old row out, new one in (an empty
+            // workspace's row is just empty, so the old one slides away).
+            const ow = Niri.workspaces.find(x => x.id === curWs);
+            const nw = Niri.workspaces.find(x => x.id === wsId);
+            const dy = ow && nw && ow.output === nw.output && ow.idx !== nw.idx ? (nw.idx > ow.idx ? 1 : -1) : 0;
             swap.stop();
             root.bulk = true;
             bulkEnd.restart();
@@ -116,7 +135,7 @@ Item {
                 const m = incomingModel.get(i);
                 if (!m.leaving) outgoingModel.append({ wid: m.wid, name: m.name, icon: m.icon, leaving: false });
             }
-            incoming.focusId = w.id;          // before the cells exist, so none animates
+            incoming.focusId = w ? w.id : null;   // before the cells exist, so none animates
             incomingModel.clear();
             for (const e of entries) incomingModel.append(e);
             swap.outY = -dy * Theme.pillHeight;
@@ -125,9 +144,14 @@ Item {
             swap.start();
         } else {
             sync(incomingModel, entries);
-            incoming.focusId = w.id;
+            incoming.focusId = w ? w.id : null;
         }
-        curWs = w.workspace_id;
+        curWs = wsId;
+    }
+    Timer {
+        id: emptied
+        interval: 60
+        onTriggered: if (!root.win) root.sync(incomingModel, [])
     }
 
     onWinChanged: refresh()
@@ -155,10 +179,10 @@ Item {
     property string screenName: ""
     readonly property bool searching: Launcher.open && Launcher.output === screenName
 
-    visible: win !== null || searching
+    visible: win !== null || searching || incomingModel.count > 0 || swap.running
     // Every cell carries a gap after it; the last one hangs past our edge.
     implicitWidth: searching ? searchPill.width : Math.max(0, incoming.implicitWidth - Theme.gap)
-    Behavior on implicitWidth { NumberAnimation { duration: 400; easing.type: Easing.InOutQuad } }
+    Behavior on implicitWidth { NumberAnimation { duration: 280; easing.type: Easing.InOutQuad } }
     implicitHeight: Theme.pillHeight
 
     // One window: a circle, or a pill with the name when focused. `shown`
@@ -250,8 +274,8 @@ Item {
 
     Item {
         anchors.fill: parent
-        opacity: root.searching || root.win === null ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.InOutQuad } }
+        opacity: root.searching ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.InOutQuad } }
 
         Strip { id: outgoing; model: outgoingModel; opacity: 0 }
         Strip { id: incoming; model: incomingModel }
@@ -268,7 +292,7 @@ Item {
         border.color: Qt.alpha(Colors.outlineVariant, 0.5)
         opacity: root.searching ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.InOutQuad } }
+        Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.InOutQuad } }
 
         MaterialIcon {
             x: (Theme.pillHeight - root.iconSize) / 2
