@@ -1,11 +1,12 @@
 #!/bin/sh
 # Lock the session with the quickshell lock screen (~/.config/quickshell/lock).
-# Starts quickshell first if it isn't running, then waits until niri
+# Starts quickshell first if it isn't running (through qs-supervise, via
+# niri so it gets its own scope, never a bare `qs`), then waits until niri
 # confirms the lock (so swayidle's before-sleep is safe).
 lock() { qs ipc call lock lock >/dev/null 2>&1; }
 
 if ! lock; then
-    setsid qs -d >/dev/null 2>&1
+    niri msg action spawn -- "$HOME/.config/niri/scripts/qs-supervise" >/dev/null 2>&1
     for _ in $(seq 50); do lock && break; sleep 0.1; done
 fi
 
