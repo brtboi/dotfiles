@@ -228,11 +228,13 @@ Item {
                 x: 50
                 visible: input.text === "" && !field.checking
                 text: field.failed ? root.lock.message
-                    : root.lock.fprintState === "failed" ? "Fingerprint not recognized"
+                    : root.lock.fprintNote !== "" ? root.lock.fprintNote
                     : root.preview ? "Password (preview)"
                     : root.lock.fprintState === "scanning" ? "Password or fingerprint"
                     : "Enter password"
-                color: field.failed || root.lock.fprintState === "failed" ? Colors.error : Colors.surfaceVariantText
+                color: field.failed || (root.lock.fprintNote !== "" && root.lock.fprintNoteError) ? Colors.error : Colors.surfaceVariantText
+                elide: Text.ElideRight
+                width: parent.width - x - 16
                 font.family: Theme.font
                 font.pixelSize: 15
             }

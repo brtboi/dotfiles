@@ -33,6 +33,17 @@ Scope {
     property bool fprintEnrolled: false
     property string fprintState: "off"   // off | scanning | failed
     property int fprintErrors: 0
+    // A message about the fingerprint for the lock screen to show (under
+    // the password hint): misses and scan hints for a few seconds, and
+    // "not responding" for as long as the reader is out.
+    property string fprintNote: ""
+    property bool fprintNoteError: false
+    function note(text, error, sticky) {
+        fprintNote = text;
+        fprintNoteError = error;
+        if (sticky) noteClear.stop(); else noteClear.restart();
+    }
+    Timer { id: noteClear; interval: 3000; onTriggered: root.fprintNote = "" }
     property bool fprintNoMatch: false   // this attempt said "Failed to match"
     property real fprintStarted: 0
 
@@ -51,6 +62,7 @@ Scope {
         authState = "idle";
         message = "";
         fprintErrors = 0;
+        fprintNote = "";
         locked = true;
         setMarker(true);
         Ui.closeCc();
@@ -58,6 +70,7 @@ Scope {
     }
     function unlock() {
         locked = false;
+        fprintNote = "";
         setMarker(false);
         authState = "idle";
         fprintRetry.stop();
@@ -67,6 +80,7 @@ Scope {
     }
     function startFprint() {
         if (!locked || !fprintEnrolled || fprint.active) return;
+        if (fprintState === "off" && fprintNote !== "") fprintNote = "";   // reader back
         fprintState = "scanning";
         fprintNoMatch = false;
         fprintStarted = Date.now();
@@ -121,7 +135,13 @@ Scope {
         configDirectory: root.pamDir
         config: "fingerprint"
 
-        onPamMessage: { if (message.indexOf("Failed to match") >= 0) root.fprintNoMatch = true; }
+        onPamMessage: {
+            if (message.indexOf("Failed to match") >= 0) { root.fprintNoMatch = true; return; }
+            // fprintd's own hints about a bad scan ("Remove your finger,
+            // and try again", "finger not centered", ...); the normal
+            // "Place/Swipe your finger" prompt isn't news.
+            if (!/^(place|swipe|scan) your/i.test(message)) root.note(message, false);
+        }
         onCompleted: result => {
             if (!root.locked) return;
             if (result === PamResult.Success) { root.unlock(); return; }
@@ -129,6 +149,7 @@ Scope {
                 // A finger that isn't enrolled: flash red, listen again.
                 root.fprintErrors = 0;
                 root.fprintState = "failed";
+                root.note("Fingerprint not recognized. Try again", true);
                 fprintRetry.interval = 900;
             } else if (Date.now() - root.fprintStarted > 20000) {
                 // The 30s scan window ran out: just listen again.
@@ -151,6 +172,7 @@ Scope {
     function retryQuietly() {
         fprintErrors++;
         fprintState = fprintErrors > 2 ? "off" : "scanning";
+        if (fprintErrors === 3) note("Fingerprint reader not responding. Use your password", true, true);
         fprintRetry.interval = fprintErrors === 1 ? 500 : Math.min(10000, 2000 * (fprintErrors - 1));
         fprintRetry.restart();
     }
