@@ -182,7 +182,6 @@ Item {
     visible: win !== null || searching || incomingModel.count > 0 || swap.running
     // Every cell carries a gap after it; the last one hangs past our edge.
     implicitWidth: searching ? searchPill.width : Math.max(0, incoming.implicitWidth - Theme.gap)
-    Behavior on implicitWidth { NumberAnimation { duration: 280; easing.type: Easing.InOutQuad } }
     implicitHeight: Theme.pillHeight
 
     // One window: a circle, or a pill with the name when focused. `shown`
