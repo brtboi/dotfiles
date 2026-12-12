@@ -19,7 +19,7 @@ Singleton {
     property string renamingOutput: ""
     // Save the inline rename (Enter, Mod+R again, or a click anywhere else).
     signal commitRename()
-    // Bar popout currently pinned open ("media", "privacy" or ""), and where.
+    // Bar popout currently pinned open ("media", "privacy", "notifs", ... or ""), and where.
     property string popout: ""
     property string popoutOutput: ""
     // Bar item the open modal popout belongs to (set by BarPopout). A click
@@ -109,7 +109,7 @@ Singleton {
         function display(): void { root.openCc("", "display"); }
     }
 
-    //   qs ipc call bar media | privacy | calendar | stats   (toggle the bar popouts)
+    //   qs ipc call bar media | privacy | calendar | stats | notifs   (toggle the bar popouts)
     //   qs ipc call bar rename   (rename the focused workspace inline; again = save)
     IpcHandler {
         target: "bar"
@@ -117,6 +117,7 @@ Singleton {
         function privacy(): void { root.togglePopout("privacy", ""); }
         function calendar(): void { root.togglePopout("calendar", ""); }
         function stats(): void { root.togglePopout("stats", ""); }
+        function notifs(): void { root.togglePopout("notifs", ""); }
         function close(): void { root.popout = ""; }
         function rename(): void {
             if (root.renamingOutput !== "") { root.commitRename(); return; }   // again = save

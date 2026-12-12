@@ -5,7 +5,7 @@ waybar
 quickshell
 rsms-inter-fonts
 fuzzel
-mako
 swayidle
 swaybg
 brightnessctl
+kitty

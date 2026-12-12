@@ -200,6 +200,22 @@ Left/Right adjust sliders. The focus ring only shows after keyboard use
 (`CcNav.keyboard`). Mark the safest default item with `ccDefault` (never a
 destructive toggle).
 
+## Notifications
+
+The shell is the notification server (`services/Notifs.qml`; mako is gone,
+and `~/.local/share/dbus-1/services/fr.emersion.mako.service` stops D-Bus
+from auto-starting it). Pop-ups (`notifications/Popups.qml`) are minimal
+glass cards top right on the focused monitor, newest on top, with a thin
+countdown line along the bottom (5 s default, paused on hover; critical
+ones stay). Everything is kept as history behind the bell
+(`bar/Bell.qml`): click to open, right click for Do Not Disturb (no
+pop-ups except critical). Opening the history clears the pop-ups.
+
+The pop-up windows follow the popout rule: one per monitor, always
+mapped, shrunk to 1x1 px when idle. Hiding (`visible: false`) or moving
+a layer surface between monitors triggers the Qt Wayland
+`oldestEnteredScreen` crash.
+
 ## Code conventions
 
 - **Services** are singletons in `services/` (`pragma Singleton`). UI files

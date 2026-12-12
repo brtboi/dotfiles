@@ -10,7 +10,7 @@ niri (scrollable-tiling Wayland compositor) set up alongside KDE Plasma on Fedor
 ```
 
 Log out, pick **niri** from the session menu on the login screen. KDE (Plasma) is untouched
-and still selectable. Everything niri launches (waybar, mako, swayidle…) is started from
+and still selectable. Everything niri launches (Quickshell, swayidle…) is started from
 `niri/config.kdl` via `spawn-at-startup`, so none of it runs inside Plasma.
 
 ## Layout
@@ -22,7 +22,9 @@ and still selectable. Everything niri launches (waybar, mako, swayidle…) is st
 | `niri/scripts/niri-snap` | Super+Shift+J/L/I/K snap sizing                     |
 | `niri/scripts/niri-apps` | Super+D duplicate, Super+Shift+T reopen             |
 | `keyd/default.conf`  | Caps nav layer + "tap Super" → launcher (`./install.sh --keyd`) |
-| `waybar`, `fuzzel`, `mako` | bar, launcher, notifications                      |
+| `quickshell`        | bar, launcher, control center, notifications, lock screen |
+| `kitty`, `yazi`      | terminal, file manager (Mod+Y)                          |
+| `waybar`, `fuzzel`   | old bar and launcher, kept as a fallback                |
 
 ## Key bindings (Super+/ shows them on screen)
 

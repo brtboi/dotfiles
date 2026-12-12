@@ -26,7 +26,7 @@ link() {
     echo "linked $dst -> $src"
 }
 
-for d in niri waybar fuzzel mako quickshell; do link "$d"; done
+for d in niri waybar fuzzel quickshell kitty yazi; do link "$d"; done
 
 # Material Symbols Rounded (icon font used by the quickshell bar)
 FONT="$HOME/.local/share/fonts/MaterialSymbols/MaterialSymbolsRounded.ttf"

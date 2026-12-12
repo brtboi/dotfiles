@@ -70,7 +70,6 @@ layout {
 
 // ---- Autostart (niri only; none of this runs in KDE) ----
 spawn-sh-at-startup "~/.config/niri/scripts/qs-supervise"  // quickshell bar, restarted if it crashes (~/.config/quickshell); waybar config kept as fallback
-spawn-at-startup "mako"
 spawn-sh-at-startup "~/.config/niri/scripts/niri-apps watch"  // for Super+Shift+T
 spawn-sh-at-startup "~/.config/niri/scripts/ws-sync"  // external monitor mirrors the laptop's workspaces
 spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
@@ -170,6 +169,13 @@ blur {
 // card / panel area); blur what's actually behind them, not the wallpaper.
 layer-rule {
     match namespace="^quickshell-popout$"
+    background-effect {
+        xray false
+    }
+}
+// Notification pop-ups: same as the popouts.
+layer-rule {
+    match namespace="^quickshell-notifs$"
     background-effect {
         xray false
     }
