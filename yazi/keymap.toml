@@ -138,3 +138,12 @@ keymap = [
 	{ on = "~",    run = "help", desc = "Open help" },
 	{ on = "<F1>", run = "help", desc = "Open help" },
 ]
+
+# Text boxes (rename, new file, find, filter, search, the ; and : command
+# prompts, ...): Esc closes them straight away instead of first switching
+# to yazi's vim-style normal mode.
+[input]
+prepend_keymap = [
+	{ on = "<Esc>", run = "close", desc = "Cancel input" },
+	{ on = "<C-[>", run = "close", desc = "Cancel input" },
+]
