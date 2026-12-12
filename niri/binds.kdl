@@ -15,7 +15,7 @@ binds {
     // ---------- Apps ----------
     Mod+Return hotkey-overlay-title="Terminal (kitty)" { spawn "kitty"; }
     Mod+E      hotkey-overlay-title="Files (Dolphin)" { spawn "dolphin"; }
-    Mod+Y      hotkey-overlay-title="Files (yazi, floating)" { spawn "kitty" "--class" "yazi-float" "-e" "yazi"; }
+    Mod+Y      hotkey-overlay-title="Files (yazi)" { spawn "kitty" "--class" "yazi" "-e" "yazi"; }
     Mod+D      hotkey-overlay-title="Duplicate window (new window of this app, to the right)" { spawn-sh "~/.config/niri/scripts/niri-apps duplicate"; }
     Mod+Shift+T hotkey-overlay-title="Reopen last closed app" { spawn-sh "~/.config/niri/scripts/niri-apps reopen"; }
 

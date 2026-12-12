@@ -79,12 +79,17 @@ Singleton {
         };
     }
 
-    // Through niri (own scope); terminal apps and ones with a working
-    // directory keep Quickshell's own launcher, which handles those.
+    // Through niri, so each app gets its own scope (see Ui.launch).
     function launchApp(a) {
-        const cmd = Array.from(a.command ?? []);
-        if (cmd.length && !a.runInTerminal && !a.workingDirectory) Ui.launch(cmd);
-        else a.execute();
+        let cmd = Array.from(a.command ?? []);
+        if (!cmd.length) { a.execute(); return; }
+        // Terminal apps (htop, ...) open in kitty, in the app's folder if
+        // it names one.
+        if (a.runInTerminal)
+            cmd = ["kitty"].concat(a.workingDirectory ? ["--directory", a.workingDirectory] : [], ["-e"], cmd);
+        else if (a.workingDirectory)
+            cmd = ["sh", "-c", 'cd "$1" && shift && exec "$@"', "sh", a.workingDirectory].concat(cmd);
+        Ui.launch(cmd);
     }
 
     readonly property var appResults: {

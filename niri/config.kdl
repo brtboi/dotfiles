@@ -144,14 +144,6 @@ window-rule {
     open-floating false
 }
 
-// yazi file manager popup (Mod+Y): floating and centred.
-window-rule {
-    match app-id="^yazi-float$"
-    open-floating true
-    default-column-width { fixed 1100; }
-    default-window-height { fixed 680; }
-}
-
 // All key bindings live here (kept separate so themes/shells can add their own files).
 include "binds.kdl"
 
