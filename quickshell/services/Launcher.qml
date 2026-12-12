@@ -92,6 +92,14 @@ Singleton {
         Ui.launch(cmd);
     }
 
+    // Extra names to find apps by (desktop-entry id → words), for apps
+    // whose real name isn't what you'd type.
+    readonly property var aliases: ({
+        "com.heroicgameslauncher.hgl": ["epic", "epic games", "gog"],
+        "org.kde.dolphin": ["files", "explorer"],
+        "kitty": ["terminal", "console"],
+    })
+
     readonly property var appResults: {
         const q = query.trim().toLowerCase();
         const counts = usage.counts;
@@ -110,6 +118,7 @@ Singleton {
             const s = Math.max(score(a.name, q),
                                score(a.genericName, q) * 0.6,
                                (a.keywords ?? []).reduce((m, k) => Math.max(m, score(k, q) * 0.5), 0),
+                               (aliases[a.id] ?? []).reduce((m, k) => Math.max(m, score(k, q) * 0.9), 0),
                                score(a.id, q) * 0.4);
             if (s > 0) scored.push({ a, s: s + Math.min(20, Math.log2(1 + (counts[a.id] ?? 0)) * 4) });
         }
