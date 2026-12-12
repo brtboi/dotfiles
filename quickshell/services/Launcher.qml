@@ -96,10 +96,14 @@ Singleton {
         const q = query.trim().toLowerCase();
         const counts = usage.counts;
         if (q === "") {
-            // Nothing typed: your most used apps.
-            return apps.filter(a => counts[a.id])
-                       .sort((x, y) => counts[y.id] - counts[x.id])
-                       .slice(0, 6).map(appResult);
+            // Nothing typed: your 6 most used apps, then every other app
+            // A-Z (the list scrolls).
+            const top = apps.filter(a => counts[a.id])
+                            .sort((x, y) => counts[y.id] - counts[x.id])
+                            .slice(0, 6);
+            const rest = apps.filter(a => !top.includes(a))
+                             .sort((x, y) => (x.name ?? "").localeCompare(y.name ?? ""));
+            return top.concat(rest).map(appResult);
         }
         const scored = [];
         for (const a of apps) {

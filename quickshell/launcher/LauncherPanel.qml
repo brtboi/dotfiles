@@ -368,7 +368,22 @@ PanelWindow {
                 height: card.rows * win.rowHeight
                 model: Launcher.results
                 interactive: count > win.maxRows
+                clip: true
                 boundsBehavior: Flickable.StopAtBounds
+
+                // Thin scroll indicator on the right when the list is longer
+                // than the card.
+                Rectangle {
+                    parent: list.parent
+                    visible: list.count > win.maxRows
+                    x: list.x + list.width + (win.cardPad - width) / 2
+                    y: list.y + list.visibleArea.yPosition * list.height
+                    width: 3
+                    height: Math.max(16, list.visibleArea.heightRatio * list.height)
+                    radius: 1.5
+                    color: Colors.surfaceText
+                    opacity: 0.25
+                }
                 highlightMoveDuration: 0
                 currentIndex: 0
 
