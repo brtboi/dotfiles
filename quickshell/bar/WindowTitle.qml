@@ -129,9 +129,17 @@ Item {
             const nw = Niri.workspaces.find(x => x.id === wsId);
             const dy = ow && nw && ow.output === nw.output && ow.idx !== nw.idx ? (nw.idx > ow.idx ? 1 : -1) : 0;
             swap.stop();
+            // The focused window came along (Mod+Alt+Up/Down moves it to
+            // the next workspace): its pill stays put on screen while the
+            // old workspace's pills slide away and the new one's slide in
+            // around it, then it glides sideways into its slot.
+            const carried = w && incoming.focusId === w.id ? w.id : null;
+            const carriedX = carried !== null ? incoming.xOf(carried) : null;
             root.bulk = true;
             bulkEnd.restart();
             outgoing.animate = false;
+            outgoing.ghostId = carried;      // leaves a gap where it was
+            incoming.pinId = carried;        // doesn't ride the vertical slide
             outgoing.focusId = incoming.focusId;
             outgoingModel.clear();
             for (let i = 0; i < incomingModel.count; i++) {
@@ -141,6 +149,12 @@ Item {
             incoming.focusId = w ? w.id : null;   // before the cells exist, so none animates
             incomingModel.clear();
             for (const e of entries) incomingModel.append(e);
+            if (carriedX !== null) {
+                incoming.forceLayout();
+                const nowX = incoming.xOf(carried);
+                const c = incoming.cellOf(carried);
+                if (c && nowX !== null && Math.abs(carriedX - nowX) > 1) c.slideFrom(carriedX - nowX);
+            }
             swap.outY = -dy * Theme.pillHeight;
             swap.inY = dy * Theme.pillHeight;
             swap.slide = dy !== 0;
@@ -197,6 +211,9 @@ Item {
         required property bool leaving
         property var focusId: null
         property bool animate: false
+        property bool ghost: false
+        property real pinY: 0
+        readonly property real slideX: shift.x
         readonly property bool main: wid === focusId && !leaving
         readonly property real iconX: (Theme.pillHeight - root.iconSize) / 2
         readonly property real labelW: Math.min(label.implicitWidth, root.maxTextWidth)
@@ -211,7 +228,7 @@ Item {
         clip: true
 
         // Reordered (window moved along the tape): slide from the old slot.
-        transform: Translate { id: shift }
+        transform: Translate { id: shift; y: cell.pinY }
         z: main ? 1 : 0          // the window you moved passes over its neighbour
         function slideFrom(dx) {
             shift.x = dx;
@@ -226,7 +243,7 @@ Item {
             Behavior on width { enabled: cell.animate && !root.bulk; NumberAnimation { duration: root.slideDur; easing.type: Easing.OutCubic } }
             radius: height / 2
             clip: true
-            opacity: cell.shown
+            opacity: cell.ghost ? 0 : cell.shown
             scale: 0.6 + 0.4 * cell.shown
             color: Qt.alpha(Colors.surfaceContainer, Theme.pillOpacity)
             border.width: 1
@@ -270,6 +287,8 @@ Item {
         property alias model: rep.model
         property var focusId: null
         property bool animate: true
+        property var ghostId: null       // this window's cell keeps its space but isn't drawn
+        property var pinId: null         // this window's cell ignores the strip's y slide
         anchors.right: parent.right
         anchors.rightMargin: -Theme.gap
         height: Theme.pillHeight
@@ -279,7 +298,25 @@ Item {
             delegate: Cell {
                 focusId: strip.focusId
                 animate: strip.animate
+                ghost: wid === strip.ghostId
+                pinY: wid === strip.pinId ? -strip.y : 0
             }
+        }
+
+        function cellOf(wid) {
+            for (let i = 0; i < rep.count; i++) {
+                const c = rep.itemAt(i);
+                if (c && c.wid === wid && !c.leaving) return c;
+            }
+            return null;
+        }
+        // Where a window's cell is drawn, measured from the strip's right
+        // end: both strips are pinned to the same right edge, so this
+        // compares across them (and doesn't wait for the strip itself to be
+        // re-anchored after a layout).
+        function xOf(wid) {
+            const c = cellOf(wid);
+            return c ? c.x + c.slideX - implicitWidth : null;
         }
 
         // Where each window's cell sits now (wid → x).
