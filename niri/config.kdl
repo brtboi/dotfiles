@@ -167,7 +167,7 @@ layer-rule {
 }
 // Notification pop-ups: same as the popouts.
 layer-rule {
-    match namespace="^quickshell-notifs$"
+    match namespace="^quickshell-(notifs|osd)$"
     background-effect {
         xray false
     }
