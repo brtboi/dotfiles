@@ -118,7 +118,8 @@ Singleton {
             const s = Math.max(score(a.name, q),
                                score(a.genericName, q) * 0.6,
                                (a.keywords ?? []).reduce((m, k) => Math.max(m, score(k, q) * 0.5), 0),
-                               (aliases[a.id] ?? []).reduce((m, k) => Math.max(m, score(k, q) * 0.9), 0),
+                               // An alias typed exactly wins outright ("file" → yazi, not Filelight).
+                               (aliases[a.id] ?? []).reduce((m, k) => Math.max(m, score(k, q) === 100 ? 120 : score(k, q) * 0.9), 0),
                                score(a.id, q) * 0.4);
             if (s > 0) scored.push({ a, s: s + Math.min(20, Math.log2(1 + (counts[a.id] ?? 0)) * 4) });
         }
