@@ -28,6 +28,10 @@ link() {
 
 for d in niri waybar fuzzel quickshell kitty yazi; do link "$d"; done
 
+# App launcher entry for yazi (opens it in kitty).
+mkdir -p "$HOME/.local/share/applications"
+ln -sfn "$DIR/yazi/yazi.desktop" "$HOME/.local/share/applications/yazi.desktop"
+
 # Material Symbols Rounded (icon font used by the quickshell bar)
 FONT="$HOME/.local/share/fonts/MaterialSymbols/MaterialSymbolsRounded.ttf"
 if [[ ! -f "$FONT" ]]; then

@@ -96,7 +96,7 @@ Singleton {
     // whose real name isn't what you'd type.
     readonly property var aliases: ({
         "com.heroicgameslauncher.hgl": ["epic", "epic games", "gog"],
-        "org.kde.dolphin": ["files", "explorer"],
+        "yazi": ["files", "file", "explorer", "file explorer", "file manager"],
         "kitty": ["terminal", "console"],
     })
 
