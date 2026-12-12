@@ -25,6 +25,5 @@ ShellRoot {
     LauncherPanel {}
     Popups {}
     MoveCursor {}
-    TapeOsd {}
     Lock {}
 }

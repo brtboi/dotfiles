@@ -144,29 +144,6 @@ Singleton {
     // so the mouse can't change focus). Panels close on this.
     signal userAction()
 
-    // The focused window's column moved along the tape (move-column-left/
-    // right/to-index), with focus staying on it. overlays/TapeOsd.qml shows
-    // where it went, since a full-width window looks the same either way.
-    signal columnMoved()
-    function focusedCol() {
-        const w = focusedWindowId !== null ? windows[focusedWindowId] : null;
-        if (!w) return null;
-        // Column count too: a window opening/closing to the left shifts our
-        // index without us moving.
-        const cols = new Set();
-        for (const k in windows) {
-            const c = windows[k].layout?.pos_in_scrolling_layout?.[0];
-            if (windows[k].workspace_id === w.workspace_id && c != null) cols.add(c);
-        }
-        return { ws: w.workspace_id, col: w.layout?.pos_in_scrolling_layout?.[0] ?? null, n: cols.size };
-    }
-    function checkMoved(before) {
-        const after = focusedCol();
-        if (before && after && before.col !== null && after.col !== null
-            && before.ws === after.ws && before.n === after.n && before.col !== after.col)
-            Qt.callLater(columnMoved);
-    }
-
     function handle(ev) {
         if (ev.WorkspaceActivated || ev.WorkspaceActiveWindowChanged
             || (ev.WindowFocusChanged && ev.WindowFocusChanged.id !== null)
@@ -201,7 +178,6 @@ Singleton {
             const f = ev.WindowsChanged.windows.find(w => w.is_focused);
             if (f) setFocus(f.id);
         } else if (ev.WindowOpenedOrChanged) {
-            const before = focusedCol();
             const w = ev.WindowOpenedOrChanged.window;
             const old = windows[w.id];
             if (layoutMoved(old, w)) { forgetView(old?.workspace_id); forgetView(w.workspace_id); }
@@ -209,7 +185,6 @@ Singleton {
             m[w.id] = w;
             windows = m;
             if (w.is_focused && w.id !== focusedWindowId) setFocus(w.id);
-            else checkMoved(before);
         } else if (ev.WindowClosed) {
             forgetView(windows[ev.WindowClosed.id]?.workspace_id);
             const m = Object.assign({}, windows);
@@ -217,7 +192,6 @@ Singleton {
             windows = m;
             if (focusedWindowId === ev.WindowClosed.id) focusedWindowId = null;
         } else if (ev.WindowLayoutsChanged) {
-            const before = focusedCol();
             const m = Object.assign({}, windows);
             for (const [id, layout] of ev.WindowLayoutsChanged.changes) {
                 if (!m[id]) continue;
@@ -226,7 +200,6 @@ Singleton {
                 m[id] = updated;
             }
             windows = m;
-            checkMoved(before);
         } else if (ev.WindowFocusChanged) {
             setFocus(ev.WindowFocusChanged.id ?? null);
         }

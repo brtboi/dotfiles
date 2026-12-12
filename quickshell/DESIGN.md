@@ -216,16 +216,6 @@ mapped, shrunk to 1x1 px when idle. Hiding (`visible: false`) or moving
 a layer surface between monitors triggers the Qt Wayland
 `oldestEnteredScreen` crash.
 
-## Tape OSD
-
-Moving the focused column (Mod+Alt+Left/Right, Mod+Alt+1..9) flashes a
-glass strip under the bar (`overlays/TapeOsd.qml`): one tile per column
-in tape order, the moved one highlighted and sliding to its new slot,
-gone ~1 s after the last move. It exists because a full-width window
-looks identical wherever it sits. Triggered by `Niri.columnMoved`
-(focused window's column index changed, same workspace and column
-count). Same always-mapped, per-monitor windows as the pop-ups.
-
 ## Code conventions
 
 - **Services** are singletons in `services/` (`pragma Singleton`). UI files

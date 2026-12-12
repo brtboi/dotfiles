@@ -75,6 +75,8 @@ Item {
     // windows are marked leaving (they shrink away, then get removed), new
     // ones inserted (they grow in), moved ones moved, renamed ones updated.
     function sync(model, entries) {
+        const before = model === incomingModel && !bulk ? incoming.positions() : null;
+        let moved = false;
         const want = new Set(entries.map(e => e.wid));
         for (let i = 0; i < model.count; i++) {
             const m = model.get(i);
@@ -87,13 +89,14 @@ Item {
             if (i < 0) {
                 model.insert(p, e);
             } else {
-                if (i !== p) model.move(i, p, 1);
+                if (i !== p) { model.move(i, p, 1); moved = true; }
                 if (model.get(p).name !== e.name) model.setProperty(p, "name", e.name);
                 if (model.get(p).icon !== e.icon) model.setProperty(p, "icon", e.icon);
             }
             p++;
         }
         reaper.restart();
+        if (moved && before) incoming.slideFrom(before);
     }
 
     // The focused workspace, for when no window has focus (an empty one).
@@ -207,6 +210,15 @@ Item {
         height: Theme.pillHeight
         clip: true
 
+        // Reordered (window moved along the tape): slide from the old slot.
+        transform: Translate { id: shift }
+        z: main ? 1 : 0          // the window you moved passes over its neighbour
+        function slideFrom(dx) {
+            shift.x = dx;
+            slide.restart();
+        }
+        NumberAnimation { id: slide; target: shift; property: "x"; to: 0; duration: root.slideDur; easing.type: Easing.OutCubic }
+
         Rectangle {
             id: pill
             height: parent.height
@@ -267,6 +279,26 @@ Item {
             delegate: Cell {
                 focusId: strip.focusId
                 animate: strip.animate
+            }
+        }
+
+        // Where each window's cell sits now (wid → x).
+        function positions() {
+            const out = {};
+            for (let i = 0; i < rep.count; i++) {
+                const c = rep.itemAt(i);
+                if (c && !c.leaving) out[c.wid] = c.x;
+            }
+            return out;
+        }
+        // After a reorder: cells that moved jump to their new slot, then
+        // glide there from where they were.
+        function slideFrom(before) {
+            forceLayout();
+            for (let i = 0; i < rep.count; i++) {
+                const c = rep.itemAt(i);
+                if (c && !c.leaving && before[c.wid] !== undefined && Math.abs(before[c.wid] - c.x) > 1)
+                    c.slideFrom(before[c.wid] - c.x);
             }
         }
     }
