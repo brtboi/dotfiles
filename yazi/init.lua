@@ -11,6 +11,7 @@ local short = {
 	{ "p", "paste" },
 	{ "a", "new" },
 	{ ".", "hidden" },
+	{ "!", "shell" },
 	{ "?", "more" },
 }
 
@@ -48,7 +49,7 @@ local groups = {
 	} },
 	{ "Other", {
 		{ "tt", "new tab" }, { "1-9", "switch tab" }, { "[/]", "prev/next tab" },
-		{ ";", "shell command" }, { "w", "tasks" }, { "~", "all keys" },
+		{ "!", "shell here" }, { "T", "terminal here" }, { ";", "run command" }, { "w", "tasks" }, { "~", "all keys" },
 		{ "q", "quit" }, { "?", "fewer hints" },
 	} },
 }

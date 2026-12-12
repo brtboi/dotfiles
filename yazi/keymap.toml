@@ -1,7 +1,7 @@
 # yazi keys: the full default [mgr] keymap (yazi 26.9) minus the vim-style
 # movement keys (h j k l, gg, G), so moving is arrows / Home / End /
 # PageUp / PageDown only. Added: e = open in VS Code, Alt+Left/Right =
-# back/forward, ? = toggle the expanded key hints (was find-previous;
+# back/forward, ! = shell here, T = new kitty window here, ? = toggle the expanded key hints (was find-previous;
 # use / then N instead). Other sections ([tasks], [input], ...) keep their defaults.
 
 [mgr]
@@ -66,6 +66,8 @@ keymap = [
 	{ on = "e",         run = "shell -- niri msg action spawn -- code %s", desc = "Open in VS Code" },
 	{ on = ";",         run = "shell --interactive",         desc = "Run a shell command" },
 	{ on = ":",         run = "shell --block --interactive", desc = "Run a shell command (block until finishes)" },
+	{ on = "!",         run = 'shell "$SHELL" --block',      desc = "Shell here (exit to come back)" },
+	{ on = "T",         run = 'shell -- niri msg action spawn -- kitty --directory "$PWD"', desc = "New terminal window here" },
 	{ on = ".",         run = "hidden toggle",               desc = "Toggle the visibility of hidden files" },
 	{ on = "s",         run = "search --via=fd",             desc = "Search files by name via fd" },
 	{ on = "S",         run = "search --via=rg",             desc = "Search files by content via ripgrep" },
