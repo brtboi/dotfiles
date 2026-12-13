@@ -7,7 +7,7 @@ import "../services"
 // The focused workspace's tape: one pill per tiled window, in tape order
 // (column by column, top to bottom within a column). The focused window's
 // pill shows its icon + app name ("Firefox", not the tab title); the
-// others are circles with a dimmed icon. Click a circle to focus it.
+// others are circles with a dimmed icon. Click a pill to focus that window.
 // A floating focused window shows alone.
 //
 // The row is a ListModel kept in step with niri (diffed by window id), so
@@ -112,13 +112,20 @@ Item {
             if (!list.some(x => x.id === w.id)) list = [w];      // floating
             entries = list.map(appInfo);
         } else {
-            // No focused window: an empty workspace, or the last window
-            // here closed. niri may report the focus loss before the
-            // workspace switch, so give it a moment before treating it as
-            // "this workspace emptied" (the pills shrink away).
+            // No focused window. Either a shell panel took the keyboard
+            // (launcher, control center, popouts, renaming): the workspace
+            // still has windows, so leave the row exactly as it is, focused
+            // pill included; it picks up from there when focus comes back.
+            // Or it's an empty workspace / the last window here closed. niri
+            // may report the focus loss before the workspace switch, so give
+            // it a moment before treating it as "this workspace emptied"
+            // (the pills shrink away).
             wsId = focusedWsId;
             if (wsId === null) return;
-            if (wsId === curWs) { emptied.restart(); return; }
+            if (wsId === curWs) {
+                if (Niri.windowCount(wsId) === 0) emptied.restart();
+                return;
+            }
             entries = [];
         }
 
@@ -168,7 +175,7 @@ Item {
     Timer {
         id: emptied
         interval: 60
-        onTriggered: if (!root.win) root.sync(incomingModel, [])
+        onTriggered: if (!root.win && Niri.windowCount(root.focusedWsId) === 0) root.sync(incomingModel, [])
     }
 
     onWinChanged: refresh()
@@ -249,6 +256,15 @@ Item {
             border.width: 1
             border.color: Qt.alpha(Colors.outlineVariant, 0.5)
 
+            // Hover / press state layer.
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                color: Colors.surfaceText
+                opacity: click.pressed ? 0.16 : click.containsMouse ? 0.10 : 0
+                Behavior on opacity { NumberAnimation { duration: 120 } }
+            }
+
             IconImage {
                 x: cell.iconX
                 anchors.verticalCenter: parent.verticalCenter
@@ -274,8 +290,10 @@ Item {
             }
 
             MouseArea {
+                id: click
                 anchors.fill: parent
-                enabled: !cell.main && !cell.leaving
+                enabled: !cell.leaving && !cell.ghost
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(cell.wid)])
             }
