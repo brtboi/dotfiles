@@ -28,6 +28,10 @@ link() {
 
 for d in niri waybar fuzzel quickshell kitty yazi; do link "$d"; done
 
+# niri.service runs niri/scripts/niri-launch (the fork if built, else Fedora's).
+mkdir -p "$HOME/.config/systemd/user"
+ln -sfn "$DIR/systemd/niri.service.d" "$HOME/.config/systemd/user/niri.service.d"
+
 # App launcher entry for yazi (opens it in kitty).
 mkdir -p "$HOME/.local/share/applications"
 ln -sfn "$DIR/yazi/yazi.desktop" "$HOME/.local/share/applications/yazi.desktop"
