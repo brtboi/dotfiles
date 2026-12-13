@@ -49,7 +49,7 @@ Variants {
         BackgroundEffect.blurRegion: Region {
             // Never empty (see DESIGN.md): an empty region blurs the whole surface.
             width: 1; height: 1
-            regions: Ui.carrying ? [] : root.cardRegions
+            regions: root.cardRegions
         }
 
         ListView {
@@ -58,9 +58,6 @@ Variants {
             height: contentHeight
             interactive: false
             spacing: 8
-            // Out of the way while a window move is snapshotted (WindowCarry).
-            opacity: Ui.carrying ? 0 : 1
-            Behavior on opacity { enabled: !Ui.carrying; NumberAnimation { duration: 180 } }
             model: root.active ? Notifs.popups : null
 
             add: Transition {

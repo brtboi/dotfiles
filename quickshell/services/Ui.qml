@@ -14,7 +14,6 @@ Singleton {
     property string ccOutput: ""      // output the control center opens on
     property string ccStartPage: "main"
     property bool caffeine: false     // idle inhibitor
-    property bool carrying: false     // overlays/WindowCarry.qml is snapshotting a window move
     // Output whose bar is renaming its workspace ("" = none); that bar takes
     // keyboard focus meanwhile.
     property string renamingOutput: ""

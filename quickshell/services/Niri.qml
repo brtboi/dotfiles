@@ -28,11 +28,7 @@ Singleton {
     // otherwise the answer is 0 (crossfade). Structural changes (windows
     // opening, closing, moving, resizing) reset a workspace to "unknown".
     property var viewRange: ({})
-    readonly property real edgeTolerance: 24   // absorbs rounding
-    readonly property real gap: 6              // niri/config.kdl layout.gaps
-
-    // Width of the strip area a workspace shows (output minus edge gaps).
-    function viewWidth(wsId) { return outputWidth(wsId) - 2 * gap; }
+    readonly property real edgeTolerance: 24   // absorbs gaps/struts
 
     function columnSpan(w) {
         const col = w.layout?.pos_in_scrolling_layout?.[0];
@@ -44,14 +40,12 @@ Singleton {
             if (o.workspace_id === w.workspace_id && c != null)
                 widths[c] = Math.max(widths[c] ?? 0, o.layout.tile_size?.[0] ?? 0);
         }
-        // Column positions along the strip, gaps included.
-        let x = 0, total = 0, n = 0;
+        let x = 0, total = 0;
         for (const c in widths) {
-            if (Number(c) < col) x += widths[c] + gap;
+            if (Number(c) < col) x += widths[c];
             total += widths[c];
-            n++;
         }
-        return { x, w: widths[col] ?? 0, total: total + gap * Math.max(0, n - 1) };
+        return { x, w: widths[col] ?? 0, total };
     }
 
     function outputWidth(wsId) {
@@ -71,7 +65,7 @@ Singleton {
     function scrollTo(w) {
         const span = columnSpan(w);
         if (!span) return 0;
-        const vw = viewWidth(w.workspace_id);
+        const vw = outputWidth(w.workspace_id);
         const tol = edgeTolerance;
         const maxLeft = Math.max(0, span.total - vw);
         const clamp = v => Math.max(0, Math.min(v, maxLeft));
@@ -96,42 +90,6 @@ Singleton {
         r[w.workspace_id] = range;
         viewRange = r;
         return dir;
-    }
-
-    // Where a tiled window is on screen (logical px, relative to its
-    // output), if we know for sure: it must be alone in its column and its
-    // workspace's view position must be pinned down. Otherwise null.
-    function tileRect(w) {
-        const span = w ? columnSpan(w) : null;
-        if (!span || !w.layout?.tile_size) return null;
-        for (const k in windows) {
-            const o = windows[k];
-            if (o.id !== w.id && o.workspace_id === w.workspace_id
-                && o.layout?.pos_in_scrolling_layout?.[0] === w.layout.pos_in_scrolling_layout[0])
-                return null;
-        }
-        const v = pinnedView(w.workspace_id);
-        if (v === null) return null;
-        return Qt.rect(gap + span.x - v, Theme.barHeight + gap, w.layout.tile_size[0], w.layout.tile_size[1]);
-    }
-
-    // The view position of a workspace if we know it exactly, else null.
-    // Known when tracked down to one value, or when there's nowhere to
-    // scroll (empty, or every column fits on screen).
-    function pinnedView(wsId) {
-        const r = viewRange[wsId];
-        if (r && r[1] - r[0] <= 1) return r[0];
-        let any = null;
-        for (const k in windows)
-            if (windows[k].workspace_id === wsId && windows[k].layout?.pos_in_scrolling_layout) { any = windows[k]; break; }
-        if (!any) return 0;
-        return columnSpan(any).total <= viewWidth(wsId) + 1 ? 0 : null;
-    }
-
-    function setView(wsId, v) {
-        const r = Object.assign({}, viewRange);
-        r[wsId] = [v, v];
-        viewRange = r;
     }
 
     // True if a window change affects column positions/widths.
