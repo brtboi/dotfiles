@@ -79,6 +79,16 @@ height changes and slides with no snapshot and no surface resizing.
   what's behind, not just the wallpaper) and optionally `saturation`. Blur
   strength (`passes`/`offset`) is global, in `blur {}`.
 
+**Window carry** (`overlays/WindowCarry.qml`, Mod+Alt+Up/Down via
+`qs ipc call win move up|down`). Moving a window to another workspace holds
+a snapshot of it still while niri slides the workspaces, then glides it to
+where the window lands and fades it. It needs exact geometry
+(`Niri.tileRect` / `Niri.pinnedView`); when that's unknown, or the window
+shares its column, niri's own move plays. niri can only screencopy whole
+outputs (no per-window capture), so notification popups hide while it
+snapshots (`Ui.carrying`). Editing this file while qs runs can trip the
+Qt Wayland reload crash; qs-supervise restarts it.
+
 **Brightness film** (`components/BrightnessFilm.qml`, used on the launcher
 pill). On open it snapshots the screen behind the pill, counts the share of
 light pixels on the GPU, and if that's over `threshold` lays one even grey

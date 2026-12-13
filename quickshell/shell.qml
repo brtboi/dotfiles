@@ -25,5 +25,6 @@ ShellRoot {
     LauncherPanel {}
     Popups {}
     MoveCursor {}
+    WindowCarry {}
     Lock {}
 }
