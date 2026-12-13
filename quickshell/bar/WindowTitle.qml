@@ -106,6 +106,7 @@ Item {
     function refresh() {
         const w = win;
         let wsId, entries;
+        let focus = w ? w.id : null;   // the wide pill
         if (w) {
             wsId = w.workspace_id;
             let list = tape(wsId);
@@ -126,7 +127,11 @@ Item {
                 if (Niri.windowCount(wsId) === 0) emptied.restart();
                 return;
             }
-            entries = [];
+            // Another workspace with nothing focused: the overview (moving
+            // between workspaces there focuses no window), or an empty
+            // workspace. Show its windows, its last active one as the wide pill.
+            entries = tape(wsId).map(appInfo);
+            focus = Niri.workspaces.find(x => x.id === wsId)?.active_window_id ?? null;
         }
 
         if (curWs !== null && wsId !== curWs) {
@@ -153,7 +158,7 @@ Item {
                 const m = incomingModel.get(i);
                 if (!m.leaving) outgoingModel.append({ wid: m.wid, name: m.name, icon: m.icon, leaving: false });
             }
-            incoming.focusId = w ? w.id : null;   // before the cells exist, so none animates
+            incoming.focusId = focus;   // before the cells exist, so none animates
             incomingModel.clear();
             for (const e of entries) incomingModel.append(e);
             if (carriedX !== null) {
@@ -168,7 +173,7 @@ Item {
             swap.start();
         } else {
             sync(incomingModel, entries);
-            incoming.focusId = w ? w.id : null;
+            incoming.focusId = focus;
         }
         curWs = wsId;
     }
