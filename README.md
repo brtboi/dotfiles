@@ -66,3 +66,9 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
   A Super tap sends Super then F18; KDE reacts to the Super tap, niri to F18.
 - Touchpad/mouse/keyboard settings for niri live in `niri/config.kdl` (`input {}`):
   KDE's System Settings can only change them under KWin.
+- Cursors: Windows' own (Aero). `cursors/windows-cursors` converts them from the
+  Windows partition (`/run/media/$USER/OS/Windows/Cursors`) into
+  `~/.local/share/icons/Windows`; the images aren't in this repo. Rerun it on a new
+  install, with the Windows partition mounted. GTK/KDE apps are pointed at it with
+  `gsettings set org.gnome.desktop.interface cursor-theme Windows` and
+  `kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme Windows`.

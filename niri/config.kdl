@@ -86,8 +86,8 @@ environment {
 }
 
 cursor {
-    xcursor-theme "breeze_cursors"
-    xcursor-size 24
+    xcursor-theme "Windows"  // built by cursors/windows-cursors from the Windows partition
+    xcursor-size 32
 }
 
 // Alt+Tab window switcher (Super+Tab is the overview instead of niri's default).
