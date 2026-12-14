@@ -238,8 +238,11 @@ Singleton {
         leftmouse: "Left mouse button (hold to drag)", rightmouse: "Right mouse button",
         middlemouse: "Middle mouse button",
     })
+    // keyd's nav layers as { "nav": {key: target}, "nav+alt": {...}, ... }.
+    property var navMaps: ({})
     function parseKeyd(src) {
         const out = [];
+        const maps = {};
         let section = "";
         for (let line of src.split("\n")) {
             line = line.replace(/#.*/, "").trim();
@@ -251,10 +254,12 @@ Singleton {
             const layer = section.split("+");
             if (layer[0] !== "nav") continue;
             let to = kv[2].replace(/^macro\((.*)\)$/, "$1").trim();
+            (maps[section] = maps[section] ?? {})[normKey(kv[1])] = to;
             const title = keydTargets[to] ?? `Types ${to}`;
             const mods = ["caps"].concat(layer.slice(1).map(m => m === "control" ? "ctrl" : m === "meta" ? "super" : m));
             out.push({ mods: modOrder.filter(x => mods.includes(x)), key: normKey(kv[1]), title, cat: "caps", source: "keyd" });
         }
+        navMaps = maps;
         return out;
     }
 
@@ -269,6 +274,9 @@ Singleton {
         const out = [
             { mods: [], key: "keydpanic", combo: "Backspace+Esc+Enter", title: "Emergency stop for keyd (all three at once)", cat: "session", source: "keyd" },
         ];
+        // niri's own mouse gestures (not in binds.kdl).
+        out.push(e("Super+MouseLeft", "Drag to move a window", "move", "niri"));
+        out.push(e("Super+MouseRight", "Drag to resize a window", "window", "niri"));
         for (let i = 1; i <= 12; i++)
             out.push(e(`Ctrl+Alt+F${i}`, `Switch to virtual terminal ${i}`, "session", "kernel"));
         const apps = [
@@ -301,7 +309,79 @@ Singleton {
         return out;
     }
 
-    readonly property var entries: niriEntries.concat(keydEntries, fixedEntries)
+    // Caps + other modifiers: keyd passes the held modifiers through, so
+    // Caps+Super+I is really Super+Up. Work those out from what the target
+    // combo does ([nav+alt] replaces Alt's meaning: Caps+Alt+Y = PgUp).
+    readonly property var navTargets: ({
+        up: "up", down: "down", left: "left", right: "right", home: "home", end: "end",
+        pageup: "page_up", pagedown: "page_down", scrollup: "wheelscrollup", scrolldown: "wheelscrolldown",
+        leftmouse: "mouseleft", rightmouse: "mouseright", middlemouse: "mousemiddle",
+    })
+    readonly property var capsEntries: {
+        const base = navMaps["nav"] ?? {};
+        const alt = navMaps["nav+alt"] ?? {};
+        const shift = navMaps["nav+shift"] ?? {};
+        const direct = niriEntries.concat(fixedEntries);
+        const find = (mods, key) => direct.filter(x => x.mods.join("+") === mods.join("+") && x.key === key)
+                                          .sort((a, b) => (a.cat === "inapp") - (b.cat === "inapp"))[0];
+        const out = [];
+        const extras = ["super", "ctrl", "alt", "shift"];
+        for (let bits = 1; bits < 16; bits++) {
+            const X = extras.filter((_, i) => bits & (1 << i));
+            const keys = new Set(Object.keys(base).concat(Object.keys(alt)));
+            for (const key of keys) {
+                let to, pass;
+                if (X.includes("alt") && alt[key] !== undefined) { to = alt[key]; pass = X.filter(m => m !== "alt"); }
+                else if (X.includes("shift") && shift[key] !== undefined) continue;   // listed from keyd itself
+                else if (base[key] !== undefined) { to = base[key]; pass = X; }
+                else continue;
+                if (!pass.length) continue;                                           // listed from keyd itself
+                const target = navTargets[to];
+                if (!target) continue;                                                // brackets etc.
+                const via = { mods: pass, key: target };
+                const hit = find(pass, target);
+                out.push({
+                    mods: modOrder.filter(m => m === "caps" || X.includes(m)), key,
+                    title: hit ? `${hit.title} (= ${comboText(via)})` : `Sends ${comboText(via)}`,
+                    short: hit ? shortTitle(hit) : comboText(via).replace("Left click", "L-click").replace("Right click", "R-click"),
+                    cat: hit ? hit.cat : "caps", source: "keyd",
+                });
+            }
+        }
+        return out;
+    }
+
+    // Short captions for the keyboard drawing.
+    readonly property var shortNames: ({
+        "Files (Dolphin)": "Dolphin", "Files (yazi)": "yazi", "Terminal (kitty)": "Terminal",
+        "Toggle keyboard shortcuts inhibit": "Inhibit keys", "Reopen last closed app": "Reopen app",
+        "Focus external monitor": "External monitor", "Focus main monitor (laptop)": "Laptop monitor",
+        "Move column to main monitor": "Column → laptop", "Move column to external monitor": "Column → external",
+        "Left mouse button (hold to drag)": "Left click", "Right mouse button": "Right click",
+        "Snip (drag = selection, Space = screen)": "Snip", "Screenshot the whole screen": "Screen shot",
+        "Screenshot the focused window": "Window shot", "Window full width": "Full width",
+        "Developer tools": "Dev tools", "Drag to move a window": "Drag: move", "Drag to resize a window": "Drag: resize", "New private window / folder": "Private window",
+    })
+    function shortTitle(x) {
+        if (x.short) return x.short;
+        const t = x.title;
+        if (shortNames[t]) return shortNames[t];
+        let s = t.replace(/\s*\([^)]*\)/g, "")          // (details)
+                 .replace(/:.*$/, "")                      // "Snap ↑: bottom½ → …"
+                 .replace(/\s+\/\s+.*$/, "")            // "Bold / sidebar"
+                 .replace(/^Set column width\s*/i, "Width ")
+                 .replace(/^Move window /, "Move ")
+                 .replace(/^Focus column /, "Focus ")
+                 .replace(/^Move column to position /, "Column to #")
+                 .replace(/^Move column to workspace /, "Column → ws ")
+                 .replace(/^Focus workspace /, "Workspace ")
+                 .replace(/^Switch to virtual terminal /, "TTY ")
+                 .replace(/^Go to /, "")
+                 .replace(/^Types /, "");
+        return cap(s.trim()) || t;
+    }
+
+    readonly property var entries: niriEntries.concat(keydEntries, capsEntries, fixedEntries)
 
     // What a key does in a modifier layer: the global entry first, then the
     // in-app one. mods: sorted array.

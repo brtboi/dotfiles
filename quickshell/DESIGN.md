@@ -212,7 +212,9 @@ In a layer, colored keys are taken and plain keys are free; key captions
 use a 9 px size (the one exception to the two-size rule). The category
 colors in `Shortcuts.categories` are the only other hard-coded colors:
 they only have to be told apart. Untitled binds are named from their
-action, so give new binds a `hotkey-overlay-title`.
+action, so give new binds a `hotkey-overlay-title`. Key captions use
+`Shortcuts.shortTitle` (overrides in `shortNames`). Caps + other modifiers
+are worked out from what keyd sends (Caps+Super+I = Super+Up).
 
 **Workspace names** may carry a hidden suffix (U+2063 + tag) from
 `niri/scripts/ws-sync`, which pairs the external monitor's workspaces with

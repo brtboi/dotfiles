@@ -449,7 +449,7 @@ PanelWindow {
                                     anchors.bottom: parent.bottom
                                     anchors.bottomMargin: 4
                                     width: parent.width - 10
-                                    text: keycap.bound?.title ?? ""
+                                    text: keycap.bound ? Shortcuts.shortTitle(keycap.bound).replace(/\+/g, "+\u200b") : ""   // wrap after "+"
                                     color: keycap.ink
                                     opacity: 0.85
                                     font.family: Theme.font
