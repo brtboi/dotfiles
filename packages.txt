@@ -9,3 +9,5 @@ swayidle
 swaybg
 brightnessctl
 kitty
+grim
+ImageMagick

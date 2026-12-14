@@ -507,7 +507,7 @@ ColumnLayout {
         ActionButton {
             icon: "screenshot_region"
             label: "Screenshot"
-            onActivated: { root.host.close(); Quickshell.execDetached(["sh", "-c", "sleep 0.3; niri msg action screenshot"]); }
+            onActivated: Snip.show(350)
         }
         ActionButton {
             icon: "colorize"

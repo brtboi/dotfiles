@@ -100,6 +100,17 @@ Singleton {
         "kitty": ["terminal", "console"],
     })
 
+    // Shell tools found by name like apps.
+    readonly property var tools: [
+        { title: "Snip", subtitle: "Screenshot a selection or the whole screen", glyph: "screenshot_region",
+          words: ["snip", "snipping tool", "screenshot", "screen shot", "print screen", "capture"],
+          run: () => Snip.show(350) },
+    ]
+    function toolHits(q) {
+        return tools.map(t => ({ t, s: t.words.reduce((m, w) => Math.max(m, score(w, q)), 0) }))
+                    .filter(x => x.s >= 55);
+    }
+
     readonly property var appResults: {
         const q = query.trim().toLowerCase();
         const counts = usage.counts;
@@ -121,10 +132,12 @@ Singleton {
                                // An alias typed exactly wins outright ("file" → yazi, not Filelight).
                                (aliases[a.id] ?? []).reduce((m, k) => Math.max(m, score(k, q) === 100 ? 120 : score(k, q) * 0.9), 0),
                                score(a.id, q) * 0.4);
-            if (s > 0) scored.push({ a, s: s + Math.min(20, Math.log2(1 + (counts[a.id] ?? 0)) * 4) });
+            if (s > 0) scored.push({ r: appResult(a), s: s + Math.min(20, Math.log2(1 + (counts[a.id] ?? 0)) * 4) });
         }
+        for (const x of toolHits(q))
+            scored.push({ r: { kind: "action", title: x.t.title, subtitle: x.t.subtitle, glyph: x.t.glyph, run: x.t.run }, s: x.s + 10 });
         scored.sort((x, y) => y.s - x.s);
-        const out = scored.slice(0, 30).map(x => appResult(x.a));
+        const out = scored.slice(0, 30).map(x => x.r);
         // Nothing matched: offer the other modes.
         if (out.length === 0) {
             out.push({ kind: "action", title: `Search files for “${query.trim()}”`, subtitle: "/  Files and folders",

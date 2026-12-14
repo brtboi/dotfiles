@@ -115,9 +115,9 @@ binds {
     Mod+Equal   hotkey-overlay-title=null { set-column-width "+10%"; }
 
     // ---------- Screenshots ----------
-    Print       hotkey-overlay-title="Screenshot (region)" { screenshot; }
-    Mod+Shift+S hotkey-overlay-title=null { screenshot; }
-    Ctrl+Print  hotkey-overlay-title=null { screenshot-screen; }
+    Print       repeat=false hotkey-overlay-title="Snip (drag = selection, Space = screen)" { spawn "qs" "ipc" "call" "snip" "open"; }
+    Mod+Shift+S repeat=false hotkey-overlay-title=null { spawn "qs" "ipc" "call" "snip" "open"; }
+    Ctrl+Print  repeat=false hotkey-overlay-title=null { spawn "qs" "ipc" "call" "snip" "screen"; }
     Alt+Print   hotkey-overlay-title=null { screenshot-window; }
 
     // ---------- Hardware keys ----------
