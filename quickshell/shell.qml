@@ -26,5 +26,6 @@ ShellRoot {
     Popups {}
     MoveCursor {}
     Snipper {}
+    ShortcutViewer {}
     Lock {}
 }

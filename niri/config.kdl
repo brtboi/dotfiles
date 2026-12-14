@@ -174,7 +174,7 @@ layer-rule {
 }
 // The launcher and control center: same blur, extra color.
 layer-rule {
-    match namespace="^quickshell-(launcher|cc)$"
+    match namespace="^quickshell-(launcher|cc|keys)$"
     background-effect {
         xray false
         saturation 1.8

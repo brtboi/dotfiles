@@ -1,5 +1,6 @@
 // Key bindings. Mod = Super.
-// Super+/ shows the ones that have a hotkey-overlay-title.
+// Super+/ opens the shell's shortcut viewer (quickshell/overlays/ShortcutViewer.qml),
+// which reads this file live: hotkey-overlay-title names a bind there too.
 // "Tap Super" arrives as XF86Launch9: keyd turns a lone Super tap into that key
 // (see ~/dotfiles/keyd/default.conf).
 
@@ -9,8 +10,8 @@ binds {
         spawn-sh "niri msg action close-overview; qs ipc call launcher toggle";
     }
     Mod+Tab repeat=false hotkey-overlay-title="Overview" { toggle-overview; }
-    Mod+Slash       hotkey-overlay-title="Show these hotkeys" { show-hotkey-overlay; }
-    Mod+Shift+Slash hotkey-overlay-title=null { show-hotkey-overlay; }
+    Mod+Slash       repeat=false hotkey-overlay-title="Show all shortcuts" { spawn "qs" "ipc" "call" "keys" "toggle"; }
+    Mod+Shift+Slash repeat=false hotkey-overlay-title=null { spawn "qs" "ipc" "call" "keys" "toggle"; }
 
     // ---------- Apps ----------
     Mod+Return hotkey-overlay-title="Terminal (kitty)" { spawn "kitty"; }

@@ -34,7 +34,11 @@ Singleton {
     function hide() { open = false; }
     // Asks the panel to put text in the search field.
     signal searchRequested(string text)
-    function toggle() { open ? hide() : show(); }
+    // Tap Super while the shortcut viewer is up: latch Super there instead.
+    function toggle() {
+        if (Shortcuts.open) { Shortcuts.toggleLatch("super"); return; }
+        open ? hide() : show();
+    }
 
     IpcHandler {
         target: "launcher"

@@ -51,6 +51,7 @@ Singleton {
             root.ccOpen = false;
             root.popout = "";
             Launcher.hide();
+            Shortcuts.hide();
         }
     }
 

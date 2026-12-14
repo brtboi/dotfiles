@@ -201,6 +201,18 @@ hints on the card are clickable too. The pixels come from `grim` (Qt
 can't save the view at exact size on fractional scales), cropped with
 `magick`, then `wl-copy` and optionally saved (default `~/Downloads/Screenshots`).
 
+**Shortcut viewer** (Super+/; `overlays/ShortcutViewer.qml`, data in
+`services/Shortcuts.qml`). A glass card: search bar, the list grouped by
+category, and a keyboard colored by category. It reads niri's binds.kdl
+and /etc/keyd/default.conf live, and adds built-ins (Ctrl+Alt+Fn) and the
+usual in-app shortcuts, so "free" means free. Held modifiers come from
+keyd (`KeyLayers`); clicking a modifier key or tapping Super latches it.
+In a layer, colored keys are taken and plain keys are free; key captions
+use a 9 px size (the one exception to the two-size rule). The category
+colors in `Shortcuts.categories` are the only other hard-coded colors:
+they only have to be told apart. Untitled binds are named from their
+action, so give new binds a `hotkey-overlay-title`.
+
 **Workspace names** may carry a hidden suffix (U+2063 + tag) from
 `niri/scripts/ws-sync`, which pairs the external monitor's workspaces with
 the laptop's. `services/Niri.qml` strips it, so UI code only sees the
