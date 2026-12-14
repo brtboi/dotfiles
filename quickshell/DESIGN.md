@@ -206,7 +206,8 @@ can't save the view at exact size on fractional scales), cropped with
 category, and a keyboard colored by category. It reads niri's binds.kdl
 and /etc/keyd/default.conf live, and adds built-ins (Ctrl+Alt+Fn) and the
 usual in-app shortcuts, so "free" means free. Held modifiers come from
-keyd (`KeyLayers`); clicking a modifier key or tapping Super latches it.
+keyd (`KeyLayers`); clicking a modifier key latches it (a Super tap does
+nothing while the viewer is open).
 In a layer, colored keys are taken and plain keys are free; key captions
 use a 9 px size (the one exception to the two-size rule). The category
 colors in `Shortcuts.categories` are the only other hard-coded colors:

@@ -34,9 +34,10 @@ Singleton {
     function hide() { open = false; }
     // Asks the panel to put text in the search field.
     signal searchRequested(string text)
-    // Tap Super while the shortcut viewer is up: latch Super there instead.
+    // Tapping Super while the shortcut viewer is up does nothing (you were
+    // only showing the Super layer).
     function toggle() {
-        if (Shortcuts.open) { Shortcuts.toggleLatch("super"); return; }
+        if (Shortcuts.open) return;
         open ? hide() : show();
     }
 

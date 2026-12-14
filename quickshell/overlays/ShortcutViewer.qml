@@ -11,7 +11,7 @@ import "../services"
 // keyboard switch to that layer: colored keys are taken, plain keys are
 // free. Hover a key to list what it does. Ctrl/Alt + a key looks that combo
 // up. Super combos still run (niri handles them before we see them), so
-// press only the modifiers for those. Tap Super to latch it.
+// press only the modifiers for those. A Super tap is ignored here.
 //
 // Same surface model as the launcher: 1x1 while closed, full screen while
 // open (a click outside closes), blur from niri behind the card.
