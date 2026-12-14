@@ -29,13 +29,6 @@ Singleton {
     readonly property string folder: settings.folder || defaultFolder
     function tildify(p) { return p.startsWith(home) ? "~" + p.slice(home.length) : p; }
     readonly property string runDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
-    // grim saves exact pixels; without it we fall back to Qt (see Snipper).
-    property bool hasGrim: false
-    Process {
-        running: true
-        command: ["sh", "-c", "command -v grim"]
-        onExited: code => root.hasGrim = code === 0
-    }
 
     // Settings (kept in the shell's state dir).
     readonly property bool save: settings.save

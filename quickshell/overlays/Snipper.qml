@@ -51,15 +51,20 @@ Variants {
                 // file is what gets saved (Qt can't save the view at exact
                 // pixels on a fractional scale).
                 snap.captureFrame();
-                if (Snip.hasGrim) {
-                    grim.running = false;
-                    grim.command = ["grim", "-o", win.modelData.name, "-t", "ppm"]
-                        .concat(Snip.cursor ? ["-c"] : [], [win.shot]);
-                    grim.running = true;
-                }
+                grim.ok = false;
+                grim.running = false;
+                grim.command = ["grim", "-o", win.modelData.name, "-t", "ppm"]
+                    .concat(Snip.cursor ? ["-c"] : [], [win.shot]);
+                grim.running = true;
                 freeze.restart();
             }
-            function onOpenChanged() { if (!Snip.open) { win.frozen = false; freeze.stop(); } }
+            function onOpenChanged() {
+                if (Snip.open) return;
+                win.frozen = false;
+                freeze.stop();
+                // Cancelled: drop the unused grab (a full-screen ppm in RAM).
+                if (!win.busy) Quickshell.execDetached(["sh", "-c", 'sleep 1; rm -f "$1"', "sh", win.shot]);
+            }
         }
         // The capture lands within a frame or two; wait a little longer so
         // it's never our own overlay.
@@ -85,7 +90,11 @@ Variants {
         readonly property string shot: `${Snip.runDir}/snip-${modelData.name}.ppm`
         Process {
             id: grim
-            onExited: if (win.pending !== undefined) win.save();
+            property bool ok: false
+            onExited: code => {
+                ok = code === 0;
+                if (win.pending !== undefined) win.save();
+            }
         }
 
         // Logical → physical px.
@@ -98,7 +107,11 @@ Variants {
             pending = rect ? Qt.rect(Math.round(rect.x * k), Math.round(rect.y * k),
                                      Math.max(1, Math.round(rect.width * k)), Math.max(1, Math.round(rect.height * k)))
                            : null;
-            if (Snip.hasGrim) { if (!grim.running) save(); return; }
+            if (grim.running) return;   // save() when it's done
+            save();
+        }
+        function save() {
+            if (grim.ok) { finish(shot); return; }
             // No grim: save the view itself (can be a pixel off at
             // fractional scales).
             const out = `${Snip.runDir}/snip-${modelData.name}.png`;
@@ -107,7 +120,6 @@ Variants {
                 win.finish(out);
             }, Qt.size(snap.sourceSize.width / win.devicePixelRatio, snap.sourceSize.height / win.devicePixelRatio));
         }
-        function save() { finish(shot); }
         function finish(src) {
             const rect = pending;
             pending = undefined;
