@@ -74,6 +74,14 @@ Variants {
             }
         }
 
+        // The card's actions (keys and the clickable hints).
+        function act(what) {
+            if (what === "full") Snip.fullScreenRequested(Snip.hoverOutput || Snip.output);   // screen under the pointer
+            else if (what === "window") Snip.window();
+            else if (what === "settings") { Snip.settingsOpen = !Snip.settingsOpen; settings.current = 0; }
+            else Snip.hide();
+        }
+
         readonly property string shot: `${Snip.runDir}/snip-${modelData.name}.ppm`
         Process {
             id: grim
@@ -127,9 +135,9 @@ Variants {
                 } else if (Snip.settingsOpen && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space)) {
                     settings.rows[settings.current].run();
                 } else if (e.key === Qt.Key_Space || e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
-                    // Whole screen under the pointer.
-                    const w = Snip.hoverOutput || Snip.output;
-                    Snip.fullScreenRequested(w);
+                    win.act("full");
+                } else if (e.key === Qt.Key_W) {
+                    win.act("window");
                 } else return;
                 e.accepted = true;
             }
@@ -244,13 +252,15 @@ Variants {
 
                     property int current: 0
                     readonly property var rows: [
-                        { title: "Save a copy", sub: "~/Downloads/Screenshots", key: "save",
+                        { title: "Save a copy", sub: "Otherwise only to the clipboard", key: "save",
                           run: () => Snip.set("save", !Snip.save) },
+                        { title: "Save to", sub: Snip.tildify(Snip.folder), key: "", icon: "edit",
+                          run: () => Snip.chooseFolder() },
                         { title: "Show a notification", sub: "Click it to open the screenshot", key: "notify",
                           run: () => Snip.set("notify", !Snip.notify) },
                         { title: "Include the pointer", sub: "Takes effect next time", key: "cursor",
                           run: () => Snip.set("cursor", !Snip.cursor) },
-                        { title: "Open screenshots folder", sub: "", key: "",
+                        { title: "Open screenshots folder", sub: "", key: "", icon: "open_in_new",
                           run: () => Snip.openFolder() },
                     ]
 
@@ -262,7 +272,7 @@ Variants {
                         width: parent.width - 12
 
                         Repeater {
-                            model: 4
+                            model: settings.rows.length
                             delegate: Rectangle {
                                 id: row
                                 required property int index
@@ -308,7 +318,7 @@ Variants {
                                         anchors.right: parent.right
                                         anchors.verticalCenter: parent.verticalCenter
                                         visible: row.entry.key === ""
-                                        icon: "open_in_new"
+                                        icon: row.entry.icon ?? ""
                                         size: 18
                                         color: Colors.surfaceVariantText
                                     }
@@ -346,23 +356,46 @@ Variants {
                         }
                         Item { width: 6; height: 1 }
                         Repeater {
-                            model: [["Space", "Full screen"], ["Tab", "Settings"], ["Esc", "Cancel"]]
-                            delegate: Row {
+                            model: [["Space", "Full screen", "full"], ["W", "Window", "window"],
+                                    ["Tab", "Settings", "settings"], ["Esc", "Cancel", "cancel"]]
+                            delegate: Item {
+                                id: chip
                                 required property var modelData
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 6
-                                Rectangle {
+                                width: chipRow.implicitWidth
+                                height: 28
+                                Row {
+                                    id: chipRow
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: keyText.implicitWidth + 12
-                                    height: 20
-                                    radius: 6
-                                    color: Colors.surfaceContainerHighest
-                                    Label { id: keyText; anchors.centerIn: parent; secondary: true; text: parent.parent.modelData[0] }
+                                    spacing: 6
+                                    Rectangle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: keyText.implicitWidth + 12
+                                        height: 20
+                                        radius: 6
+                                        color: chipMouse.containsMouse ? Colors.secondaryContainer : Colors.surfaceContainerHighest
+                                        Behavior on color { ColorAnimation { duration: 110 } }
+                                        Label {
+                                            id: keyText
+                                            anchors.centerIn: parent
+                                            secondary: true
+                                            color: chipMouse.containsMouse ? Colors.secondaryContainerText : Colors.surfaceVariantText
+                                            text: chip.modelData[0]
+                                        }
+                                    }
+                                    Label {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        secondary: true
+                                        color: chipMouse.containsMouse ? Colors.surfaceText : Colors.surfaceVariantText
+                                        text: chip.modelData[1]
+                                    }
                                 }
-                                Label {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    secondary: true
-                                    text: parent.modelData[1]
+                                MouseArea {
+                                    id: chipMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: win.act(chip.modelData[2])
                                 }
                             }
                         }

@@ -6,10 +6,12 @@ import QtQuick
 // The snipping tool (Print, Mod+Shift+S, or "snip" in the launcher):
 //   qs ipc call snip open | toggle | close
 //   qs ipc call snip screen   (the whole focused screen, no overlay)
+//   qs ipc call snip window   (the focused window, no overlay)
 //   qs ipc call snip settings (open with the settings showing)
 //
 // Opening freezes every screen (overlays/Snipper.qml). Drag a box and it's
-// captured on release; Space takes the whole screen under the pointer.
+// captured on release; Space takes the whole screen under the pointer, W
+// the focused window.
 // Either way the PNG goes to the clipboard and, if `save` is on, into
 // `folder`. Tab opens the settings below.
 Singleton {
@@ -23,7 +25,9 @@ Singleton {
     property int session: 0
 
     readonly property string home: Quickshell.env("HOME")
-    readonly property string folder: home + "/Downloads/Screenshots"
+    readonly property string defaultFolder: home + "/Downloads/Screenshots"
+    readonly property string folder: settings.folder || defaultFolder
+    function tildify(p) { return p.startsWith(home) ? "~" + p.slice(home.length) : p; }
     readonly property string runDir: Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"
     // grim saves exact pixels; without it we fall back to Qt (see Snipper).
     property bool hasGrim: false
@@ -62,9 +66,39 @@ Singleton {
     function hide() { open = false; settingsOpen = false; }
     Timer { id: delay; onTriggered: root.show(0) }
 
+    // W: the focused window, rendered by niri on its own (nothing on top of
+    // it, nothing cut off). The overlay never takes niri's window focus, so
+    // "focused" is still the window you were in.
+    function window() {
+        hide();
+        finish(`${runDir}/snip-window.png`, null,
+               `rm -f "$src"
+                niri msg action screenshot-window -p ${cursor} --path "$src" || exit 1
+                i=0; while [ ! -s "$src" ] && [ $i -lt 60 ]; do sleep 0.05; i=$((i+1)); done`);
+    }
+
+    // Pick the save folder (KDE's folder dialog). The overlay steps aside
+    // while it's up, then comes back with the settings open.
+    function chooseFolder() {
+        hide();
+        picker.running = true;
+    }
+    Process {
+        id: picker
+        command: ["kdialog", "--title", "Save screenshots to", "--getexistingdirectory", root.folder]
+        stdout: StdioCollector { id: picked }
+        onExited: code => {
+            const dir = picked.text.trim();
+            if (code === 0 && dir) root.set("folder", dir === root.defaultFolder ? "" : dir);
+            root.show(0);
+            root.settingsOpen = true;
+        }
+    }
+
     // A snipper surface hands us the full-screen grab plus the box to keep
-    // (physical px; null = everything). Crop, copy, save, notify.
-    function finish(src, rect) {
+    // (physical px; null = everything). Crop, copy, save, notify. `pre`:
+    // shell run first to produce $src.
+    function finish(src, rect, pre) {
         const stamp = new Date();
         const pad = n => String(n).padStart(2, "0");
         const name = `Screenshot ${stamp.getFullYear()}-${pad(stamp.getMonth() + 1)}-${pad(stamp.getDate())} `
@@ -73,6 +107,7 @@ Singleton {
         const crop = rect ? `${rect.width}x${rect.height}+${rect.x}+${rect.y}` : "";
         Quickshell.execDetached(["sh", "-c", `
             src="$1"; out="$2"; crop="$3"; notify="$4"
+            ${pre ?? ""}
             mkdir -p "$(dirname "$out")"
             if [ -n "$crop" ]; then magick "$src" -crop "$crop" +repage "$out"
             else magick "$src" "$out"; fi || exit 1
@@ -97,6 +132,7 @@ Singleton {
         function toggle(): void { root.open ? root.hide() : root.show(0); }
         function close(): void { root.hide(); }
         function screen(): void { root.screen(); }
+        function window(): void { root.window(); }
         function settings(): void { root.show(0); root.settingsOpen = true; }
     }
 
@@ -110,6 +146,7 @@ Singleton {
             property bool save: true
             property bool notify: true
             property bool cursor: false
+            property string folder: ""     // "" = ~/Downloads/Screenshots
         }
     }
 }

@@ -195,9 +195,11 @@ screen freezes (a ScreencopyView snapshot taken while the surface is still
 1x1, so it never sees itself) and dims; a small opaque card bottom middle on
 the focused screen lists the keys. Each press starts a new box, and
 release captures it: no confirm step. Space = the whole screen under the
-pointer, Tab = settings, Esc = cancel. The pixels come from `grim` (Qt
+pointer, W = the focused window (niri's `screenshot-window`), Tab =
+settings (incl. the save folder, picked with kdialog), Esc = cancel. The
+hints on the card are clickable too. The pixels come from `grim` (Qt
 can't save the view at exact size on fractional scales), cropped with
-`magick`, then `wl-copy` and optionally saved to `~/Downloads/Screenshots`.
+`magick`, then `wl-copy` and optionally saved (default `~/Downloads/Screenshots`).
 
 **Workspace names** may carry a hidden suffix (U+2063 + tag) from
 `niri/scripts/ws-sync`, which pairs the external monitor's workspaces with

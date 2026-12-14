@@ -53,8 +53,8 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
 | Super+C | center column |
 | Super+V | float / tile |
 | Super+- / Super+= | width −/+10% |
-| Print / Super+Shift+S | snip: drag = selection, Space = whole screen, Tab = settings (clipboard + ~/Downloads/Screenshots) |
-| Ctrl+Print | snip the whole screen right away |
+| Print / Super+Shift+S | snip: drag = selection, Space = whole screen, W = focused window, Tab = settings (clipboard + save folder) |
+| Ctrl+Print / Alt+Print | snip the whole screen / focused window right away |
 | Super+Alt+L | lock |
 | Super+Shift+E | log out |
 

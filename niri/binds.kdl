@@ -118,7 +118,7 @@ binds {
     Print       repeat=false hotkey-overlay-title="Snip (drag = selection, Space = screen)" { spawn "qs" "ipc" "call" "snip" "open"; }
     Mod+Shift+S repeat=false hotkey-overlay-title=null { spawn "qs" "ipc" "call" "snip" "open"; }
     Ctrl+Print  repeat=false hotkey-overlay-title=null { spawn "qs" "ipc" "call" "snip" "screen"; }
-    Alt+Print   hotkey-overlay-title=null { screenshot-window; }
+    Alt+Print   repeat=false hotkey-overlay-title=null { spawn "qs" "ipc" "call" "snip" "window"; }
 
     // ---------- Hardware keys ----------
     XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02+ -l 1.0"; }
