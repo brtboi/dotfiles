@@ -29,7 +29,9 @@ Item {
                 readonly property real w: (root.width - root.gap * (Cava.count - 1)) / Cava.count
                 anchors.bottom: parent.bottom
                 width: Math.max(1, w)
-                height: Math.max(2, root.height * root.reach * (Cava.bars[index] ?? 0))
+                // Square root: cava's levels mostly sit around 0.1-0.3,
+                // which would leave the bars barely off the floor.
+                height: Math.max(2, root.height * root.reach * Math.min(1, Math.sqrt(Cava.bars[index] ?? 0) * 1.1))
                 radius: Math.min(width / 2, 2)
                 color: root.color
                 Behavior on height { NumberAnimation { duration: 60 } }
