@@ -51,7 +51,9 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
 | Super+F / Super+Shift+F | maximize column / fullscreen |
 | Super+R | cycle width ⅓ ½ ⅔ |
 | Super+C | center column |
-| Super+V | float / tile |
+| Super+G | float / tile |
+| Super+V | clipboard history (Enter pastes, Shift+Enter copies, Del removes) |
+| Super+. | emoji (Enter types it) |
 | Super+- / Super+= | width −/+10% |
 | Super+/ | all system shortcuts: search, hold modifiers to see what's free |
 | Print / Super+Shift+S | snip: drag = selection, Space = whole screen, W = focused window, Tab = settings (clipboard + save folder) |

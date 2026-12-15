@@ -11,3 +11,6 @@ brightnessctl
 kitty
 grim
 ImageMagick
+cliphist
+wtype
+unicode-emoji

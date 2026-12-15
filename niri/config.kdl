@@ -73,6 +73,8 @@ spawn-sh-at-startup "~/.config/niri/scripts/qs-supervise"  // quickshell bar, re
 spawn-sh-at-startup "~/.config/niri/scripts/niri-apps watch"  // for Super+Shift+T
 spawn-sh-at-startup "~/.config/niri/scripts/ws-sync"  // external monitor mirrors the laptop's workspaces
 spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
+// Clipboard history for Super+V (the launcher reads it with `cliphist list`).
+spawn-at-startup "sh" "-c" "command -v cliphist >/dev/null && exec wl-paste --watch cliphist store"
 // Wallpaper: drop an image at ~/.config/niri/wallpaper.png (falls back to a solid color)
 spawn-sh-at-startup "swaybg -m fill -i ~/.config/niri/wallpaper.png || swaybg -c '#1e1e2e'"
 // Lock after 10 min idle, screens off after 15, lock before sleep

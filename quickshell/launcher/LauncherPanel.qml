@@ -17,6 +17,10 @@ import "../services"
 // (BackgroundEffect, ext-background-effect), and those areas follow the
 // animation. Saturation / non-xray: layer-rule "quickshell-launcher".
 //
+// Super+V opens it on clipboard history, Super+. on emoji (":" first too):
+// Enter pastes / types into the window you were in, Shift+Enter only
+// copies, Delete removes a clipboard entry.
+//
 // Keys: type to search; "/" first = files, "?" first = web (Backspace on
 // an empty field goes back to apps). Up/Down (or Ctrl+K/J, Tab) select,
 // Enter opens, Shift+Enter shows a file in its folder, Esc closes.
@@ -225,7 +229,7 @@ PanelWindow {
 
                     MaterialIcon {
                         anchors.centerIn: parent
-                        icon: Launcher.mode === "web" ? "travel_explore" : "folder_open"
+                        icon: ({ web: "travel_explore", files: "folder_open", clip: "content_paste", emoji: "mood" })[Launcher.mode] ?? "search"
                         size: 18
                         color: Colors.primaryContainerText
                     }
@@ -279,6 +283,8 @@ PanelWindow {
                     visible: input.text === ""
                     text: Launcher.mode === "files" ? "Search files and folders"
                         : Launcher.mode === "web" ? "Search the web or type a URL"
+                        : Launcher.mode === "clip" ? "Search clipboard history"
+                        : Launcher.mode === "emoji" ? "Search emoji"
                         : "Search apps"
                     color: Colors.surfaceText
                     opacity: 0.92
@@ -291,6 +297,8 @@ PanelWindow {
                         Launcher.hide();
                     } else if (e.key === Qt.Key_Backspace && text === "" && Launcher.mode !== "apps") {
                         Launcher.mode = "apps";
+                    } else if (e.key === Qt.Key_Delete && Launcher.mode === "clip" && Launcher.results[list.currentIndex]?.id) {
+                        Launcher.deleteClip(Launcher.results[list.currentIndex].id);
                     } else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && (e.key === Qt.Key_J || e.key === Qt.Key_N))) {
                         list.move(1);
                     } else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_P))) {
@@ -338,6 +346,7 @@ PanelWindow {
                 }
                 Hint { key: "/"; label: "Files" }
                 Hint { key: "?"; label: "Web" }
+                Hint { key: ":"; label: "Emoji" }
             }
         }
 
@@ -422,6 +431,25 @@ PanelWindow {
                         width: 34
                         height: 34
 
+                        // Emoji, or a clipboard image's thumbnail.
+                        Text {
+                            anchors.centerIn: parent
+                            visible: row.modelData.kind === "emoji"
+                            text: row.modelData.emoji ?? ""
+                            font.pixelSize: 26
+                        }
+                        Image {
+                            id: thumb
+                            anchors.fill: parent
+                            visible: (row.modelData.image ?? "") !== "" && status === Image.Ready
+                            source: row.modelData.image ? "file://" + row.modelData.image : ""
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            sourceSize: Qt.size(68, 68)
+                            layer.enabled: visible
+                            layer.effect: MultiEffect { maskEnabled: true; maskSource: thumbMask }
+                        }
+                        Rectangle { id: thumbMask; anchors.fill: parent; radius: 8; visible: false; layer.enabled: true }
                         IconImage {
                             id: appIcon
                             anchors.fill: parent
@@ -432,7 +460,7 @@ PanelWindow {
                         Rectangle {
                             anchors.fill: parent
                             radius: width / 2
-                            visible: !appIcon.visible
+                            visible: !appIcon.visible && !thumb.visible && row.modelData.kind !== "emoji"
                             color: row.current ? Colors.primary : Colors.surfaceContainerHighest
                             Behavior on color { enabled: row.settled; ColorAnimation { duration: 180 } }
                             MaterialIcon {
@@ -476,6 +504,8 @@ PanelWindow {
                         secondary: true
                         opacity: row.current ? 1 : 0
                         text: row.modelData.kind === "file" ? "↵ Open   ⇧↵ Show in folder"
+                            : row.modelData.kind === "clip" ? "↵ Paste   ⇧↵ Copy   Del Remove"
+                            : row.modelData.kind === "emoji" ? "↵ Type   ⇧↵ Copy"
                             : row.modelData.kind === "app" ? "↵ Launch" : "↵"
                     }
 

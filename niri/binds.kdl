@@ -23,6 +23,8 @@ binds {
     // ---------- Shell (quickshell) ----------
     Mod+A repeat=false hotkey-overlay-title="Control center (arrows, Enter, Esc)" { spawn "qs" "ipc" "call" "cc" "toggle"; }
     Mod+I repeat=false hotkey-overlay-title="Settings" { spawn "qs" "ipc" "call" "cc" "settings"; }
+    Mod+V repeat=false hotkey-overlay-title="Clipboard history" { spawn "qs" "ipc" "call" "launcher" "clipboard"; }
+    Mod+Period repeat=false hotkey-overlay-title="Emoji" { spawn "qs" "ipc" "call" "launcher" "emoji"; }
 
     // ---------- Close ----------
     Mod+W repeat=false hotkey-overlay-title="Close window" { close-window; }
@@ -111,7 +113,7 @@ binds {
     Mod+Shift+O hotkey-overlay-title="Window full width" { set-column-width "100%"; }
     Mod+Shift+U hotkey-overlay-title="Shrink window full → ½ → ⅓" { spawn-sh "~/.config/niri/scripts/column-size shrink"; }
     Mod+C       hotkey-overlay-title="Center column" { center-column; }
-    Mod+V       hotkey-overlay-title="Float / tile window" { toggle-window-floating; }
+    Mod+G       hotkey-overlay-title="Float / tile window" { toggle-window-floating; }
     Mod+Minus   hotkey-overlay-title=null { set-column-width "-10%"; }
     Mod+Equal   hotkey-overlay-title=null { set-column-width "+10%"; }
 
