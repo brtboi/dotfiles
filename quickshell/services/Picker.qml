@@ -2,6 +2,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "symbols.js" as Symbols
 
 // The emoji / symbols / clipboard picker (overlays/Picker.qml), like
 // Windows' Win+. and Win+V panel:
@@ -156,15 +157,8 @@ Singleton {
     }
 
     // ---------- symbols ----------
-    readonly property var symbolSets: [
-        { name: "Math",        chars: "± × ÷ ≠ ≈ ≤ ≥ ∞ √ ∑ ∏ ∫ ∂ ∆ ∇ ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ∀ ∃ ¬ ∧ ∨ ⇒ ⇔ ∝ ∠ ⊥ ∥ ½ ⅓ ⅔ ¼ ¾ ² ³ ¹ ⁿ ‰" },
-        { name: "Greek",       chars: "α β γ δ ε ζ η θ ι κ λ μ ν ξ π ρ σ τ υ φ χ ψ ω Γ Δ Θ Λ Ξ Π Σ Φ Ψ Ω" },
-        { name: "Punctuation", chars: "… – — · • ‘ ’ “ ” « » ‹ › ¡ ¿ § ¶ † ‡ ※ ‰ ′ ″ ° № ™ © ®" },
-        { name: "Currency",    chars: "€ £ ¥ ¢ $ ₹ ₩ ₽ ₺ ₪ ₫ ₿ ¤" },
-        { name: "Arrows",      chars: "← → ↑ ↓ ↔ ↕ ⇐ ⇒ ⇑ ⇓ ⇔ ↖ ↗ ↘ ↙ ↩ ↪ ⟵ ⟶ ➜ ⤴ ⤵" },
-        { name: "Shapes",      chars: "■ □ ▪ ▫ ▲ △ ▼ ▽ ◆ ◇ ○ ● ◎ ★ ☆ ✓ ✔ ✗ ✘ ♠ ♣ ♥ ♦ ♪ ♫ ☐ ☑ ☒" },
-        { name: "Accents",     chars: "á é í ó ú à è ì ò ù â ê î ô û ä ë ï ö ü ñ ç ß ø å æ œ Á É Ñ Ç Ö Ü" },
-    ]
+    // Named sets (Unicode names), generated into symbols.js.
+    readonly property var symbolSets: Symbols.sets
 
     // ---------- recently used (emoji + symbols) ----------
     function bump(ch) {

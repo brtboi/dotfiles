@@ -223,7 +223,7 @@ with group tabs along the bottom, clipboard entries as cards. It closes
 the moment you're done (pick, Esc, click outside), then types into the
 window you were in with wtype (clipboard: copy + Ctrl+V, Ctrl+Shift+V in
 terminals). Clipboard history is cliphist, fed by niri's startup
-`wl-paste --watch cliphist store`. Emoji use Noto Color Emoji (the Pixel look). Tabs run clipboard → emoji → math & symbols; Left / Right switch them, and the panel can be dragged by any empty spot.
+`wl-paste --watch cliphist store`. Emoji use Noto Color Emoji (the Pixel look). Tabs run clipboard → emoji → math & symbols; Home / End switch them (the tab underline slides, nothing else animates), and the panel can be dragged by any empty spot.
 
 **Workspace names** may carry a hidden suffix (U+2063 + tag) from
 `niri/scripts/ws-sync`, which pairs the external monitor's workspaces with

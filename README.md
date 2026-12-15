@@ -53,7 +53,7 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
 | Super+C | center column |
 | Super+G | float / tile |
 | Super+V | clipboard history (click / Enter pastes, Shift copies, Del removes) |
-| Super+. | emoji & symbols (click / Enter types it); Left / Right switch between clipboard, emoji and math; drag to move |
+| Super+. | emoji & symbols (click / Enter types it, right click copies); Home / End switch between clipboard, emoji and math; drag to move |
 | Super+- / Super+= | width −/+10% |
 | Super+/ | all system shortcuts: search, hold modifiers to see what's free |
 | Print / Super+Shift+S | snip: drag = selection, Space = whole screen, W = focused window, Tab = settings (clipboard + save folder) |

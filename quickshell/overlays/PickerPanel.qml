@@ -11,9 +11,9 @@ import "../services"
 // data in services/Picker.qml.
 //
 // It's gone as soon as you're done: picking something, Esc, or a click
-// anywhere outside closes it. Keys: Left / Right (or Tab) switch tabs,
-// type to search, Up / Down move (Left / Right too while searching),
-// Enter picks, Shift+Enter only copies, Delete removes a clipboard entry.
+// anywhere outside closes it. Keys: Home / End (or Tab) switch tabs, type
+// to search, arrows move, Enter types it, Shift+Enter only copies, Delete
+// removes a clipboard entry. Left click types it, right click copies.
 // Drag any empty spot to move the panel.
 //
 // Same surface model as the launcher: 1x1 while closed, full screen while
@@ -94,9 +94,21 @@ PanelWindow {
                     addGroup(g.id, Picker.emojis.filter(x => x.group === g.id).map(x => ({ ch: x.char, name: x.name })));
             }
         } else if (Picker.tab === "symbols") {
-            const sets = q ? Picker.symbolSets.filter(s => s.name.toLowerCase().includes(q)) : Picker.symbolSets;
-            if (!q) addGroup("Recently used", Picker.recentList.filter(c => !Picker.emojis.some(x => x.char === c)).map(c => ({ ch: c, name: "" })));
-            for (const s of sets) addGroup(s.name, s.chars.split(" ").map(c => ({ ch: c, name: s.name })));
+            const named = {};
+            for (const s of Picker.symbolSets) s.chars.forEach((c, i) => named[c] = named[c] ?? s.names[i]);
+            if (q) {
+                // A whole set when its title matches, else the chars whose names do.
+                const words = q.split(/\s+/);
+                const hits = [], seen = {};
+                for (const s of Picker.symbolSets) s.chars.forEach((c, i) => {
+                    const hay = s.name.toLowerCase() + " " + s.names[i];
+                    if (!seen[c] && (c === q || words.every(w => hay.includes(w)))) { seen[c] = true; hits.push({ ch: c, name: s.names[i] }); }
+                });
+                addGroup("Results", hits);
+            } else {
+                addGroup("Recently used", Picker.recentList.filter(c => named[c]).map(c => ({ ch: c, name: named[c] })));
+                for (const s of Picker.symbolSets) addGroup(s.name, s.chars.map((c, i) => ({ ch: c, name: s.names[i] })));
+            }
         }
         return { rows, cells };
     }
@@ -202,22 +214,12 @@ PanelWindow {
                     readonly property bool on: Picker.tab === modelData[0]
                     width: 40; height: 34
                     radius: 12
-                    color: on ? Colors.secondaryContainer : tabMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.08) : "transparent"
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    color: tabMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.08) : "transparent"
                     MaterialIcon {
                         anchors.centerIn: parent
                         icon: tabBtn.modelData[1]
                         size: 20
-                        fill: tabBtn.on ? 1 : 0
-                        color: tabBtn.on ? Colors.secondaryContainerText : Colors.surfaceText
-                    }
-                    // Underline, like Windows.
-                    Rectangle {
-                        visible: tabBtn.on
-                        anchors.bottom: parent.bottom
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 14; height: 3; radius: 1.5
-                        color: Colors.primary
+                        color: tabBtn.on ? Colors.surfaceText : Colors.surfaceVariantText
                     }
                     MouseArea {
                         id: tabMouse
@@ -228,6 +230,15 @@ PanelWindow {
                     }
                 }
             }
+        }
+        // One underline that slides to the current tab, like Windows.
+        Rectangle {
+            readonly property int i: Picker.tabs.findIndex(t => t[0] === Picker.tab)
+            x: tabs.x + i * (40 + tabs.spacing) + (40 - width) / 2
+            y: tabs.y + 34 - height
+            width: 14; height: 3; radius: 1.5
+            color: Colors.primary
+            Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         }
         Rectangle {
             anchors.right: parent.right
@@ -271,7 +282,7 @@ PanelWindow {
                     font.pixelSize: 13
                     font.weight: Font.Normal
                     color: Colors.surfaceVariantText
-                    text: Picker.tab === "emoji" ? "Search emoji" : "Search symbol sets"
+                    text: Picker.tab === "emoji" ? "Search emoji" : "Search symbols (sqrt, integral, arrow…)"
                 }
 
                 Keys.onPressed: e => {
@@ -279,10 +290,8 @@ PanelWindow {
                     const clip = Picker.tab === "clip";
                     if (e.key === Qt.Key_Escape) Picker.hide();
                     else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) Picker.cycle(e.key === Qt.Key_Backtab ? -1 : 1);
-                    // Left / Right switch tabs; while searching they step
-                    // through the results instead.
-                    else if ((e.key === Qt.Key_Left || e.key === Qt.Key_Right) && (clip || !search.text))
-                        Picker.cycle(e.key === Qt.Key_Left ? -1 : 1);
+                    // Home / End switch tabs; the arrows move in the grid.
+                    else if (e.key === Qt.Key_Home || e.key === Qt.Key_End) Picker.cycle(e.key === Qt.Key_Home ? -1 : 1);
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.pick(shift);
                     else if (clip && e.key === Qt.Key_Down) { win.cursor = Math.min(Picker.clips.length - 1, win.cursor + 1); clipList.positionViewAtIndex(win.cursor, ListView.Contain); }
                     else if (clip && e.key === Qt.Key_Up) { win.cursor = Math.max(0, win.cursor - 1); clipList.positionViewAtIndex(win.cursor, ListView.Contain); }
@@ -350,8 +359,10 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
                             onEntered: win.cursor = cellItem.modelData.index
-                            onClicked: m => { win.cursor = cellItem.modelData.index; win.pick(m.modifiers & Qt.ShiftModifier); }
+                            // Left click types it into the focused field, right click copies.
+                            onClicked: m => { win.cursor = cellItem.modelData.index; win.pick(m.button === Qt.RightButton || (m.modifiers & Qt.ShiftModifier)); }
                         }
                     }
                 }
@@ -375,10 +386,19 @@ PanelWindow {
             height: 26
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                width: parent.width
+                width: parent.width - code.implicitWidth - 12
+                elide: Text.ElideRight
+                text: win.current?.name ? win.current.name.charAt(0).toUpperCase() + win.current.name.slice(1) : ""
+            }
+            // Code points, without the invisible emoji-style selector.
+            Label {
+                id: code
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
                 secondary: true
-                text: win.current ? (win.current.name ? win.current.name.charAt(0).toUpperCase() + win.current.name.slice(1) : win.current.ch)
-                                    + "   ↵ insert   ⇧↵ copy" : ""
+                font.family: "monospace"
+                text: win.current ? Array.from(win.current.ch).map(c => c.codePointAt(0)).filter(n => n !== 0xFE0F)
+                                        .map(n => "U+" + n.toString(16).toUpperCase().padStart(4, "0")).join(" ") : ""
             }
         }
 
