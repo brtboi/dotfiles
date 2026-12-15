@@ -11,9 +11,10 @@ import "../services"
 // data in services/Picker.qml.
 //
 // It's gone as soon as you're done: picking something, Esc, or a click
-// anywhere outside closes it. Keys: type to search, arrows move, Enter
-// picks, Shift+Enter only copies, Tab switches tabs, Delete removes a
-// clipboard entry.
+// anywhere outside closes it. Keys: Left / Right (or Tab) switch tabs,
+// type to search, Up / Down move (Left / Right too while searching),
+// Enter picks, Shift+Enter only copies, Delete removes a clipboard entry.
+// Drag any empty spot to move the panel.
 //
 // Same surface model as the launcher: 1x1 while closed, full screen while
 // open (the empty area catches outside clicks), niri blurs behind the card.
@@ -23,7 +24,7 @@ PanelWindow {
     readonly property var targetScreen: Quickshell.screens.find(s => s.name === Picker.output) ?? Quickshell.screens[0]
     readonly property bool shown: Picker.open || progress > 0
     readonly property int cols: 8
-    readonly property string emojiFont: "Segoe UI Emoji"
+    readonly property string emojiFont: "Noto Color Emoji"
 
     screen: targetScreen
     anchors { top: true; left: true }
@@ -164,23 +165,37 @@ PanelWindow {
         visible: win.shown
         width: 372
         height: 470
-        x: Math.round(((win.targetScreen?.width ?? 1280) - width) / 2)
-        y: Math.round(((win.targetScreen?.height ?? 800) - height) * 0.62)
+        // Centered low until you drag it somewhere; then it stays there.
+        readonly property real maxX: (win.targetScreen?.width ?? 1280) - width
+        readonly property real maxY: (win.targetScreen?.height ?? 800) - height
+        x: isNaN(Picker.posX) ? Math.round(maxX / 2) : Math.max(0, Math.min(maxX, Picker.posX))
+        y: isNaN(Picker.posY) ? Math.round(maxY * 0.62) : Math.max(0, Math.min(maxY, Picker.posY))
         opacity: Math.min(1, win.progress * 2)
         // Rises slightly into place.
         transform: Scale { origin.x: card.width / 2; origin.y: card.height; xScale: win.scaleNow; yScale: win.scaleNow }
 
-        MouseArea { anchors.fill: parent }   // swallow clicks inside
+        // Swallows clicks inside, and drags the panel by any empty spot.
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.ArrowCursor
+            property point grab
+            onPressed: m => grab = Qt.point(m.x, m.y)
+            onPositionChanged: m => {
+                if (!pressed) return;
+                Picker.posX = card.x + m.x - grab.x;
+                Picker.posY = card.y + m.y - grab.y;
+            }
+        }
 
         Glass { anchors.fill: parent; radius: 22 }
 
-        // ---------- tabs ----------
+        // ---------- tabs (drag the panel by the empty strip beside them) ----------
         Row {
             id: tabs
             x: 10; y: 10
             spacing: 4
             Repeater {
-                model: [["emoji", "mood", "Emoji"], ["symbols", "special_character", "Symbols"], ["clip", "content_paste", "Clipboard"]]
+                model: Picker.tabs
                 delegate: Rectangle {
                     id: tabBtn
                     required property var modelData
@@ -209,7 +224,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: { Picker.tab = tabBtn.modelData[0]; if (Picker.tab === "clip") Picker.loadClips(); }
+                        onClicked: Picker.setTab(tabBtn.modelData[0])
                     }
                 }
             }
@@ -263,20 +278,17 @@ PanelWindow {
                     const shift = e.modifiers & Qt.ShiftModifier;
                     const clip = Picker.tab === "clip";
                     if (e.key === Qt.Key_Escape) Picker.hide();
-                    else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) {
-                        const order = ["emoji", "symbols", "clip"];
-                        const i = (order.indexOf(Picker.tab) + (e.key === Qt.Key_Backtab ? 2 : 1)) % 3;
-                        Picker.tab = order[i];
-                        if (Picker.tab === "clip") Picker.loadClips();
-                    }
+                    else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) Picker.cycle(e.key === Qt.Key_Backtab ? -1 : 1);
+                    // Left / Right switch tabs; while searching they step
+                    // through the results instead.
+                    else if ((e.key === Qt.Key_Left || e.key === Qt.Key_Right) && (clip || !search.text))
+                        Picker.cycle(e.key === Qt.Key_Left ? -1 : 1);
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.pick(shift);
                     else if (clip && e.key === Qt.Key_Down) { win.cursor = Math.min(Picker.clips.length - 1, win.cursor + 1); clipList.positionViewAtIndex(win.cursor, ListView.Contain); }
                     else if (clip && e.key === Qt.Key_Up) { win.cursor = Math.max(0, win.cursor - 1); clipList.positionViewAtIndex(win.cursor, ListView.Contain); }
                     else if (clip && e.key === Qt.Key_Delete) { const c = Picker.clips[win.cursor]; if (c) Picker.deleteClip(c.id); win.cursor = Math.min(win.cursor, Picker.clips.length - 1); }
-                    else if (!clip && e.key === Qt.Key_Right && !search.text) win.moveCell(1, 0);
-                    else if (!clip && e.key === Qt.Key_Left && !search.text) win.moveCell(-1, 0);
-                    else if (!clip && e.key === Qt.Key_Right && search.cursorPosition === search.text.length) win.moveCell(1, 0);
-                    else if (!clip && e.key === Qt.Key_Left && search.cursorPosition === search.text.length && win.cursor > 0) win.moveCell(-1, 0);
+                    else if (!clip && e.key === Qt.Key_Right) win.moveCell(1, 0);
+                    else if (!clip && e.key === Qt.Key_Left) win.moveCell(-1, 0);
                     else if (!clip && e.key === Qt.Key_Down) win.moveCell(0, 1);
                     else if (!clip && e.key === Qt.Key_Up) win.moveCell(0, -1);
                     else return;

@@ -16,7 +16,21 @@ Singleton {
 
     property bool open: false
     property string output: ""
-    property string tab: "emoji"        // emoji | symbols | clip
+    property string tab: "emoji"        // clip | emoji | symbols
+    // Tab order (Left / Right and Tab walk it): [id, icon, name].
+    readonly property var tabs: [["clip", "content_paste", "Clipboard"], ["emoji", "mood", "Emoji"], ["symbols", "function", "Math & symbols"]]
+    // Where you last dragged the panel (NaN = centered); kept until the shell restarts.
+    property real posX: NaN
+    property real posY: NaN
+
+    function setTab(t) {
+        tab = t;
+        if (t === "clip") loadClips();
+    }
+    function cycle(step) {
+        const ids = tabs.map(x => x[0]);
+        setTab(ids[(ids.indexOf(tab) + step + ids.length) % ids.length]);
+    }
 
     function show(t) {
         if (open && tab === t) { hide(); return; }   // same shortcut again
@@ -143,10 +157,10 @@ Singleton {
 
     // ---------- symbols ----------
     readonly property var symbolSets: [
-        { name: "Punctuation", chars: "… – — · • ‘ ’ “ ” « » ‹ › ¡ ¿ § ¶ † ‡ ※ ‰ ′ ″ ° № ™ © ®" },
-        { name: "Currency",    chars: "€ £ ¥ ¢ $ ₹ ₩ ₽ ₺ ₪ ₫ ₿ ¤" },
         { name: "Math",        chars: "± × ÷ ≠ ≈ ≤ ≥ ∞ √ ∑ ∏ ∫ ∂ ∆ ∇ ∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ∀ ∃ ¬ ∧ ∨ ⇒ ⇔ ∝ ∠ ⊥ ∥ ½ ⅓ ⅔ ¼ ¾ ² ³ ¹ ⁿ ‰" },
         { name: "Greek",       chars: "α β γ δ ε ζ η θ ι κ λ μ ν ξ π ρ σ τ υ φ χ ψ ω Γ Δ Θ Λ Ξ Π Σ Φ Ψ Ω" },
+        { name: "Punctuation", chars: "… – — · • ‘ ’ “ ” « » ‹ › ¡ ¿ § ¶ † ‡ ※ ‰ ′ ″ ° № ™ © ®" },
+        { name: "Currency",    chars: "€ £ ¥ ¢ $ ₹ ₩ ₽ ₺ ₪ ₫ ₿ ¤" },
         { name: "Arrows",      chars: "← → ↑ ↓ ↔ ↕ ⇐ ⇒ ⇑ ⇓ ⇔ ↖ ↗ ↘ ↙ ↩ ↪ ⟵ ⟶ ➜ ⤴ ⤵" },
         { name: "Shapes",      chars: "■ □ ▪ ▫ ▲ △ ▼ ▽ ◆ ◇ ○ ● ◎ ★ ☆ ✓ ✔ ✗ ✘ ♠ ♣ ♥ ♦ ♪ ♫ ☐ ☑ ☒" },
         { name: "Accents",     chars: "á é í ó ú à è ì ò ù â ê î ô û ä ë ï ö ü ñ ç ß ø å æ œ Á É Ñ Ç Ö Ü" },
