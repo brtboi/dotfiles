@@ -86,7 +86,7 @@ PanelWindow {
                 const sq = q.replace(/:/g, "");
                 const words = sq.split(/\s+/);
                 const score = x => x.codes.includes(sq) ? 3 : x.codes.some(c => c.startsWith(sq)) ? 2 : x.name.toLowerCase().startsWith(sq) ? 1 : 0;
-                const hits = Picker.emojis.filter(x => words.every(w => x.name.toLowerCase().includes(w)) || x.codes.some(c => c.includes(sq)))
+                const hits = Picker.emojis.filter(x => words.every(w => (x.name + " " + x.uname).toLowerCase().includes(w)) || x.codes.some(c => c.includes(sq)))
                     .sort((a, b) => score(b) - score(a));
                 addGroup("Results", hits.map(x => ({ ch: x.char, name: x.name, codes: x.codes })));
             } else {
@@ -152,18 +152,12 @@ PanelWindow {
         if (!current) return;
         copyOnly ? Picker.copy(current.ch) : Picker.type(current.ch);
     }
-    // The group whose rows are at the top of the grid (for the bottom tabs).
-    // Worked out from the row heights (indexAt only sees rows that already
-    // have delegates, so it comes back empty right after opening).
-    readonly property string topGroup: {
-        const rows = gridData.rows, y = grid.contentY + 10;
-        let acc = 0;
-        for (const row of rows) {
-            acc += row.header ? 28 : grid.cell;
-            if (acc > y) return row.group;
-        }
-        return rows.length ? rows[rows.length - 1].group : "";
-    }
+    // The section of the highlighted cell (lights up its bottom tab).
+    readonly property string curGroup: current ? (gridData.rows[current.row]?.group ?? "") : ""
+    // Bottom section tabs for the current tab.
+    readonly property var sectionTabs: [{ id: "Recently used", icon: "schedule" }].concat(
+        Picker.tab === "emoji" ? Picker.groups : Picker.symbolSets.map(s => ({ id: s.name, icon: Picker.symbolIcons[s.name] ?? "category" })))
+    readonly property real sectionW: Math.min(34, Math.floor((card.width - 16) / sectionTabs.length) - 2)
     function jumpTo(group) {
         const i = gridData.rows.findIndex(r => r.header === group);
         if (i >= 0) grid.positionViewAtIndex(i, ListView.Beginning);
@@ -368,11 +362,16 @@ PanelWindow {
                         radius: 10
                         color: sel ? Qt.alpha(Colors.secondaryContainer, 0.95)
                              : cellMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.10) : "transparent"
+                        // Emoji are drawn at twice the size and scaled down: at
+                        // fractional display scales Qt draws small Noto flags
+                        // shrunken and off-center, big ones come out right.
                         Text {
+                            readonly property bool emoji: Picker.tab === "emoji"
                             anchors.centerIn: parent
                             text: cellItem.modelData.ch
-                            font.family: Picker.tab === "emoji" ? win.emojiFont : Theme.font
-                            font.pixelSize: Picker.tab === "emoji" ? 26 : 20
+                            font.family: emoji ? win.emojiFont : Theme.font
+                            font.pixelSize: emoji ? 52 : 20
+                            scale: emoji ? 0.5 : 1
                             color: Colors.surfaceText
                         }
                         MouseArea {
@@ -402,16 +401,14 @@ PanelWindow {
             id: footer
             visible: Picker.tab !== "clip"
             x: 14
-            y: card.height - (Picker.tab === "emoji" ? 44 : 0) - 30
+            y: card.height - 44 - 30
             width: card.width - 28
             height: 26
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - code.implicitWidth - 12
                 elide: Text.ElideRight
-                textFormat: Text.StyledText
                 text: !win.current?.name ? "" : win.current.name.charAt(0).toUpperCase() + win.current.name.slice(1)
-                      + (win.current.codes.length ? "  <font color='" + Colors.surfaceVariantText + "'>:" + win.current.codes[0] + ":</font>" : "")
             }
             // Code points, without the invisible emoji-style selector. Long
             // sequences (families, flags, professions: several emoji glued
@@ -436,20 +433,20 @@ PanelWindow {
             }
         }
 
-        // Group tabs along the bottom (emoji).
+        // Section tabs along the bottom (emoji and symbols).
         Row {
             id: groupBar
-            visible: Picker.tab === "emoji"
+            visible: Picker.tab !== "clip"
             anchors.horizontalCenter: parent.horizontalCenter
             y: card.height - 44
             spacing: 2
             Repeater {
-                model: [{ id: "Recently used", icon: "schedule" }].concat(Picker.groups)
+                model: win.sectionTabs
                 delegate: Rectangle {
                     id: gBtn
                     required property var modelData
-                    readonly property bool on: win.topGroup === modelData.id
-                    width: 34; height: 34; radius: 10
+                    readonly property bool on: win.curGroup === modelData.id
+                    width: win.sectionW; height: 34; radius: 10
                     color: gMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.08) : "transparent"
                     MaterialIcon {
                         anchors.centerIn: parent
@@ -472,8 +469,8 @@ PanelWindow {
 
         SlidingUnderline {
             visible: groupBar.visible && win.shown
-            readonly property int i: [{ id: "Recently used" }].concat(Picker.groups).findIndex(g => g.id === win.topGroup)
-            center: groupBar.x + Math.max(0, i) * (34 + groupBar.spacing) + 17
+            readonly property int i: win.sectionTabs.findIndex(g => g.id === win.curGroup)
+            center: groupBar.x + Math.max(0, i) * (win.sectionW + groupBar.spacing) + win.sectionW / 2
             y: groupBar.y + 34 - height
             size: 12
             opacity: i >= 0 ? 1 : 0

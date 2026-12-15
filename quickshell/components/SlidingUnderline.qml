@@ -29,8 +29,8 @@ Rectangle {
         if (!ready || !visible || l === lx) { lx = l; rx = r; return; }
         const goingRight = l > lx;
         leftAnim.to = l; rightAnim.to = r;
-        leftAnim.duration = goingRight ? 420 : 200;
-        rightAnim.duration = goingRight ? 200 : 420;
+        leftAnim.duration = goingRight ? 300 : 150;
+        rightAnim.duration = goingRight ? 150 : 300;
         leftAnim.start(); rightAnim.start();
     }
     onCenterChanged: move()

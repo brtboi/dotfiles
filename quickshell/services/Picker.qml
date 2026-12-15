@@ -150,7 +150,12 @@ Singleton {
                 if (group === "Component") continue;
                 const m = /; fully-qualified\s+# (\S+) E[\d.]+ (.+)$/.exec(line);
                 if (!m || /skin tone/.test(m[2])) continue;
-                out.push({ char: m[1], name: m[2], group, codes: Shortcodes.codes[m[1].replace(/\uFE0F/g, "")] ?? [] });
+                const codes = Shortcodes.codes[m[1].replace(/\uFE0F/g, "")] ?? [];
+                // Shown name: the :shortcode: as words ("face_with_tears" → "Face with tears"),
+                // skipping ones like "+1"; the Unicode name when there's none.
+                const code = codes.find(c => /^[a-z]/.test(c));
+                const name = code ? code.replace(/_/g, " ") : m[2];
+                out.push({ char: m[1], name: name.charAt(0).toUpperCase() + name.slice(1), uname: m[2], group, codes });
             }
             root.emojis = out;
             root.hasEmojiData = out.length > 0;
@@ -160,6 +165,12 @@ Singleton {
     // ---------- symbols ----------
     // Named sets (Unicode names), generated into symbols.js.
     readonly property var symbolSets: Symbols.sets
+    readonly property var symbolIcons: ({
+        "Math": "calculate", "Logic & sets": "join_inner", "Number sets": "tag",
+        "Super & subscripts": "superscript", "Fractions": "percent", "Greek": "special_character",
+        "Arrows": "arrow_right_alt", "Currency": "attach_money", "Punctuation": "format_quote",
+        "Shapes": "category", "Accents": "translate"
+    })
 
     // ---------- recently used (emoji + symbols) ----------
     function bump(ch) {

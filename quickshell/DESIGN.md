@@ -223,7 +223,7 @@ with group tabs along the bottom, clipboard entries as cards. It closes
 the moment you're done (pick, Esc, click outside), then types into the
 window you were in with wtype (clipboard: copy + Ctrl+V, Ctrl+Shift+V in
 terminals). Clipboard history is cliphist, fed by niri's startup
-`wl-paste --watch cliphist store`. Emoji use Noto Color Emoji (the Pixel look). Tabs run clipboard → emoji → math & symbols; Home / End switch them (the tab underline stretches as it slides: SlidingUnderline; the selected icon fills, without animating: Qt's own rasterizer leaves gaps in filled Material glyphs, so MaterialIcon draws filled ones with FreeType). Shift+arrows jump a section. Emoji carry gemoji :shortcodes: (services/shortcodes.js) for search and the footer, and the panel can be dragged by any empty spot.
+`wl-paste --watch cliphist store`. Emoji use Noto Color Emoji (the Pixel look). Tabs run clipboard → emoji → math & symbols; Home / End switch them (the tab underline stretches as it slides: SlidingUnderline; the selected icon fills, without animating: Qt's own rasterizer leaves gaps in filled Material glyphs, so MaterialIcon draws filled ones with FreeType). Shift+arrows jump a section; the bottom section bar (emoji and symbols) follows the highlighted cell. Grid emoji are drawn at 52px and scaled 0.5: at 1.75x Qt draws small Noto flags shrunken and off-center. Emoji names are their :shortcode: as words. Emoji carry gemoji :shortcodes: (services/shortcodes.js) for search and the footer, and the panel can be dragged by any empty spot.
 
 **Workspace names** may carry a hidden suffix (U+2063 + tag) from
 `niri/scripts/ws-sync`, which pairs the external monitor's workspaces with
