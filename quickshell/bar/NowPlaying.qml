@@ -9,7 +9,8 @@ import "../services"
 // Now-playing pill (whatever's playing, Spotify preferred). The icon is a
 // play/pause button (shows ▶ while paused); clicking anywhere else opens a
 // small popout with art, controls and a seekable progress bar; scroll
-// skips tracks.
+// skips tracks. Faint spectrum bars (cava) bounce behind the pill, or
+// behind the popout while it's open.
 Pill {
     id: root
 
@@ -20,6 +21,14 @@ Pill {
     visible: player !== null
     padding: 10
     spacing: 6
+
+    // Spectrum bars behind the title; they move to the popout while it's open.
+    backdrop: AudioBars {
+        anchors.fill: parent
+        anchors.leftMargin: 8
+        anchors.rightMargin: 8
+        maxOpacity: root.open ? 0 : 0.28
+    }
 
     // Play/pause button.
     Item {
@@ -90,6 +99,13 @@ Pill {
         open: root.open && root.player !== null
         cardWidth: 320
         onDismissed: Ui.popout = ""
+
+        backdrop: AudioBars {
+            anchors.fill: parent
+            anchors.margins: 10
+            reach: 0.75
+            maxOpacity: 0.16
+        }
 
         Column {
             width: parent.width

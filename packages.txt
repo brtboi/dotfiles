@@ -13,4 +13,5 @@ grim
 ImageMagick
 cliphist
 wtype
+cava
 unicode-emoji

@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Widgets
 import QtQuick
 import "../services"
 
@@ -21,6 +22,8 @@ PanelWindow {
     property real cardWidth: 300
     property real padding: 14
     default property alias content: body.data
+    // Drawn behind the content, filling the card, clipped to its shape.
+    property alias backdrop: backdropItem.data
     signal dismissed()
 
     property real progress: open ? 1 : 0
@@ -101,6 +104,14 @@ PanelWindow {
             width: parent.width
             height: parent.height
             radius: 22
+        }
+
+        ClippingRectangle {
+            width: parent.width
+            height: parent.height
+            radius: 22
+            color: "transparent"
+            Item { id: backdropItem; width: root.cardWidth; height: root.shownHeight }
         }
 
         Item {

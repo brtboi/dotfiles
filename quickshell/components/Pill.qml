@@ -1,3 +1,4 @@
+import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import "../services"
@@ -7,6 +8,8 @@ Rectangle {
     id: root
 
     default property alias content: row.data
+    // Drawn behind the content, clipped to the pill's shape.
+    property alias backdrop: backdropItem.data
     property real padding: 10
     property alias spacing: row.spacing
     property bool interactive: false
@@ -33,6 +36,13 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
         onClicked: m => root.clicked(m)
         onWheel: w => root.wheel(w)
+    }
+
+    ClippingRectangle {
+        anchors.fill: parent
+        radius: root.radius
+        color: "transparent"
+        Item { id: backdropItem; anchors.fill: parent }
     }
 
     RowLayout {
