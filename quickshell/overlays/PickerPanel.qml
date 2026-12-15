@@ -172,7 +172,7 @@ PanelWindow {
 
         MouseArea { anchors.fill: parent }   // swallow clicks inside
 
-        Glass { anchors.fill: parent; radius: 22; tintOpacity: 0.86 }
+        Glass { anchors.fill: parent; radius: 22 }
 
         // ---------- tabs ----------
         Row {
