@@ -73,7 +73,7 @@ spawn-sh-at-startup "~/.config/niri/scripts/qs-supervise"  // quickshell bar, re
 spawn-sh-at-startup "~/.config/niri/scripts/niri-apps watch"  // for Super+Shift+T
 spawn-sh-at-startup "~/.config/niri/scripts/ws-sync"  // external monitor mirrors the laptop's workspaces
 spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
-// Clipboard history for Super+V (the launcher reads it with `cliphist list`).
+// Clipboard history for Super+V (the picker reads it with `cliphist list`).
 spawn-at-startup "sh" "-c" "command -v cliphist >/dev/null && exec wl-paste --watch cliphist store"
 // Wallpaper: drop an image at ~/.config/niri/wallpaper.png (falls back to a solid color)
 spawn-sh-at-startup "swaybg -m fill -i ~/.config/niri/wallpaper.png || swaybg -c '#1e1e2e'"
@@ -176,7 +176,7 @@ layer-rule {
 }
 // The launcher and control center: same blur, extra color.
 layer-rule {
-    match namespace="^quickshell-(launcher|cc|keys)$"
+    match namespace="^quickshell-(launcher|cc|keys|picker)$"
     background-effect {
         xray false
         saturation 1.8

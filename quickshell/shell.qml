@@ -27,5 +27,6 @@ ShellRoot {
     MoveCursor {}
     Snipper {}
     ShortcutViewer {}
+    PickerPanel {}
     Lock {}
 }

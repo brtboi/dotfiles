@@ -11,13 +11,6 @@ import QtQuick
 //   (none)  apps, ranked by match quality and how often you launch them
 //   /       files and folders in ~ (fd: skips hidden and git-ignored files)
 //   ?       the web: opens a new Firefox window (a URL goes straight there)
-//   :       emoji (Super+.): Enter types it into the window you were in
-//   (none)  clipboard history (Super+V, cliphist): Enter pastes it there
-//
-//   qs ipc call launcher clipboard | emoji   (open in that mode)
-//
-// Typing into the previous window uses wtype (a virtual keyboard), after
-// the launcher has closed and focus has gone back. Shift+Enter only copies.
 Singleton {
     id: root
 
@@ -26,10 +19,9 @@ Singleton {
     property string mode: "apps"          // apps | files | web
     property string query: ""
 
-    readonly property var prefixes: ({ "/": "files", "?": "web", ":": "emoji" })
+    readonly property var prefixes: ({ "/": "files", "?": "web" })
     readonly property string searchUrl: "https://www.google.com/search?q="
 
-    function showMode(m) { show(); mode = m; }
     function show() {
         Ui.quiet(400);
         Ui.closeCc();
@@ -54,8 +46,6 @@ Singleton {
         function toggle(): void { root.toggle(); }
         function open(): void { root.show(); }
         function close(): void { root.hide(); }
-        function clipboard(): void { root.open && root.mode === "clip" ? root.hide() : root.showMode("clip"); }
-        function emoji(): void { root.open && root.mode === "emoji" ? root.hide() : root.showMode("emoji"); }
         function search(text: string): void { if (!root.open) root.show(); root.searchRequested(text); }
     }
 
@@ -63,8 +53,6 @@ Singleton {
     // Each result: { kind, title, subtitle, icon (theme icon) | glyph
     // (Material Symbol), run() }.
     readonly property var results: mode === "apps" ? appResults
-                                 : mode === "clip" ? clipResults
-                                 : mode === "emoji" ? emojiResults
                                  : mode === "files" ? fileResults
                                  : webResults
 
@@ -258,139 +246,6 @@ Singleton {
                 root.fileResults = rows.slice(0, 40).map(x => x.r);
             }
         }
-    }
-
-    // ---- typing into the window we came from ----
-    // After the launcher closes, focus goes back to that window; then wtype
-    // types the text (emoji), or presses the paste keys (clipboard; terminals
-    // paste with Ctrl+Shift+V). No wtype: it's just left on the clipboard.
-    function typeBack(text) {
-        Quickshell.execDetached(["sh", "-c",
-            'sleep 0.18; command -v wtype >/dev/null && exec wtype -- "$1" || printf %s "$1" | wl-copy', "sh", text]);
-    }
-    function pasteBack() {
-        Quickshell.execDetached(["sh", "-c", `
-            sleep 0.18
-            command -v wtype >/dev/null || exit 0
-            app=$(niri msg -j focused-window 2>/dev/null | sed -n 's/.*"app_id":"\\([^"]*\\)".*/\\1/p')
-            case "$app" in
-                kitty|*terminal*|*Terminal*|foot|Alacritty|org.wezfurlong.wezterm|com.mitchellh.ghostty) wtype -M ctrl -M shift -k v -m shift -m ctrl ;;
-                *) wtype -M ctrl -k v -m ctrl ;;
-            esac`]);
-    }
-
-    // ---- clipboard history (cliphist; niri starts `wl-paste --watch cliphist store`) ----
-    property var clipItems: []          // [{ id, text, image }]
-    readonly property string thumbDir: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/cliphist-thumbs"
-    readonly property bool clipOpen: open && mode === "clip"
-    onClipOpenChanged: if (clipOpen) loadClips()
-    function loadClips() {
-        clipList.running = false;
-        clipList.running = true;
-    }
-    Process {
-        id: clipList
-        // Previews, and a thumbnail for each image (first 30).
-        command: ["sh", "-c", `
-            command -v cliphist >/dev/null || { echo NOCLIPHIST; exit 0; }
-            mkdir -p "$1"
-            cliphist list | head -n 200 > "$1/list"
-            grep -P '^\\d+\\t\\[\\[ binary data' "$1/list" | head -n 30 | while IFS="$(printf '\\t')" read -r id rest; do
-                [ -s "$1/$id.png" ] || printf '%s\\t\\n' "$id" | cliphist decode > "$1/$id.png" 2>/dev/null
-            done
-            cat "$1/list"`, "sh", root.thumbDir]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (text.startsWith("NOCLIPHIST")) { root.clipItems = [{ id: "", text: "", missing: true }]; return; }
-                const out = [];
-                for (const line of text.split("\n")) {
-                    const tab = line.indexOf("\t");
-                    if (tab < 0) continue;
-                    const id = line.slice(0, tab), body = line.slice(tab + 1);
-                    const img = /^\[\[ binary data .*?(png|jpe?g|webp|gif|bmp)/i.exec(body);
-                    out.push({ id, text: body, image: img ? `${root.thumbDir}/${id}.png` : "" });
-                }
-                root.clipItems = out;
-            }
-        }
-    }
-    function clipResult(c) {
-        if (c.missing) return { kind: "action", title: "Clipboard history needs cliphist",
-                                subtitle: "sudo dnf install cliphist, then log in again (or restart niri)", glyph: "content_paste_off", run: () => false };
-        const size = /(\d+x\d+)/.exec(c.text)?.[1] ?? "";
-        return {
-            kind: "clip", id: c.id,
-            title: c.image ? "Image" : c.text.replace(/\s+/g, " ").trim(),
-            subtitle: c.image ? size : "",
-            glyph: c.image ? "image" : "content_paste", image: c.image,
-            run: () => { root.useClip(c.id, true); },
-            reveal: () => { root.useClip(c.id, false); }   // Shift+Enter: copy only
-        };
-    }
-    function useClip(id, paste) {
-        Quickshell.execDetached(["sh", "-c", 'printf "%s\\t\\n" "$1" | cliphist decode | wl-copy', "sh", id]);
-        if (paste) pasteBack();
-    }
-    function deleteClip(id) {
-        Quickshell.execDetached(["sh", "-c", 'printf "%s\\t\\n" "$1" | cliphist delete; rm -f "$2/$1.png"', "sh", id, thumbDir]);
-        clipItems = clipItems.filter(c => c.id !== id);
-    }
-    readonly property var clipResults: {
-        const q = query.trim().toLowerCase();
-        const items = q === "" ? clipItems : clipItems.filter(c => c.text.toLowerCase().includes(q));
-        return items.map(clipResult);
-    }
-
-    // ---- emoji (unicode-emoji's emoji-test.txt) ----
-    property var emojis: []             // [{ char, name, group }]
-    FileView {
-        path: "/usr/share/unicode/emoji/emoji-test.txt"
-        printErrors: false
-        onLoaded: {
-            const out = [];
-            let group = "";
-            for (const line of text().split("\n")) {
-                if (line.startsWith("# group:")) { group = line.slice(9).trim(); continue; }
-                const m = /; fully-qualified\s+# (\S+) E[\d.]+ (.+)$/.exec(line);
-                if (!m || /skin tone/.test(m[2])) continue;
-                out.push({ char: m[1], name: m[2], group });
-            }
-            root.emojis = out;
-        }
-    }
-    function emojiResult(x) {
-        return {
-            kind: "emoji", title: cap(x.name), subtitle: x.group, emoji: x.char,
-            run: () => { root.typeBack(x.char); root.used("emoji:" + x.char); },
-            reveal: () => { Quickshell.execDetached(["sh", "-c", 'printf %s "$1" | wl-copy', "sh", x.char]); root.used("emoji:" + x.char); }
-        };
-    }
-    function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
-    readonly property var emojiResults: {
-        if (!emojis.length)
-            return [{ kind: "action", title: "Emoji search needs unicode-emoji", subtitle: "sudo dnf install unicode-emoji",
-                      glyph: "mood", run: () => false }];
-        const q = query.trim().toLowerCase();
-        const counts = usage.counts;
-        let list;
-        if (q === "") {
-            // Your most used first, then everything in Unicode's order.
-            const top = emojis.filter(x => counts["emoji:" + x.char]).sort((a, b) => counts["emoji:" + b.char] - counts["emoji:" + a.char]).slice(0, 16);
-            list = top.concat(emojis.filter(x => !top.includes(x)));
-        } else {
-            const words = q.split(/\s+/);
-            const scored = [];
-            for (const x of emojis) {
-                const n = x.name.toLowerCase();
-                if (!words.every(w => n.includes(w) || x.group.toLowerCase().includes(w))) continue;
-                let s = n === q ? 100 : n.startsWith(q) ? 80 : new RegExp("\\b" + words[0].replace(/[^\w]/g, "")).test(n) ? 60 : 30;
-                s += Math.min(20, (counts["emoji:" + x.char] ?? 0) * 4);
-                scored.push({ x, s });
-            }
-            scored.sort((a, b) => b.s - a.s);
-            list = scored.map(y => y.x);
-        }
-        return list.slice(0, 300).map(emojiResult);
     }
 
     // ---- launch counts (ranking) ----

@@ -216,6 +216,15 @@ action, so give new binds a `hotkey-overlay-title`. Key captions use
 `Shortcuts.shortTitle` (overrides in `shortNames`). Caps + other modifiers
 are worked out from what keyd sends (Caps+Super+I = Super+Up).
 
+**Picker** (Super+. emoji & symbols, Super+V clipboard;
+`overlays/PickerPanel.qml`, data in `services/Picker.qml`). Modelled on
+Windows' panel: 372x470 glass card, tabs on top, an 8-column emoji grid
+with group tabs along the bottom, clipboard entries as cards. It closes
+the moment you're done (pick, Esc, click outside), then types into the
+window you were in with wtype (clipboard: copy + Ctrl+V, Ctrl+Shift+V in
+terminals). Clipboard history is cliphist, fed by niri's startup
+`wl-paste --watch cliphist store`. Emoji use the Segoe UI Emoji font.
+
 **Workspace names** may carry a hidden suffix (U+2063 + tag) from
 `niri/scripts/ws-sync`, which pairs the external monitor's workspaces with
 the laptop's. `services/Niri.qml` strips it, so UI code only sees the

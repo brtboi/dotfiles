@@ -1,0 +1,525 @@
+import Quickshell
+import Quickshell.Wayland
+import QtQuick
+import QtQuick.Effects
+import "../components"
+import "../services"
+
+// The emoji / symbols / clipboard panel (Super+. and Super+V), modelled
+// on Windows' own: a small glass panel with tabs at the top, an emoji grid
+// with group tabs along the bottom, clipboard entries as cards. State and
+// data in services/Picker.qml.
+//
+// It's gone as soon as you're done: picking something, Esc, or a click
+// anywhere outside closes it. Keys: type to search, arrows move, Enter
+// picks, Shift+Enter only copies, Tab switches tabs, Delete removes a
+// clipboard entry.
+//
+// Same surface model as the launcher: 1x1 while closed, full screen while
+// open (the empty area catches outside clicks), niri blurs behind the card.
+PanelWindow {
+    id: win
+
+    readonly property var targetScreen: Quickshell.screens.find(s => s.name === Picker.output) ?? Quickshell.screens[0]
+    readonly property bool shown: Picker.open || progress > 0
+    readonly property int cols: 8
+    readonly property string emojiFont: "Segoe UI Emoji"
+
+    screen: targetScreen
+    anchors { top: true; left: true }
+    implicitWidth: shown ? (targetScreen?.width ?? 1) : 1
+    implicitHeight: shown ? (targetScreen?.height ?? 1) : 1
+    mask: shown ? null : noInput
+    Region { id: noInput }
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "quickshell-picker"
+    WlrLayershell.keyboardFocus: Picker.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    property real progress: Picker.open ? 1 : 0
+    Behavior on progress {
+        NumberAnimation {
+            duration: Picker.open ? 280 : 200
+            easing.type: Picker.open ? Easing.OutQuint : Easing.OutCubic
+        }
+    }
+
+    property string query: ""
+    property int cursor: 0               // selected cell (emoji/symbols) or card (clipboard)
+
+    Connections {
+        target: Picker
+        function onOpenChanged() { if (Picker.open) win.reset(); }
+        function onTabChanged() { if (Picker.open) win.reset(); }
+    }
+    function reset() {
+        search.text = "";
+        cursor = 0;
+        grid.positionViewAtBeginning();
+        clipList.positionViewAtBeginning();
+        search.forceActiveFocus();
+    }
+
+    // ---------- grid data: header rows + rows of up to 8 cells ----------
+    // cells: flat list of { ch, name, row, col } for keyboard moves.
+    readonly property var gridData: {
+        const rows = [], cells = [];
+        const addGroup = (title, items) => {
+            if (!items.length) return;
+            rows.push({ header: title, group: title });
+            for (let i = 0; i < items.length; i += cols) {
+                const r = rows.length;
+                const chunk = items.slice(i, i + cols).map((x, c) => {
+                    const cell = { ch: x.ch, name: x.name, row: r, col: c, index: cells.length };
+                    cells.push(cell);
+                    return cell;
+                });
+                rows.push({ cells: chunk, group: title });
+            }
+        };
+        const q = query.trim().toLowerCase();
+        if (Picker.tab === "emoji") {
+            if (q) {
+                const words = q.split(/\s+/);
+                const hits = Picker.emojis.filter(x => words.every(w => x.name.toLowerCase().includes(w)))
+                    .sort((a, b) => (b.name.toLowerCase().startsWith(q)) - (a.name.toLowerCase().startsWith(q)));
+                addGroup("Results", hits.map(x => ({ ch: x.char, name: x.name })));
+            } else {
+                const known = {};
+                for (const x of Picker.emojis) known[x.char] = x.name;
+                addGroup("Recently used", Picker.recentList.filter(c => known[c]).map(c => ({ ch: c, name: known[c] })));
+                for (const g of Picker.groups)
+                    addGroup(g.id, Picker.emojis.filter(x => x.group === g.id).map(x => ({ ch: x.char, name: x.name })));
+            }
+        } else if (Picker.tab === "symbols") {
+            const sets = q ? Picker.symbolSets.filter(s => s.name.toLowerCase().includes(q)) : Picker.symbolSets;
+            if (!q) addGroup("Recently used", Picker.recentList.filter(c => !Picker.emojis.some(x => x.char === c)).map(c => ({ ch: c, name: "" })));
+            for (const s of sets) addGroup(s.name, s.chars.split(" ").map(c => ({ ch: c, name: s.name })));
+        }
+        return { rows, cells };
+    }
+    readonly property var cells: gridData.cells
+    readonly property var current: cells[cursor] ?? null
+
+    function moveCell(dx, dy) {
+        if (!cells.length) return;
+        if (dx) cursor = Math.max(0, Math.min(cells.length - 1, cursor + dx));
+        if (dy) {
+            const cur = cells[cursor];
+            // Nearest cell in the next / previous row of cells.
+            let r = cur.row + dy;
+            while (r >= 0 && r < gridData.rows.length && !gridData.rows[r].cells) r += dy;
+            const row = gridData.rows[r];
+            if (row && row.cells) cursor = row.cells[Math.min(cur.col, row.cells.length - 1)].index;
+        }
+        grid.positionViewAtIndex(cells[cursor].row, ListView.Contain);
+    }
+    function pick(copyOnly) {
+        if (Picker.tab === "clip") {
+            const c = Picker.clips[cursor];
+            if (!c) return;
+            if (copyOnly) { Picker.hide(); Quickshell.execDetached(["sh", "-c", 'printf "%s\\t\\n" "$1" | cliphist decode | wl-copy', "sh", c.id]); }
+            else Picker.pasteClip(c.id);
+            return;
+        }
+        if (!current) return;
+        copyOnly ? Picker.copy(current.ch) : Picker.type(current.ch);
+    }
+    // The group whose rows are at the top of the grid (for the bottom tabs).
+    readonly property string topGroup: {
+        const i = grid.indexAt(10, grid.contentY + 10);
+        return gridData.rows[i]?.group ?? "";
+    }
+    function jumpTo(group) {
+        const i = gridData.rows.findIndex(r => r.header === group);
+        if (i >= 0) grid.positionViewAtIndex(i, ListView.Beginning);
+        const c = cells.findIndex(c => gridData.rows[c.row].group === group);
+        if (c >= 0) cursor = c;
+    }
+
+    // Click outside → close.
+    MouseArea {
+        anchors.fill: parent
+        enabled: Picker.open
+        onClicked: Picker.hide()
+    }
+
+    readonly property real scaleNow: 0.96 + 0.04 * progress
+    readonly property bool blurOn: Picker.open && progress > 0.25
+    Item {
+        id: cardArea
+        x: card.x + card.width * (1 - win.scaleNow) / 2
+        y: card.y + card.height * (1 - win.scaleNow)
+        width: card.width * win.scaleNow
+        height: card.height * win.scaleNow
+    }
+    BackgroundEffect.blurRegion: Region {
+        Region { item: win.blurOn ? cardArea : null; radius: 22 }
+        Region { width: 1; height: 1 }   // never empty (see DESIGN.md)
+    }
+
+    Item {
+        id: card
+        visible: win.shown
+        width: 372
+        height: 470
+        x: Math.round(((win.targetScreen?.width ?? 1280) - width) / 2)
+        y: Math.round(((win.targetScreen?.height ?? 800) - height) * 0.62)
+        opacity: Math.min(1, win.progress * 2)
+        // Rises slightly into place.
+        transform: Scale { origin.x: card.width / 2; origin.y: card.height; xScale: win.scaleNow; yScale: win.scaleNow }
+
+        MouseArea { anchors.fill: parent }   // swallow clicks inside
+
+        Glass { anchors.fill: parent; radius: 22; tintOpacity: 0.86 }
+
+        // ---------- tabs ----------
+        Row {
+            id: tabs
+            x: 10; y: 10
+            spacing: 4
+            Repeater {
+                model: [["emoji", "mood", "Emoji"], ["symbols", "special_character", "Symbols"], ["clip", "content_paste", "Clipboard"]]
+                delegate: Rectangle {
+                    id: tabBtn
+                    required property var modelData
+                    readonly property bool on: Picker.tab === modelData[0]
+                    width: 40; height: 34
+                    radius: 12
+                    color: on ? Colors.secondaryContainer : tabMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.08) : "transparent"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                    MaterialIcon {
+                        anchors.centerIn: parent
+                        icon: tabBtn.modelData[1]
+                        size: 20
+                        fill: tabBtn.on ? 1 : 0
+                        color: tabBtn.on ? Colors.secondaryContainerText : Colors.surfaceText
+                    }
+                    // Underline, like Windows.
+                    Rectangle {
+                        visible: tabBtn.on
+                        anchors.bottom: parent.bottom
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 14; height: 3; radius: 1.5
+                        color: Colors.primary
+                    }
+                    MouseArea {
+                        id: tabMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { Picker.tab = tabBtn.modelData[0]; if (Picker.tab === "clip") Picker.loadClips(); }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            anchors.right: parent.right
+            anchors.rightMargin: 10
+            y: 10
+            width: 34; height: 34; radius: 12
+            color: closeMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.08) : "transparent"
+            MaterialIcon { anchors.centerIn: parent; icon: "close"; size: 18; color: Colors.surfaceVariantText }
+            MouseArea { id: closeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Picker.hide() }
+        }
+
+        // ---------- search (emoji / symbols) ----------
+        Rectangle {
+            id: searchBox
+            x: 12; y: 54
+            width: card.width - 24
+            height: 36
+            radius: 18
+            // Hidden on the clipboard tab but still there: it holds the
+            // keyboard focus for every tab (an invisible item can't).
+            opacity: Picker.tab !== "clip" ? 1 : 0
+            color: Qt.alpha(Colors.surfaceContainerHighest, 0.7)
+            border.width: search.activeFocus && Picker.tab !== "clip" ? 1 : 0
+            border.color: Qt.alpha(Colors.primary, 0.6)
+
+            MaterialIcon { x: 12; anchors.verticalCenter: parent.verticalCenter; icon: "search"; size: 18; color: Colors.surfaceVariantText }
+            TextInput {
+                id: search
+                x: 38
+                width: parent.width - 50
+                anchors.verticalCenter: parent.verticalCenter
+                color: Colors.surfaceText
+                selectionColor: Qt.alpha(Colors.primary, 0.4)
+                font.family: Theme.font
+                font.pixelSize: 13
+                clip: true
+                onTextChanged: { win.query = text; win.cursor = 0; grid.positionViewAtBeginning(); }
+                Label {
+                    visible: !search.text
+                    anchors.verticalCenter: parent.verticalCenter
+                    font.pixelSize: 13
+                    font.weight: Font.Normal
+                    color: Colors.surfaceVariantText
+                    text: Picker.tab === "emoji" ? "Search emoji" : "Search symbol sets"
+                }
+
+                Keys.onPressed: e => {
+                    const shift = e.modifiers & Qt.ShiftModifier;
+                    const clip = Picker.tab === "clip";
+                    if (e.key === Qt.Key_Escape) Picker.hide();
+                    else if (e.key === Qt.Key_Tab || e.key === Qt.Key_Backtab) {
+                        const order = ["emoji", "symbols", "clip"];
+                        const i = (order.indexOf(Picker.tab) + (e.key === Qt.Key_Backtab ? 2 : 1)) % 3;
+                        Picker.tab = order[i];
+                        if (Picker.tab === "clip") Picker.loadClips();
+                    }
+                    else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.pick(shift);
+                    else if (clip && e.key === Qt.Key_Down) { win.cursor = Math.min(Picker.clips.length - 1, win.cursor + 1); clipList.positionViewAtIndex(win.cursor, ListView.Contain); }
+                    else if (clip && e.key === Qt.Key_Up) { win.cursor = Math.max(0, win.cursor - 1); clipList.positionViewAtIndex(win.cursor, ListView.Contain); }
+                    else if (clip && e.key === Qt.Key_Delete) { const c = Picker.clips[win.cursor]; if (c) Picker.deleteClip(c.id); win.cursor = Math.min(win.cursor, Picker.clips.length - 1); }
+                    else if (!clip && e.key === Qt.Key_Right && !search.text) win.moveCell(1, 0);
+                    else if (!clip && e.key === Qt.Key_Left && !search.text) win.moveCell(-1, 0);
+                    else if (!clip && e.key === Qt.Key_Right && search.cursorPosition === search.text.length) win.moveCell(1, 0);
+                    else if (!clip && e.key === Qt.Key_Left && search.cursorPosition === search.text.length && win.cursor > 0) win.moveCell(-1, 0);
+                    else if (!clip && e.key === Qt.Key_Down) win.moveCell(0, 1);
+                    else if (!clip && e.key === Qt.Key_Up) win.moveCell(0, -1);
+                    else return;
+                    e.accepted = true;
+                }
+            }
+        }
+
+        // ---------- emoji / symbols grid ----------
+        ListView {
+            id: grid
+            visible: Picker.tab !== "clip"
+            x: 8
+            y: searchBox.y + searchBox.height + 8
+            width: card.width - 16
+            height: footer.y - y - 2
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: win.gridData.rows
+            readonly property real cell: width / win.cols
+
+            delegate: Item {
+                id: gRow
+                required property var modelData
+                width: grid.width
+                height: modelData.header ? 28 : grid.cell
+
+                Label {
+                    visible: !!gRow.modelData.header
+                    x: 6
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 4
+                    secondary: true
+                    font.weight: Font.DemiBold
+                    text: gRow.modelData.header ?? ""
+                }
+                Repeater {
+                    model: gRow.modelData.cells ?? []
+                    delegate: Rectangle {
+                        id: cellItem
+                        required property var modelData
+                        readonly property bool sel: win.cursor === modelData.index
+                        x: modelData.col * grid.cell + 2
+                        y: 2
+                        width: grid.cell - 4
+                        height: grid.cell - 4
+                        radius: 10
+                        color: sel ? Qt.alpha(Colors.secondaryContainer, 0.95)
+                             : cellMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.10) : "transparent"
+                        Text {
+                            anchors.centerIn: parent
+                            text: cellItem.modelData.ch
+                            font.family: Picker.tab === "emoji" ? win.emojiFont : Theme.font
+                            font.pixelSize: Picker.tab === "emoji" ? 26 : 20
+                            color: Colors.surfaceText
+                        }
+                        MouseArea {
+                            id: cellMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: win.cursor = cellItem.modelData.index
+                            onClicked: m => { win.cursor = cellItem.modelData.index; win.pick(m.modifiers & Qt.ShiftModifier); }
+                        }
+                    }
+                }
+            }
+
+            Label {
+                anchors.centerIn: parent
+                visible: grid.count === 0
+                secondary: true
+                text: Picker.tab === "emoji" && !Picker.hasEmojiData ? "Emoji names need unicode-emoji (dnf)" : "Nothing found"
+            }
+        }
+
+        // Name of the selected emoji / symbol.
+        Item {
+            id: footer
+            visible: Picker.tab !== "clip"
+            x: 14
+            y: card.height - (Picker.tab === "emoji" ? 44 : 0) - 30
+            width: card.width - 28
+            height: 26
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                secondary: true
+                text: win.current ? (win.current.name ? win.current.name.charAt(0).toUpperCase() + win.current.name.slice(1) : win.current.ch)
+                                    + "   ↵ insert   ⇧↵ copy" : ""
+            }
+        }
+
+        // Group tabs along the bottom (emoji).
+        Row {
+            id: groupBar
+            visible: Picker.tab === "emoji"
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: card.height - 44
+            spacing: 2
+            Repeater {
+                model: [{ id: "Recently used", icon: "schedule" }].concat(Picker.groups)
+                delegate: Rectangle {
+                    id: gBtn
+                    required property var modelData
+                    readonly property bool on: win.topGroup === modelData.id
+                    width: 34; height: 34; radius: 10
+                    color: gMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.08) : "transparent"
+                    MaterialIcon {
+                        anchors.centerIn: parent
+                        icon: gBtn.modelData.icon
+                        size: 18
+                        fill: gBtn.on ? 1 : 0
+                        color: gBtn.on ? Colors.primary : Colors.surfaceVariantText
+                    }
+                    Rectangle {
+                        visible: gBtn.on
+                        anchors.bottom: parent.bottom
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 12; height: 2.5; radius: 1.25
+                        color: Colors.primary
+                    }
+                    MouseArea {
+                        id: gMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { search.text = ""; win.jumpTo(gBtn.modelData.id); }
+                    }
+                }
+            }
+        }
+
+        // ---------- clipboard ----------
+        Item {
+            visible: Picker.tab === "clip"
+            x: 12; y: 54
+            width: card.width - 24
+            height: card.height - y - 12
+
+            Label { y: 6; text: "Clipboard history" }
+            Rectangle {
+                anchors.right: parent.right
+                width: clearText.implicitWidth + 20
+                height: 28; radius: 14
+                visible: Picker.clips.length > 0
+                color: clearMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.10) : "transparent"
+                Label { id: clearText; anchors.centerIn: parent; text: "Clear all"; color: Colors.primary }
+                MouseArea { id: clearMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Picker.clearClips() }
+            }
+
+            ListView {
+                id: clipList
+                y: 38
+                width: parent.width
+                height: parent.height - y
+                clip: true
+                spacing: 8
+                boundsBehavior: Flickable.StopAtBounds
+                model: Picker.clips
+
+                delegate: Rectangle {
+                    id: clipCard
+                    required property var modelData
+                    required property int index
+                    readonly property bool sel: win.cursor === index
+                    width: clipList.width
+                    height: (modelData.image ? 120 : Math.min(84, clipText.implicitHeight)) + 24
+                    radius: 14
+                    color: Qt.alpha(Colors.surfaceContainerHigh, cardMouse.containsMouse || sel ? 0.95 : 0.7)
+                    border.width: sel ? 1.5 : 0
+                    border.color: Colors.primary
+                    Behavior on color { ColorAnimation { duration: 110 } }
+
+                    MouseArea {
+                        id: cardMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: win.cursor = clipCard.index
+                        onClicked: m => { win.cursor = clipCard.index; win.pick(m.modifiers & Qt.ShiftModifier); }
+                    }
+
+                    Text {
+                        id: clipText
+                        visible: !clipCard.modelData.image
+                        x: 14; y: 12
+                        width: parent.width - 56
+                        text: clipCard.modelData.text
+                        color: Colors.surfaceText
+                        font.family: Theme.font
+                        font.pixelSize: 13
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 4
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText
+                    }
+                    Image {
+                        id: clipImg
+                        visible: !!clipCard.modelData.image
+                        x: 12; y: 12
+                        width: parent.width - 56
+                        height: 120
+                        source: clipCard.modelData.image ? "file://" + clipCard.modelData.image : ""
+                        fillMode: Image.PreserveAspectFit
+                        horizontalAlignment: Image.AlignLeft
+                        asynchronous: true
+                        sourceSize.height: 240
+                        cache: false
+                    }
+
+                    // Delete (on hover / selected).
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 8
+                        y: 8
+                        width: 30; height: 30; radius: 10
+                        visible: cardMouse.containsMouse || delMouse.containsMouse || clipCard.sel
+                        color: delMouse.containsMouse ? Qt.alpha(Colors.error, 0.18) : "transparent"
+                        MaterialIcon { anchors.centerIn: parent; icon: "delete"; size: 17; color: delMouse.containsMouse ? Colors.error : Colors.surfaceVariantText }
+                        MouseArea {
+                            id: delMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Picker.deleteClip(clipCard.modelData.id)
+                        }
+                    }
+                }
+
+                Column {
+                    anchors.centerIn: parent
+                    visible: clipList.count === 0
+                    spacing: 6
+                    MaterialIcon { anchors.horizontalCenter: parent.horizontalCenter; icon: "content_paste"; size: 32; color: Colors.outline }
+                    Label {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        secondary: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: Picker.hasCliphist ? "Nothing copied yet" : "Clipboard history needs cliphist (dnf)"
+                    }
+                }
+            }
+        }
+    }
+}

@@ -52,6 +52,7 @@ Singleton {
             root.popout = "";
             Launcher.hide();
             Shortcuts.hide();
+            Picker.hide();
         }
     }
 
