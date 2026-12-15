@@ -13,9 +13,8 @@ import QtQuick
 //     or, failing that, from the action;
 //   - keyd (/etc/keyd/default.conf): Super tap, the Caps Lock "nav" layer,
 //     keyd's emergency stop;
-//   - things niri and the kernel do on their own (Ctrl+Alt+F1…F12);
-//   - the usual in-app shortcuts (Ctrl+C, Ctrl+T, ...), so a combo that
-//     looks free globally but every app uses still shows as taken.
+//   - things niri and the kernel do on their own (Ctrl+Alt+F1…F12,
+//     Super+drag).
 //
 // Each entry: { mods: ["super", "ctrl", "alt", "shift", "caps"] (sorted),
 //   key (lower-case niri key name, or a pseudo key like "wheelscrollup"),
@@ -83,7 +82,6 @@ Singleton {
         { id: "hardware", name: "Media & hardware", color: "#e3a68c" },
         { id: "session",  name: "Session",          color: "#ff7b72" },
         { id: "caps",     name: "Caps Lock layer",  color: "#e6dc8a" },
-        { id: "inapp",    name: "In most apps",     color: "#8f949c" },
     ]
     function category(id) { return categories.find(c => c.id === id) ?? categories[categories.length - 1]; }
 
@@ -279,33 +277,6 @@ Singleton {
         out.push(e("Super+MouseRight", "Drag to resize a window", "window", "niri"));
         for (let i = 1; i <= 12; i++)
             out.push(e(`Ctrl+Alt+F${i}`, `Switch to virtual terminal ${i}`, "session", "kernel"));
-        const apps = [
-            ["Ctrl+C", "Copy"], ["Ctrl+X", "Cut"], ["Ctrl+V", "Paste"], ["Ctrl+Z", "Undo"],
-            ["Ctrl+Shift+Z", "Redo"], ["Ctrl+Y", "Redo"], ["Ctrl+A", "Select all"], ["Ctrl+S", "Save"],
-            ["Ctrl+Shift+S", "Save as"], ["Ctrl+O", "Open"], ["Ctrl+P", "Print / command palette"],
-            ["Ctrl+F", "Find"], ["Ctrl+H", "Replace / history"], ["Ctrl+G", "Find next"],
-            ["Ctrl+N", "New window"], ["Ctrl+Shift+N", "New private window / folder"],
-            ["Ctrl+T", "New tab"], ["Ctrl+W", "Close tab"], ["Ctrl+Shift+T", "Reopen closed tab"],
-            ["Ctrl+Tab", "Next tab"], ["Ctrl+Shift+Tab", "Previous tab"], ["Ctrl+Q", "Quit app"],
-            ["Ctrl+R", "Reload"], ["F5", "Reload"], ["Ctrl+L", "Address bar"], ["Ctrl+D", "Bookmark"],
-            ["Ctrl+B", "Bold / sidebar"], ["Ctrl+I", "Italic"], ["Ctrl+U", "Underline / view source"],
-            ["Ctrl+K", "Search bar / link"], ["Ctrl+E", "Search bar"], ["Ctrl+J", "Downloads / panel"],
-            ["Ctrl+Equal", "Zoom in"], ["Ctrl+Minus", "Zoom out"], ["Ctrl+0", "Reset zoom"],
-            ["Ctrl+9", "Go to last tab"],
-            ["Ctrl+Shift+I", "Developer tools"], ["Ctrl+Shift+P", "Command palette (VS Code)"],
-            ["Ctrl+Shift+C", "Copy (terminal)"], ["Ctrl+Shift+V", "Paste (terminal)"],
-            ["Ctrl+Left", "Previous word"], ["Ctrl+Right", "Next word"], ["Ctrl+BackSpace", "Delete word"],
-            ["Ctrl+Home", "Go to start"], ["Ctrl+End", "Go to end"],
-            ["Alt+Left", "Back"], ["Alt+Right", "Forward"], ["Alt+Home", "Home page"],
-            ["Alt+Up", "Up a folder (Dolphin) / move line"], ["Alt+Down", "Move line down"],
-            ["F1", "Help"], ["F2", "Rename"], ["F3", "Find next"], ["F6", "Address bar"],
-            ["F11", "Full screen (app)"], ["F12", "Developer tools"], ["Ctrl+Slash", "Toggle comment"],
-            ["Ctrl+Shift+F", "Find in files"], ["Ctrl+Shift+E", "Explorer (VS Code)"],
-            ["Ctrl+Shift+Equal", "Bigger font (terminal)"], ["Ctrl+Shift+Minus", "Smaller font (terminal)"],
-        ];
-        for (let i = 1; i <= 8; i++) apps.push([`Ctrl+${i}`, `Go to tab ${i}`]);
-        for (let i = 1; i <= 9; i++) apps.push([`Alt+${i}`, `Go to tab ${i} (Firefox, kitty)`]);
-        for (const [c, t] of apps) out.push(e(c, t, "inapp", "apps"));
         return out;
     }
 
@@ -323,7 +294,7 @@ Singleton {
         const shift = navMaps["nav+shift"] ?? {};
         const direct = niriEntries.concat(fixedEntries);
         const find = (mods, key) => direct.filter(x => x.mods.join("+") === mods.join("+") && x.key === key)
-                                          .sort((a, b) => (a.cat === "inapp") - (b.cat === "inapp"))[0];
+[0];
         const out = [];
         const extras = ["super", "ctrl", "alt", "shift"];
         for (let bits = 1; bits < 16; bits++) {
@@ -360,7 +331,7 @@ Singleton {
         "Left mouse button (hold to drag)": "Left click", "Right mouse button": "Right click",
         "Snip (drag = selection, Space = screen)": "Snip", "Screenshot the whole screen": "Screen shot",
         "Screenshot the focused window": "Window shot", "Window full width": "Full width",
-        "Developer tools": "Dev tools", "Drag to move a window": "Drag: move", "Drag to resize a window": "Drag: resize", "New private window / folder": "Private window",
+        "Drag to move a window": "Drag: move", "Drag to resize a window": "Drag: resize", 
     })
     function shortTitle(x) {
         if (x.short) return x.short;
@@ -383,15 +354,13 @@ Singleton {
 
     readonly property var entries: niriEntries.concat(keydEntries, capsEntries, fixedEntries)
 
-    // What a key does in a modifier layer: the global entry first, then the
-    // in-app one. mods: sorted array.
+    // Everything on a key in a modifier layer. mods: sorted array.
     readonly property var layerIndex: {
         const idx = {};
         for (const x of entries) {
             const k = x.mods.join("+") + "|" + x.key;
             (idx[k] = idx[k] ?? []).push(x);
         }
-        for (const k in idx) idx[k].sort((a, b) => (a.cat === "inapp") - (b.cat === "inapp"));
         return idx;
     }
     function at(mods, key) { return layerIndex[mods.join("+") + "|" + key] ?? []; }
@@ -399,7 +368,7 @@ Singleton {
     // Keys used by anything, in any layer (for the dimmed overview).
     readonly property var anyLayer: {
         const idx = {};
-        for (const x of entries) if (x.cat !== "inapp" && !idx[x.key]) idx[x.key] = x;
+        for (const x of entries) if (!idx[x.key]) idx[x.key] = x;
         return idx;
     }
 }

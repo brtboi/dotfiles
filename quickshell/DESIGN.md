@@ -204,8 +204,8 @@ can't save the view at exact size on fractional scales), cropped with
 **Shortcut viewer** (Super+/; `overlays/ShortcutViewer.qml`, data in
 `services/Shortcuts.qml`). A glass card: search bar, the list grouped by
 category, and a keyboard colored by category. It reads niri's binds.kdl
-and /etc/keyd/default.conf live, and adds built-ins (Ctrl+Alt+Fn) and the
-usual in-app shortcuts, so "free" means free. Held modifiers come from
+and /etc/keyd/default.conf live, and adds built-ins (Ctrl+Alt+Fn,
+Super+drag). System shortcuts only, no in-app ones. Held modifiers come from
 keyd (`KeyLayers`); clicking a modifier key latches it (a Super tap does
 nothing while the viewer is open).
 In a layer, colored keys are taken and plain keys are free; key captions

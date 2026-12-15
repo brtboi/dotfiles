@@ -340,7 +340,6 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - combo.width - 60
                             text: row.e?.title ?? ""
-                            color: row.e?.cat === "inapp" ? Colors.surfaceVariantText : Colors.surfaceText
                         }
                         Row {
                             id: combo
@@ -424,14 +423,14 @@ PanelWindow {
                                 radius: 8
                                 visible: kid !== "blank"
                                 color: modOn ? Colors.primary
-                                     : bound ? (bound.cat === "inapp" ? Qt.alpha(catColor, 0.28) : catColor)
+                                     : bound ? catColor
                                      : anyUse ? Qt.alpha(catColor, 0.22)
                                      : Qt.alpha(Colors.surfaceContainerHighest, 0.55)
                                 border.width: isFocus ? 2 : 1
                                 border.color: isFocus ? Colors.surfaceText : Qt.alpha(Colors.outlineVariant, 0.5)
                                 Behavior on color { ColorAnimation { duration: 140 } }
 
-                                readonly property bool darkText: modOn || (bound && bound.cat !== "inapp")
+                                readonly property bool darkText: modOn || bound !== null
                                 readonly property color ink: modOn ? Colors.primaryText : darkText ? "#16181c" : Colors.surfaceText
 
                                 Label {
