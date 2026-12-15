@@ -18,6 +18,7 @@ Item {
     property real size: 16
     property real fill: 0          // 0 = outlined, 1 = filled
     property int weight: 400
+    property bool animateFill: true  // false: fill snaps (half-filled frames look broken)
     property color color: Colors.surfaceText
 
     implicitWidth: size
@@ -34,11 +35,14 @@ Item {
         font.pixelSize: root.size
         font.variableAxes: ({ "FILL": root.fill, "wght": root.weight, "opsz": 20, "GRAD": 0 })
         font.hintingPreference: Font.PreferNoHinting
-        renderType: Text.QtRendering
+        // Filled glyphs are built from overlapping shapes, which Qt's own
+        // rasterizer draws with gaps (even-odd fill); FreeType fills them
+        // whole, so filled icons go through it.
+        renderType: root.fill > 0 ? Text.NativeRendering : Text.QtRendering
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignTop
     }
 
-    Behavior on fill { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on fill { enabled: root.animateFill; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
     Behavior on color { ColorAnimation { duration: 200 } }
 }

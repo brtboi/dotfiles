@@ -12,7 +12,7 @@ import "../services"
 //
 // It's gone as soon as you're done: picking something, Esc, or a click
 // anywhere outside closes it. Keys: Home / End (or Tab) switch tabs, type
-// to search, arrows move, Enter types it, Shift+Enter only copies, Delete
+// to search (names or :shortcodes:), arrows move, Shift+arrows jump a section, Enter types it, Shift+Enter only copies, Delete
 // removes a clipboard entry. Left click types it, right click copies.
 // Drag any empty spot to move the panel.
 //
@@ -72,7 +72,7 @@ PanelWindow {
             for (let i = 0; i < items.length; i += cols) {
                 const r = rows.length;
                 const chunk = items.slice(i, i + cols).map((x, c) => {
-                    const cell = { ch: x.ch, name: x.name, row: r, col: c, index: cells.length };
+                    const cell = { ch: x.ch, name: x.name, codes: x.codes ?? [], row: r, col: c, index: cells.length };
                     cells.push(cell);
                     return cell;
                 });
@@ -82,16 +82,19 @@ PanelWindow {
         const q = query.trim().toLowerCase();
         if (Picker.tab === "emoji") {
             if (q) {
-                const words = q.split(/\s+/);
-                const hits = Picker.emojis.filter(x => words.every(w => x.name.toLowerCase().includes(w)))
-                    .sort((a, b) => (b.name.toLowerCase().startsWith(q)) - (a.name.toLowerCase().startsWith(q)));
-                addGroup("Results", hits.map(x => ({ ch: x.char, name: x.name })));
+                // Name words, or a :shortcode: (colons optional).
+                const sq = q.replace(/:/g, "");
+                const words = sq.split(/\s+/);
+                const score = x => x.codes.includes(sq) ? 3 : x.codes.some(c => c.startsWith(sq)) ? 2 : x.name.toLowerCase().startsWith(sq) ? 1 : 0;
+                const hits = Picker.emojis.filter(x => words.every(w => x.name.toLowerCase().includes(w)) || x.codes.some(c => c.includes(sq)))
+                    .sort((a, b) => score(b) - score(a));
+                addGroup("Results", hits.map(x => ({ ch: x.char, name: x.name, codes: x.codes })));
             } else {
                 const known = {};
-                for (const x of Picker.emojis) known[x.char] = x.name;
-                addGroup("Recently used", Picker.recentList.filter(c => known[c]).map(c => ({ ch: c, name: known[c] })));
+                for (const x of Picker.emojis) known[x.char] = x;
+                addGroup("Recently used", Picker.recentList.filter(c => known[c]).map(c => ({ ch: c, name: known[c].name, codes: known[c].codes })));
                 for (const g of Picker.groups)
-                    addGroup(g.id, Picker.emojis.filter(x => x.group === g.id).map(x => ({ ch: x.char, name: x.name })));
+                    addGroup(g.id, Picker.emojis.filter(x => x.group === g.id).map(x => ({ ch: x.char, name: x.name, codes: x.codes })));
             }
         } else if (Picker.tab === "symbols") {
             const named = {};
@@ -128,6 +131,16 @@ PanelWindow {
         }
         grid.positionViewAtIndex(cells[cursor].row, ListView.Contain);
     }
+    // Shift+arrows: to the first cell of the next / previous section.
+    function jumpSection(dir) {
+        const heads = gridData.rows.filter(r => r.header).map(r => r.header);
+        if (!heads.length) return;
+        const cur = current ? gridData.rows[current.row].group : heads[0];
+        let i = heads.indexOf(cur) + dir;
+        // Up from the middle of a section goes to its own start first.
+        if (dir < 0 && current && cells.findIndex(c => gridData.rows[c.row].group === cur) !== cursor) i = heads.indexOf(cur);
+        jumpTo(heads[Math.max(0, Math.min(heads.length - 1, i))]);
+    }
     function pick(copyOnly) {
         if (Picker.tab === "clip") {
             const c = Picker.clips[cursor];
@@ -140,9 +153,16 @@ PanelWindow {
         copyOnly ? Picker.copy(current.ch) : Picker.type(current.ch);
     }
     // The group whose rows are at the top of the grid (for the bottom tabs).
+    // Worked out from the row heights (indexAt only sees rows that already
+    // have delegates, so it comes back empty right after opening).
     readonly property string topGroup: {
-        const i = grid.indexAt(10, grid.contentY + 10);
-        return gridData.rows[i]?.group ?? "";
+        const rows = gridData.rows, y = grid.contentY + 10;
+        let acc = 0;
+        for (const row of rows) {
+            acc += row.header ? 28 : grid.cell;
+            if (acc > y) return row.group;
+        }
+        return rows.length ? rows[rows.length - 1].group : "";
     }
     function jumpTo(group) {
         const i = gridData.rows.findIndex(r => r.header === group);
@@ -219,6 +239,8 @@ PanelWindow {
                         anchors.centerIn: parent
                         icon: tabBtn.modelData[1]
                         size: 20
+                        fill: tabBtn.on ? 1 : 0
+                        animateFill: false
                         color: tabBtn.on ? Colors.surfaceText : Colors.surfaceVariantText
                     }
                     MouseArea {
@@ -232,13 +254,10 @@ PanelWindow {
             }
         }
         // One underline that slides to the current tab, like Windows.
-        Rectangle {
-            readonly property int i: Picker.tabs.findIndex(t => t[0] === Picker.tab)
-            x: tabs.x + i * (40 + tabs.spacing) + (40 - width) / 2
+        SlidingUnderline {
+            visible: win.shown
+            center: tabs.x + Picker.tabs.findIndex(t => t[0] === Picker.tab) * (40 + tabs.spacing) + 20
             y: tabs.y + 34 - height
-            width: 14; height: 3; radius: 1.5
-            color: Colors.primary
-            Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         }
         Rectangle {
             anchors.right: parent.right
@@ -282,7 +301,7 @@ PanelWindow {
                     font.pixelSize: 13
                     font.weight: Font.Normal
                     color: Colors.surfaceVariantText
-                    text: Picker.tab === "emoji" ? "Search emoji" : "Search symbols (sqrt, integral, arrow…)"
+                    text: Picker.tab === "emoji" ? "Search emoji or :shortcode:" : "Search symbols (sqrt, integral, arrow…)"
                 }
 
                 Keys.onPressed: e => {
@@ -293,6 +312,8 @@ PanelWindow {
                     // Home / End switch tabs; the arrows move in the grid.
                     else if (e.key === Qt.Key_Home || e.key === Qt.Key_End) Picker.cycle(e.key === Qt.Key_Home ? -1 : 1);
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) win.pick(shift);
+                    else if (!clip && shift && (e.key === Qt.Key_Down || e.key === Qt.Key_Right)) win.jumpSection(1);
+                    else if (!clip && shift && (e.key === Qt.Key_Up || e.key === Qt.Key_Left)) win.jumpSection(-1);
                     else if (clip && e.key === Qt.Key_Down) { win.cursor = Math.min(Picker.clips.length - 1, win.cursor + 1); clipList.positionViewAtIndex(win.cursor, ListView.Contain); }
                     else if (clip && e.key === Qt.Key_Up) { win.cursor = Math.max(0, win.cursor - 1); clipList.positionViewAtIndex(win.cursor, ListView.Contain); }
                     else if (clip && e.key === Qt.Key_Delete) { const c = Picker.clips[win.cursor]; if (c) Picker.deleteClip(c.id); win.cursor = Math.min(win.cursor, Picker.clips.length - 1); }
@@ -388,17 +409,30 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - code.implicitWidth - 12
                 elide: Text.ElideRight
-                text: win.current?.name ? win.current.name.charAt(0).toUpperCase() + win.current.name.slice(1) : ""
+                textFormat: Text.StyledText
+                text: !win.current?.name ? "" : win.current.name.charAt(0).toUpperCase() + win.current.name.slice(1)
+                      + (win.current.codes.length ? "  <font color='" + Colors.surfaceVariantText + "'>:" + win.current.codes[0] + ":</font>" : "")
             }
-            // Code points, without the invisible emoji-style selector.
+            // Code points, without the invisible emoji-style selector. Long
+            // sequences (families, flags, professions: several emoji glued
+            // with zero-width joiners) show the first and how many more.
             Label {
                 id: code
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 secondary: true
                 font.family: "monospace"
-                text: win.current ? Array.from(win.current.ch).map(c => c.codePointAt(0)).filter(n => n !== 0xFE0F)
-                                        .map(n => "U+" + n.toString(16).toUpperCase().padStart(4, "0")).join(" ") : ""
+                text: {
+                    if (!win.current) return "";
+                    // Walk by code point (this engine's Array.from splits surrogate pairs).
+                    const ch = win.current.ch, cps = [];
+                    for (let i = 0; i < ch.length; ) {
+                        const n = ch.codePointAt(i);
+                        i += n > 0xFFFF ? 2 : 1;
+                        if (n !== 0xFE0F) cps.push("U+" + n.toString(16).toUpperCase().padStart(4, "0"));
+                    }
+                    return cps.length <= 2 ? cps.join(" ") : cps[0] + " +" + (cps.length - 1);
+                }
             }
         }
 
@@ -422,14 +456,8 @@ PanelWindow {
                         icon: gBtn.modelData.icon
                         size: 18
                         fill: gBtn.on ? 1 : 0
+                        animateFill: false
                         color: gBtn.on ? Colors.primary : Colors.surfaceVariantText
-                    }
-                    Rectangle {
-                        visible: gBtn.on
-                        anchors.bottom: parent.bottom
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 12; height: 2.5; radius: 1.25
-                        color: Colors.primary
                     }
                     MouseArea {
                         id: gMouse
@@ -440,6 +468,15 @@ PanelWindow {
                     }
                 }
             }
+        }
+
+        SlidingUnderline {
+            visible: groupBar.visible && win.shown
+            readonly property int i: [{ id: "Recently used" }].concat(Picker.groups).findIndex(g => g.id === win.topGroup)
+            center: groupBar.x + Math.max(0, i) * (34 + groupBar.spacing) + 17
+            y: groupBar.y + 34 - height
+            size: 12
+            opacity: i >= 0 ? 1 : 0
         }
 
         // ---------- clipboard ----------

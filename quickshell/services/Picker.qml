@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import "symbols.js" as Symbols
+import "shortcodes.js" as Shortcodes
 
 // The emoji / symbols / clipboard picker (overlays/Picker.qml), like
 // Windows' Win+. and Win+V panel:
@@ -136,7 +137,7 @@ Singleton {
         { id: "Symbols",           icon: "favorite",            rep: "❤️" },
         { id: "Flags",             icon: "flag",                rep: "🏁" },
     ]
-    property var emojis: []             // [{ char, name, group }]
+    property var emojis: []             // [{ char, name, group, codes }]  codes = :shortcodes: (gemoji)
     property bool hasEmojiData: false
     FileView {
         path: "/usr/share/unicode/emoji/emoji-test.txt"
@@ -149,7 +150,7 @@ Singleton {
                 if (group === "Component") continue;
                 const m = /; fully-qualified\s+# (\S+) E[\d.]+ (.+)$/.exec(line);
                 if (!m || /skin tone/.test(m[2])) continue;
-                out.push({ char: m[1], name: m[2], group });
+                out.push({ char: m[1], name: m[2], group, codes: Shortcodes.codes[m[1].replace(/\uFE0F/g, "")] ?? [] });
             }
             root.emojis = out;
             root.hasEmojiData = out.length > 0;
