@@ -34,7 +34,9 @@ Pill {
     Item {
         id: playBtn
         z: 1
-        Layout.leftMargin: -5
+        // Pulled into the padding so the glyph's visible gap to the pill's
+        // edge matches the gap after the title (measured on screen).
+        Layout.leftMargin: -3.3
         implicitWidth: 22
         implicitHeight: 22
         Rectangle {
@@ -46,6 +48,7 @@ Pill {
         }
         MaterialIcon {
             anchors.centerIn: parent
+            anchors.verticalCenterOffset: 0.5   // the glyph sits a hair high
             icon: root.player?.isPlaying ? "graphic_eq" : "play_arrow"
             size: root.player?.isPlaying ? 15 : 18
             fill: 1
@@ -102,7 +105,9 @@ Pill {
 
         backdrop: AudioBars {
             anchors.fill: parent
-            anchors.margins: 10
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            anchors.topMargin: 10
             reach: 0.75
             maxOpacity: 0.16
         }
