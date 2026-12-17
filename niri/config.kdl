@@ -73,6 +73,11 @@ spawn-sh-at-startup "~/.config/niri/scripts/qs-supervise"  // quickshell bar, re
 spawn-sh-at-startup "~/.config/niri/scripts/niri-apps watch"  // for Super+Shift+T
 spawn-sh-at-startup "~/.config/niri/scripts/ws-sync"  // external monitor mirrors the laptop's workspaces
 spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
+// Unlock the KDE wallet (the secret service: doppler, gh, Slack...) with the
+// login password. PAM starts ksecretd at login, but it waits for this
+// handshake before joining D-Bus; Plasma runs it as a session service, niri
+// has to do it here or every keyring lookup fails.
+spawn-at-startup "/usr/libexec/pam_kwallet_init"
 // Clipboard history for Super+V (the picker reads it with `cliphist list`).
 spawn-at-startup "sh" "-c" "command -v cliphist >/dev/null && exec wl-paste --watch cliphist store"
 // Wallpaper: drop an image at ~/.config/niri/wallpaper.png (falls back to a solid color)
