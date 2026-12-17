@@ -30,9 +30,7 @@ system icon theme.
 - Glyphs that aren't visually centered in their box (e.g. partial
   `wifi_1_bar`) get a faint full glyph behind them (`ListRow.iconBackdrop`).
 
-**Typography: Segoe UI Variable Text** (`Theme.font`; Windows 11's UI font,
-as static weights from `fonts/segoe-variable-statics.py`, which gives it a
-real Medium). Exactly two sizes in panels:
+**Typography: Inter.** Exactly two sizes in panels:
 
 | Role | Size | Weight | How |
 |---|---|---|---|
