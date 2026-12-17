@@ -6,7 +6,7 @@ import "../components"
 import "../services"
 
 // The force quit confirmation (Super+Q, see services/ForceQuit.qml): a small
-// glass card in the middle of the screen naming the app, with Cancel and a
+// glass card high in the middle of the screen (launcher height) naming the app, with Cancel and a
 // red Kill button. Super+Q again (or Ctrl+Q, or Kill) kills it; any other
 // key, a click outside the buttons, or the 30 s countdown cancels.
 //
@@ -34,7 +34,7 @@ PanelWindow {
     property real progress: ForceQuit.open ? 1 : 0
     Behavior on progress {
         NumberAnimation {
-            duration: ForceQuit.open ? 280 : 200
+            duration: ForceQuit.open ? 160 : 130
             easing.type: ForceQuit.open ? Easing.OutQuint : Easing.OutCubic
         }
     }
@@ -45,7 +45,7 @@ PanelWindow {
         id: popAnim
         target: win; property: "pop"
         from: 0.86; to: 1
-        duration: 360
+        duration: 200
         easing.type: Easing.OutBack
         easing.overshoot: 2.2
     }
@@ -87,7 +87,7 @@ PanelWindow {
     Item {
         id: cardArea
         x: card.x + card.width * (1 - win.scaleNow) / 2
-        y: card.y + card.height * (1 - win.scaleNow) / 2
+        y: card.y
         width: card.width * win.scaleNow
         height: card.height * win.scaleNow
     }
@@ -102,9 +102,10 @@ PanelWindow {
         width: 440
         height: body.implicitHeight + 48
         x: Math.round(((win.targetScreen?.width ?? 1280) - width) / 2)
-        y: Math.round(((win.targetScreen?.height ?? 800) - height) / 2)
+        // Top edge where the launcher sits (22% down), not dead center.
+        y: Math.round((win.targetScreen?.height ?? 800) * 0.22)
         opacity: Math.min(1, win.progress * 2)
-        transform: Scale { origin.x: card.width / 2; origin.y: card.height / 2; xScale: win.scaleNow; yScale: win.scaleNow }
+        transform: Scale { origin.x: card.width / 2; origin.y: 0; xScale: win.scaleNow; yScale: win.scaleNow }
 
         Glass { anchors.fill: parent; radius: 26 }
 

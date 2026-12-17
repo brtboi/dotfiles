@@ -227,7 +227,8 @@ terminals). Clipboard history is cliphist, fed by niri's startup
 
 **Force quit** (Super+Q; `overlays/ForceQuitDialog.qml`,
 `services/ForceQuit.qml`). The first press remembers the focused window's
-process and pops up (OutBack scale) a centered 440px glass card: app icon,
+process and pops up (200 ms OutBack scale from the top edge) a 440px glass card,
+centered at the launcher's height (22% down),: app icon,
 name and title, PID and open-window count, a 30 s countdown, and Cancel +
 a red Kill button. A second Super+Q, Ctrl+Q or Kill sends SIGTERM, then
 SIGKILL after 1 s. Any other key, a click outside the buttons, any niri
