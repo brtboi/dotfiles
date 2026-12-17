@@ -85,9 +85,10 @@ spawn-sh-at-startup "swayidle -w timeout 600 '~/.config/niri/scripts/lock' timeo
 // Make Qt/KDE apps use your KDE theme, colors, fonts and icons.
 environment {
     QT_QPA_PLATFORMTHEME "kde"
-    // Extra fzf options for yazi's zoxide jump (z): Ctrl+E opens the
-    // highlighted folder in VS Code and closes the list.
-    YAZI_ZOXIDE_OPTS r#"--bind='ctrl-e:execute-silent(code {2..})+abort' --header='ctrl-e: open in VS Code'"#
+    // Extra fzf options for yazi's zoxide jump (z): Shift+Enter opens the
+    // highlighted folder in VS Code and closes the list. (kitty sends
+    // Shift+Enter in yazi as Alt+Enter, which fzf knows: see kitty.conf.)
+    YAZI_ZOXIDE_OPTS r#"--bind='alt-enter:execute-silent(code {2..})+abort' --header='shift-enter: open in VS Code'"#
 }
 
 cursor {
