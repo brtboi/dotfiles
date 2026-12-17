@@ -28,5 +28,6 @@ ShellRoot {
     Snipper {}
     ShortcutViewer {}
     PickerPanel {}
+    ForceQuitDialog {}
     Lock {}
 }

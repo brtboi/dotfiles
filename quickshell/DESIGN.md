@@ -225,6 +225,13 @@ window you were in with wtype (clipboard: copy + Ctrl+V, Ctrl+Shift+V in
 terminals). Clipboard history is cliphist, fed by niri's startup
 `wl-paste --watch cliphist store`. Emoji use Noto Color Emoji (the Pixel look). Tabs run clipboard → emoji → math & symbols; Home / End switch them (the tab underline stretches as it slides: SlidingUnderline; the selected icon fills, without animating: Qt's own rasterizer leaves gaps in filled Material glyphs, so MaterialIcon draws filled ones with FreeType). Shift+arrows jump a section; the bottom section bar (emoji and symbols) follows the highlighted cell. Grid emoji are drawn at 52px and scaled 0.5: at 1.75x Qt draws small Noto flags shrunken and off-center. Emoji names are their :shortcode: as words. Emoji carry gemoji :shortcodes: (services/shortcodes.js) for search and the footer, and the panel can be dragged by any empty spot.
 
+**Force quit** (Super+Q; `overlays/ForceQuitDialog.qml`,
+`services/ForceQuit.qml`). The first press remembers the focused window's
+process and shows a centered 340px glass card naming the app; a second
+Super+Q (or Ctrl+Q) sends SIGTERM, then SIGKILL after 1 s. Any other key,
+any click, or any niri action cancels. Lone modifier presses are ignored
+(Super is still down from the first press).
+
 **Workspace names** may carry a hidden suffix (U+2063 + tag) from
 `niri/scripts/ws-sync.py`, which pairs the external monitor's workspaces with
 the laptop's. `services/Niri.qml` strips it, so UI code only sees the

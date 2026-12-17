@@ -28,7 +28,7 @@ binds {
 
     // ---------- Close ----------
     Mod+W repeat=false hotkey-overlay-title="Close window" { close-window; }
-    Mod+Q repeat=false hotkey-overlay-title=null { close-window; }
+    Mod+Q repeat=false hotkey-overlay-title="Force quit app (press twice)" { spawn "qs" "ipc" "call" "quit" "ask"; }
 
     // ---------- Focus ----------
     Mod+Left  hotkey-overlay-title="Focus column left"  { focus-column-left; }

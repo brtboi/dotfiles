@@ -192,6 +192,7 @@ Singleton {
         "snip open": "Snip (drag = selection, Space = screen)", "snip screen": "Screenshot the whole screen",
         "snip window": "Screenshot the focused window", "keys toggle": "Show these shortcuts",
         "cc toggle": "Control center", "launcher toggle": "Launcher",
+        "quit ask": "Force quit app (press twice)",
     })
     function describe(action, key) {
         if (keyTitles[key]) return keyTitles[key];
@@ -215,7 +216,7 @@ Singleton {
         if (/^(quit|toggle-keyboard-shortcuts-inhibit|power-off-monitors)|scripts\/lock/.test(action)) return "session";
         if (/^move-/.test(action)) return "move";
         if (/^focus-/.test(action) || key.startsWith("wheel")) return "navigate";
-        if (/^(close-window|maximize|fullscreen|set-column-width|set-window-height|center-|toggle-window-floating|reset-window|switch-preset)|niri-snap|column-size/.test(action)) return "window";
+        if (/^(close-window|maximize|fullscreen|set-column-width|set-window-height|center-|toggle-window-floating|reset-window|switch-preset)|niri-snap|column-size|"quit" "ask"/.test(action)) return "window";
         if (/^spawn "qs"|show-hotkey-overlay|toggle-overview|launcher/.test(action)) return "shell";
         if (/^spawn/.test(action)) return "apps";
         return "window";
@@ -330,7 +331,7 @@ Singleton {
         "Move column to main monitor": "Column → laptop", "Move column to external monitor": "Column → external",
         "Left mouse button (hold to drag)": "Left click", "Right mouse button": "Right click",
         "Snip (drag = selection, Space = screen)": "Snip", "Screenshot the whole screen": "Screen shot",
-        "Screenshot the focused window": "Window shot", "Window full width": "Full width",
+        "Screenshot the focused window": "Window shot", "Window full width": "Full width", "Force quit app (press twice)": "Force quit",
         "Drag to move a window": "Drag: move", "Drag to resize a window": "Drag: resize", 
     })
     function shortTitle(x) {

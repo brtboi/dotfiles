@@ -43,7 +43,8 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
 | Super+Shift+1…9 | go to workspace N |
 | Super+Alt+1…9 | move column to position N |
 | Super+Alt+Shift+1…9 | move column to workspace N |
-| Super+W / Super+Q | close window |
+| Super+W | close window |
+| Super+Q | force quit the app (kills its process); press twice, anything else cancels |
 | Super+Shift+T | reopen last closed app |
 | Super+D | duplicate window (new window of the app, same width, to the right) |
 | Super+Return | Konsole |
