@@ -9,7 +9,7 @@ match (and vice versa).
 
 **Material You (MD3), dark.** All colors come from `services/Colors.qml`
 roles. Never hard-code colors except the two privacy accents (mic `#ffb74d`,
-camera `#81c784`).
+camera `#81c784`) and the force-quit Kill button's red (`#d32f2f`).
 
 - Text on surfaces: `surfaceText`, secondary text `surfaceVariantText`.
 - Accent / "on" state: `primary` fill with `primaryText` on top.
@@ -227,10 +227,12 @@ terminals). Clipboard history is cliphist, fed by niri's startup
 
 **Force quit** (Super+Q; `overlays/ForceQuitDialog.qml`,
 `services/ForceQuit.qml`). The first press remembers the focused window's
-process and shows a centered 340px glass card naming the app; a second
-Super+Q (or Ctrl+Q) sends SIGTERM, then SIGKILL after 1 s. Any other key,
-any click, or any niri action cancels. Lone modifier presses are ignored
-(Super is still down from the first press).
+process and pops up (OutBack scale) a centered 440px glass card: app icon,
+name and title, PID and open-window count, a 30 s countdown, and Cancel +
+a red Kill button. A second Super+Q, Ctrl+Q or Kill sends SIGTERM, then
+SIGKILL after 1 s. Any other key, a click outside the buttons, any niri
+action, or the countdown cancels. Lone modifier presses are ignored (Super
+is still down from the first press).
 
 **Workspace names** may carry a hidden suffix (U+2063 + tag) from
 `niri/scripts/ws-sync.py`, which pairs the external monitor's workspaces with

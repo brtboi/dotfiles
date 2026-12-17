@@ -6,8 +6,9 @@ import "../components"
 import "../services"
 
 // The force quit confirmation (Super+Q, see services/ForceQuit.qml): a small
-// glass card in the middle of the screen naming the app. Super+Q again (or
-// Ctrl+Q) kills it; any other key or any click cancels.
+// glass card in the middle of the screen naming the app, with Cancel and a
+// red Kill button. Super+Q again (or Ctrl+Q, or Kill) kills it; any other
+// key, a click outside the buttons, or the 30 s countdown cancels.
 //
 // Same surface model as the picker: 1x1 while closed, full screen while
 // open (the empty area catches the cancelling click), niri blurs the card.
@@ -38,9 +39,23 @@ PanelWindow {
         }
     }
 
+    // The open "pop": scale overshoots a little (OutBack), then settles.
+    property real pop: 1
+    NumberAnimation {
+        id: popAnim
+        target: win; property: "pop"
+        from: 0.86; to: 1
+        duration: 360
+        easing.type: Easing.OutBack
+        easing.overshoot: 2.2
+    }
     Connections {
         target: ForceQuit
-        function onOpenChanged() { if (ForceQuit.open) keys.forceActiveFocus(); }
+        function onOpenChanged() {
+            if (!ForceQuit.open) return;
+            keys.forceActiveFocus();
+            popAnim.restart();
+        }
     }
 
     // Keys: Ctrl+Q confirms, lone modifiers do nothing (Super is still held
@@ -58,7 +73,7 @@ PanelWindow {
         }
     }
 
-    // Any click, on the card or outside it, cancels.
+    // Any click outside the buttons cancels.
     MouseArea {
         anchors.fill: parent
         enabled: ForceQuit.open
@@ -66,7 +81,8 @@ PanelWindow {
         onPressed: ForceQuit.cancel()
     }
 
-    readonly property real scaleNow: 0.96 + 0.04 * progress
+    // Open: the pop; close: shrink a bit while fading.
+    readonly property real scaleNow: ForceQuit.open ? pop : 0.94 + 0.06 * progress
     readonly property bool blurOn: ForceQuit.open && progress > 0.25
     Item {
         id: cardArea
@@ -76,50 +92,51 @@ PanelWindow {
         height: card.height * win.scaleNow
     }
     BackgroundEffect.blurRegion: Region {
-        Region { item: win.blurOn ? cardArea : null; radius: 22 }
+        Region { item: win.blurOn ? cardArea : null; radius: 26 }
         Region { width: 1; height: 1 }   // never empty (see DESIGN.md)
     }
 
     Item {
         id: card
         visible: win.shown
-        width: 340
-        height: body.implicitHeight + 36
+        width: 440
+        height: body.implicitHeight + 48
         x: Math.round(((win.targetScreen?.width ?? 1280) - width) / 2)
         y: Math.round(((win.targetScreen?.height ?? 800) - height) / 2)
         opacity: Math.min(1, win.progress * 2)
         transform: Scale { origin.x: card.width / 2; origin.y: card.height / 2; xScale: win.scaleNow; yScale: win.scaleNow }
 
-        Glass { anchors.fill: parent; radius: 22 }
+        Glass { anchors.fill: parent; radius: 26 }
 
         Column {
             id: body
-            x: 18; y: 18
-            width: card.width - 36
-            spacing: 14
+            x: 24; y: 24
+            width: card.width - 48
+            spacing: 18
 
             Row {
                 width: parent.width
-                spacing: 12
+                spacing: 16
                 IconImage {
                     id: appIcon
                     anchors.verticalCenter: parent.verticalCenter
-                    implicitSize: 40
+                    implicitSize: 52
                     source: win.t?.icon ?? ""
                 }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - appIcon.width - 12
-                    spacing: 2
+                    width: parent.width - appIcon.width - 16
+                    spacing: 3
                     Label {
                         width: parent.width
                         text: `Force quit ${win.t?.name ?? ""}?`
-                        font.pixelSize: Theme.fontSize + 3
+                        font.pixelSize: 19
                         font.weight: Font.DemiBold
                     }
                     Label {
                         width: parent.width
                         secondary: true
+                        font.pixelSize: 14
                         text: win.t?.title ?? ""
                         visible: text !== "" && text !== win.t?.name
                     }
@@ -129,57 +146,88 @@ PanelWindow {
             Label {
                 width: parent.width
                 secondary: true
-                wrapMode: Text.WordWrap
+                font.pixelSize: 14
+                lineHeight: 1.3
+                font.features: { "tnum": 1 }
                 text: {
                     const n = win.t?.windows ?? 1;
-                    return `Kills the whole process (pid ${win.t?.pid ?? "?"})`
-                        + (n > 1 ? `, closing all ${n} of its windows.` : ".")
-                        + " Unsaved work is lost.";
+                    return `PID: ${win.t?.pid ?? "?"}\n${n} open window${n === 1 ? "" : "s"}`;
                 }
             }
 
-            // The confirm hint: [Super] + [Q] again · anything else cancels.
-            Row {
-                spacing: 6
-                Repeater {
-                    model: ["Super", "Q"]
-                    delegate: Row {
-                        required property string modelData
-                        required property int index
-                        spacing: 6
-                        Label {
-                            visible: index > 0
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "+"
-                            color: Colors.surfaceVariantText
-                        }
-                        Rectangle {
-                            width: Math.max(26, cap.implicitWidth + 14)
-                            height: 24
-                            radius: 8
-                            color: Qt.alpha(Colors.error, 0.16)
-                            border.width: 1
-                            border.color: Qt.alpha(Colors.error, 0.5)
-                            Label {
-                                id: cap
-                                anchors.centerIn: parent
-                                text: modelData
-                                color: Colors.error
-                            }
-                        }
-                    }
-                }
-                Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    leftPadding: 2
-                    text: "again to quit"
-                }
+            // Countdown on the left, buttons on the right.
+            Item {
+                width: parent.width
+                height: 40
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     secondary: true
-                    text: "· anything else cancels"
+                    font.pixelSize: 13
+                    font.features: { "tnum": 1 }
+                    text: `Cancels in ${ForceQuit.remaining} s`
+                }
+                Row {
+                    anchors.right: parent.right
+                    spacing: 10
+                    DialogButton {
+                        text: "Cancel"
+                        onActivated: ForceQuit.cancel()
+                    }
+                    DialogButton {
+                        text: "Kill"
+                        hint: "Super + Q"
+                        danger: true
+                        onActivated: ForceQuit.confirm()
+                    }
                 }
             }
+        }
+    }
+
+    component DialogButton: Rectangle {
+        id: btn
+        property string text
+        property string hint: ""
+        property bool danger: false
+        signal activated()
+        width: content.implicitWidth + 32
+        height: 40
+        radius: 20
+        readonly property color fg: danger ? "white" : Colors.surfaceText
+        // A real red for the destructive button (the theme's error role is a pale pink).
+        color: danger ? "#d32f2f" : Qt.alpha(Colors.surfaceText, 0.08)
+        Rectangle {   // state layer
+            anchors.fill: parent
+            radius: parent.radius
+            color: btn.fg
+            opacity: ma.pressed ? 0.16 : ma.containsMouse ? 0.10 : 0
+            Behavior on opacity { NumberAnimation { duration: 110 } }
+        }
+        Row {
+            id: content
+            anchors.centerIn: parent
+            spacing: 8
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: btn.text
+                color: btn.fg
+                font.pixelSize: 15
+                font.weight: Font.DemiBold
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: btn.hint !== ""
+                text: btn.hint
+                color: Qt.alpha(btn.fg, 0.7)
+                font.pixelSize: 13
+            }
+        }
+        MouseArea {
+            id: ma
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: btn.activated()
         }
     }
 }
