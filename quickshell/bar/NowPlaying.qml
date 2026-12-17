@@ -24,9 +24,7 @@ Pill {
 
     // Spectrum bars behind the title; they move to the popout while it's open.
     backdrop: AudioBars {
-        anchors.fill: parent
-        anchors.leftMargin: 8
-        anchors.rightMargin: 8
+        anchors.fill: parent      // edge to edge; the pill clips them to its shape
         maxOpacity: root.open ? 0 : 0.28
     }
 
@@ -104,9 +102,7 @@ Pill {
         onDismissed: Ui.popout = ""
 
         backdrop: AudioBars {
-            anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
+            anchors.fill: parent      // edge to edge; the card clips them to its shape
             anchors.topMargin: 10
             reach: 0.75
             maxOpacity: 0.16
