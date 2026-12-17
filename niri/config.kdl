@@ -93,7 +93,7 @@ environment {
     // Extra fzf options for yazi's zoxide jump (z): Shift+Enter opens the
     // highlighted folder in VS Code and closes the list. (kitty sends
     // Shift+Enter in yazi as Alt+Enter, which fzf knows: see kitty.conf.)
-    YAZI_ZOXIDE_OPTS r#"--bind='alt-enter:execute-silent(code {2..})+abort' --header='shift-enter: open in VS Code'"#
+    YAZI_ZOXIDE_OPTS r#"--bind='alt-enter:execute-silent(~/.config/niri/scripts/code-open.py {2..})+abort' --header='shift-enter: open in VS Code'"#
 }
 
 cursor {

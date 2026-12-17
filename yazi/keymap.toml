@@ -65,7 +65,7 @@ keymap = [
 	{ on = "a",         run = "create",                      desc = "Create a file (ends with / for directories)" },
 	{ on = "A",         run = "bulk_create",                 desc = "Bulk create files" },
 	{ on = "r",         run = "rename --cursor=before_ext",  desc = "Rename selected file(s)" },
-	{ on = "e",         run = "shell -- niri msg action spawn -- code %s", desc = "Open in VS Code" },
+	{ on = "e",         run = "shell -- ~/.config/niri/scripts/code-open.py %s", desc = "Open in VS Code" },
 	{ on = ";",         run = "shell --interactive",         desc = "Run a shell command" },
 	{ on = ":",         run = "shell --block --interactive", desc = "Run a shell command (block until finishes)" },
 	{ on = "!",         run = 'shell "$SHELL" --block',      desc = "Shell here (exit to come back)" },
