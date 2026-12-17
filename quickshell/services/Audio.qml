@@ -35,6 +35,10 @@ Singleton {
     readonly property var recorders: streams
         .filter(n => cls(n) === "Stream/Input/Audio")
         .filter(n => n.properties?.["stream.monitor"] !== "true" && !/monitor|peak/i.test(n.name ?? ""))
+        // Recording what's playing (an output's monitor, e.g. cava for the
+        // bar's spectrum) isn't the microphone.
+        .filter(n => String(n.properties?.["stream.capture.sink"]) !== "true"
+                     && !/\.monitor$/.test(n.properties?.["target.object"] ?? ""))
 
     // Apps using a camera through PipeWire (portal/Firefox/OBS etc.).
     readonly property var cameraStreams: streams.filter(n => cls(n) === "Stream/Input/Video")
