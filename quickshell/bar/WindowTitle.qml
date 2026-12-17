@@ -284,6 +284,9 @@ Item {
                 x: cell.iconX + root.iconSize + 7
                 width: cell.labelW
                 anchors.verticalCenter: parent.verticalCenter
+                // Inter's line box sits the capitals high; this centers them
+                // (measured on screen: 1.5 device px at 1.75x).
+                anchors.verticalCenterOffset: 0.86
                 text: cell.name
                 elide: Text.ElideRight
                 color: Colors.surfaceText
@@ -396,6 +399,7 @@ Item {
             id: searchLabel
             x: (Theme.pillHeight - root.iconSize) / 2 + root.iconSize + 7
             anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: 0.86   // as the window names
             text: "Search"
             color: Colors.surfaceText
             font.family: Theme.font
