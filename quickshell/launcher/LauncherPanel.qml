@@ -58,6 +58,7 @@ PanelWindow {
             if (Launcher.open) {
                 input.text = "";
                 list.currentIndex = 0;
+                win.resetPointer();
                 pillFilm.capture();
                 input.forceActiveFocus();
             }
@@ -65,6 +66,20 @@ PanelWindow {
         function onSearchRequested(text) { Launcher.mode = "apps"; input.text = text; }
         function onModeChanged() { list.currentIndex = 0; }
         function onResultsChanged() { list.currentIndex = 0; list.positionViewAtBeginning(); }
+    }
+
+    // The mouse only picks a row once it really moves: rows that open or
+    // slide under a still pointer (opening, typing) report hover too.
+    // lastPointer is where the pointer was last seen, in window coords.
+    property bool pointerMoved: false
+    property point lastPointer: Qt.point(-1, -1)
+    function resetPointer() { pointerMoved = false; lastPointer = Qt.point(-1, -1); }
+    function pointerAt(p) {
+        const seen = lastPointer.x >= 0;
+        const moved = seen && (Math.abs(p.x - lastPointer.x) > 1 || Math.abs(p.y - lastPointer.y) > 1);
+        lastPointer = p;
+        if (moved) pointerMoved = true;
+        return pointerMoved;
     }
 
     function activate(i, reveal) {
@@ -270,6 +285,10 @@ PanelWindow {
                         return;
                     }
                     Launcher.query = text;
+                    // Every keystroke: back to the top, mouse ignored until it moves.
+                    list.currentIndex = 0;
+                    list.positionViewAtBeginning();
+                    win.pointerMoved = false;
                 }
 
                 Text {
@@ -410,7 +429,7 @@ PanelWindow {
                         anchors.fill: parent
                         radius: 14
                         color: Colors.secondaryContainer
-                        opacity: row.current ? Theme.glassTileOpacity : rowMouse.containsMouse ? 0.25 : 0
+                        opacity: row.current ? Theme.glassTileOpacity : rowMouse.containsMouse && win.pointerMoved ? 0.25 : 0
                         Behavior on opacity { enabled: row.settled; NumberAnimation { duration: 110 } }
                     }
 
@@ -485,7 +504,9 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: m => win.activate(row.index, m.modifiers & (Qt.ShiftModifier | Qt.ControlModifier))
-                        onPositionChanged: list.currentIndex = row.index
+                        onPositionChanged: m => {
+                            if (win.pointerAt(mapToItem(null, m.x, m.y))) list.currentIndex = row.index;
+                        }
                     }
                 }
             }
