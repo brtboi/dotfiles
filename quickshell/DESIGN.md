@@ -226,7 +226,7 @@ terminals). Clipboard history is cliphist, fed by niri's startup
 `wl-paste --watch cliphist store`. Emoji use Noto Color Emoji (the Pixel look). Tabs run clipboard → emoji → math & symbols; Home / End switch them (the tab underline stretches as it slides: SlidingUnderline; the selected icon fills, without animating: Qt's own rasterizer leaves gaps in filled Material glyphs, so MaterialIcon draws filled ones with FreeType). Shift+arrows jump a section; the bottom section bar (emoji and symbols) follows the highlighted cell. Grid emoji are drawn at 52px and scaled 0.5: at 1.75x Qt draws small Noto flags shrunken and off-center. Emoji names are their :shortcode: as words. Emoji carry gemoji :shortcodes: (services/shortcodes.js) for search and the footer, and the panel can be dragged by any empty spot.
 
 **Workspace names** may carry a hidden suffix (U+2063 + tag) from
-`niri/scripts/ws-sync`, which pairs the external monitor's workspaces with
+`niri/scripts/ws-sync.py`, which pairs the external monitor's workspaces with
 the laptop's. `services/Niri.qml` strips it, so UI code only sees the
 visible name; don't read raw niri workspace names elsewhere.
 
@@ -276,9 +276,9 @@ a layer surface between monitors triggers the Qt Wayland
 
 - `qs` hot-reloads, but new files need a restart, and a reload can hit a
   Qt Wayland segfault (`surface_enter`). niri runs it through
-  `niri/scripts/qs-supervise`, which restarts it after a crash. To restart
+  `niri/scripts/qs-supervise.sh`, which restarts it after a crash. To restart
   by hand without parenting it to your terminal:
-  `pkill -x qs; niri msg action spawn -- ~/.config/niri/scripts/qs-supervise`.
+  `pkill -x qs; niri msg action spawn -- ~/.config/niri/scripts/qs-supervise.sh`.
 - Open things via IPC and screenshot with
   `niri msg action screenshot-screen --path <scratch>/x.png` (never into or
   out of `~/Pictures/Screenshots`).

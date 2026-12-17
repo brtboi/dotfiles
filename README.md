@@ -19,8 +19,8 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
 |----------------------|---------------------------------------------------------|
 | `niri/config.kdl`    | compositor settings (input, gaps, autostart, theme env) |
 | `niri/binds.kdl`     | all key bindings (included from config.kdl)             |
-| `niri/scripts/niri-snap` | Super+Shift+J/L/I/K snap sizing                     |
-| `niri/scripts/niri-apps` | Super+D duplicate, Super+Shift+T reopen             |
+| `niri/scripts/niri-snap.py` | Super+Shift+J/L/I/K snap sizing                     |
+| `niri/scripts/niri-apps.py` | Super+D duplicate, Super+Shift+T reopen             |
 | `keyd/default.conf`  | Caps nav layer + "tap Super" → launcher (`./install.sh --keyd`) |
 | `quickshell`        | bar, launcher, control center, notifications, lock screen |
 | `kitty`, `yazi`      | terminal, file manager (Mod+Y)                          |

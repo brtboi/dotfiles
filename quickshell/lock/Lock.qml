@@ -6,7 +6,7 @@ import QtQuick
 import "../services"
 
 // Session lock (ext-session-lock) with PAM auth. Lock with:
-//   qs ipc call lock lock          (niri/scripts/lock wraps this and starts qs if needed)
+//   qs ipc call lock lock          (niri/scripts/lock.sh wraps this and starts qs if needed)
 //   qs ipc call lock preview       (shows the UI for 8s WITHOUT locking, for styling)
 //
 // If this shell ever crashes while locked, niri keeps the screen locked
@@ -14,7 +14,7 @@ import "../services"
 // $XDG_RUNTIME_DIR (present while locked) makes the new shell lock again
 // right away. If that ever fails, recover from a TTY (Ctrl+Alt+F3), then
 // switch back and unlock:
-//   WAYLAND_DISPLAY=wayland-1 ~/.config/niri/scripts/lock
+//   WAYLAND_DISPLAY=wayland-1 ~/.config/niri/scripts/lock.sh
 Scope {
     id: root
 

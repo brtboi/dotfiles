@@ -2,8 +2,8 @@
 # Step the focused column's width up or down a ladder of sizes, clamped at
 # both ends (unlike switch-preset-column-width, which wraps). Only the
 # focused column changes.
-#   column-size bigger|smaller   1/3 -> 1/2 -> 2/3 -> full
-#   column-size grow|shrink      1/3 -> 1/2 -> full
+#   column-size.py bigger|smaller   1/3 -> 1/2 -> 2/3 -> full
+#   column-size.py grow|shrink      1/3 -> 1/2 -> full
 import json, subprocess, sys
 
 mode = sys.argv[1] if len(sys.argv) > 1 else ""
@@ -12,7 +12,7 @@ if mode in ("bigger", "smaller"):
 elif mode in ("grow", "shrink"):
     STEPS = [1 / 3, 1 / 2, 1.0]
 else:
-    sys.exit("usage: column-size bigger|smaller|grow|shrink")
+    sys.exit("usage: column-size.py bigger|smaller|grow|shrink")
 
 def niri(*args):
     return subprocess.run(["niri", "msg", *args], capture_output=True, text=True).stdout

@@ -198,13 +198,13 @@ Singleton {
         const ipc = /^spawn "qs" "ipc" "call" "([^"]+)" "([^"]+)"/.exec(action);
         if (ipc) return ipcTitles[`${ipc[1]} ${ipc[2]}`] ?? `Shell: ${ipc[1]} ${ipc[2]}`;
         if (action === 'spawn "true"') return "Nothing (swallowed)";
-        const script = /scripts\/([\w-]+) (\w+)/.exec(action);
+        const script = /scripts\/([\w-]+)(?:\.\w+)? (\w+)/.exec(action);
         if (script) {
             const names = { "niri-snap": "Snap", "column-size": "Window size", "niri-apps": "App" };
             return `${names[script[1]] ?? script[1]} ${script[2]}`;
         }
         const sp = /^spawn(?:-sh)? "([^"]+)"/.exec(action);
-        if (sp) return `Run ${sp[1].split(" ")[0].split("/").pop()}`;
+        if (sp) return `Run ${sp[1].split(" ")[0].split("/").pop().replace(/\.(sh|py)$/, "")}`;
         const [verb, ...args] = action.split(" ");
         return verb.replace(/-/g, " ") + (args.length ? " " + args.join(" ").replace(/"/g, "") : "");
     }

@@ -152,7 +152,7 @@ Singleton {
             Qt.callLater(userAction);
 
         if (ev.WorkspacesChanged) {
-            // niri/scripts/ws-sync gives workspaces hidden names
+            // niri/scripts/ws-sync.py gives workspaces hidden names
             // ("visible⁣tag") to keep monitors paired; show only the part
             // before the marker (empty → the workspace number).
             workspaces = ev.WorkspacesChanged.workspaces

@@ -502,7 +502,7 @@ ColumnLayout {
         ActionButton {
             icon: "lock"
             label: "Lock"
-            onActivated: { root.host.close(); Quickshell.execDetached(["sh", "-c", "~/.config/niri/scripts/lock"]); }
+            onActivated: { root.host.close(); Quickshell.execDetached(["sh", "-c", "~/.config/niri/scripts/lock.sh"]); }
         }
         ActionButton {
             icon: "screenshot_region"
@@ -512,7 +512,7 @@ ColumnLayout {
         ActionButton {
             icon: "colorize"
             label: "Color"
-            onActivated: { root.host.close(); Quickshell.execDetached(["sh", "-c", "sleep 0.3; ~/.config/niri/scripts/pick-color"]); }
+            onActivated: { root.host.close(); Quickshell.execDetached(["sh", "-c", "sleep 0.3; ~/.config/niri/scripts/pick-color.sh"]); }
         }
         ActionButton {
             icon: "settings"

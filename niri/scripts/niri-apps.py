@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """App helpers for niri.
 
-  niri-apps watch       run at startup: remember the app of every closed window
-  niri-apps reopen      relaunch the app of the most recently closed window
-  niri-apps duplicate   open a new window of the focused app, to its right,
+  niri-apps.py watch       run at startup: remember the app of every closed window
+  niri-apps.py reopen      relaunch the app of the most recently closed window
+  niri-apps.py duplicate   open a new window of the focused app, to its right,
                         with the same column width
 
 Apps are relaunched from their .desktop entry (preferring a "new window"

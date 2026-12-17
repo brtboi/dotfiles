@@ -17,8 +17,8 @@ binds {
     Mod+Return hotkey-overlay-title="Terminal (kitty)" { spawn "kitty"; }
     Mod+E      hotkey-overlay-title="Files (Dolphin)" { spawn "dolphin"; }
     Mod+Y      hotkey-overlay-title="Files (yazi)" { spawn "kitty" "--class" "yazi" "-e" "zsh" "-ic" "y"; }  // via the `y` shell function (cd-on-quit, kitty tag)
-    Mod+D      hotkey-overlay-title="Duplicate window (new window of this app, to the right)" { spawn-sh "~/.config/niri/scripts/niri-apps duplicate"; }
-    Mod+Shift+T hotkey-overlay-title="Reopen last closed app" { spawn-sh "~/.config/niri/scripts/niri-apps reopen"; }
+    Mod+D      hotkey-overlay-title="Duplicate window (new window of this app, to the right)" { spawn-sh "~/.config/niri/scripts/niri-apps.py duplicate"; }
+    Mod+Shift+T hotkey-overlay-title="Reopen last closed app" { spawn-sh "~/.config/niri/scripts/niri-apps.py reopen"; }
 
     // ---------- Shell (quickshell) ----------
     Mod+A repeat=false hotkey-overlay-title="Control center (arrows, Enter, Esc)" { spawn "qs" "ipc" "call" "cc" "toggle"; }
@@ -47,14 +47,14 @@ binds {
     Mod+Alt+End   hotkey-overlay-title="Move column to external monitor" { move-column-to-monitor-right; }
 
     // ---------- Snap sizing (Shift+J/L horizontal, Shift+I/K vertical; arrows too) ----------
-    Mod+Shift+J hotkey-overlay-title="Window smaller: full → ⅔ → ½ → ⅓" { spawn-sh "~/.config/niri/scripts/column-size smaller"; }
-    Mod+Shift+L hotkey-overlay-title="Window bigger: ⅓ → ½ → ⅔ → full" { spawn-sh "~/.config/niri/scripts/column-size bigger"; }
-    Mod+Shift+I hotkey-overlay-title="Snap ↑: bottom½ → full → top½" { spawn-sh "~/.config/niri/scripts/niri-snap up"; }
-    Mod+Shift+K hotkey-overlay-title="Snap ↓: top½ → full → bottom½" { spawn-sh "~/.config/niri/scripts/niri-snap down"; }
-    Mod+Shift+Left  hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap left"; }
-    Mod+Shift+Right hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap right"; }
-    Mod+Shift+Up    hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap up"; }
-    Mod+Shift+Down  hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap down"; }
+    Mod+Shift+J hotkey-overlay-title="Window smaller: full → ⅔ → ½ → ⅓" { spawn-sh "~/.config/niri/scripts/column-size.py smaller"; }
+    Mod+Shift+L hotkey-overlay-title="Window bigger: ⅓ → ½ → ⅔ → full" { spawn-sh "~/.config/niri/scripts/column-size.py bigger"; }
+    Mod+Shift+I hotkey-overlay-title="Snap ↑: bottom½ → full → top½" { spawn-sh "~/.config/niri/scripts/niri-snap.py up"; }
+    Mod+Shift+K hotkey-overlay-title="Snap ↓: top½ → full → bottom½" { spawn-sh "~/.config/niri/scripts/niri-snap.py down"; }
+    Mod+Shift+Left  hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap.py left"; }
+    Mod+Shift+Right hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap.py right"; }
+    Mod+Shift+Up    hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap.py up"; }
+    Mod+Shift+Down  hotkey-overlay-title=null { spawn-sh "~/.config/niri/scripts/niri-snap.py down"; }
 
     // ---------- Columns by number (Super+N), workspaces (Super+Shift+N) ----------
     Mod+1 hotkey-overlay-title="Super+1…9: go to column N" { focus-column 1; }
@@ -111,7 +111,7 @@ binds {
     Mod+F       hotkey-overlay-title="Maximize column" { maximize-column; }
     Mod+Shift+F hotkey-overlay-title="Fullscreen" { fullscreen-window; }
     Mod+Shift+O hotkey-overlay-title="Window full width" { set-column-width "100%"; }
-    Mod+Shift+U hotkey-overlay-title="Shrink window full → ½ → ⅓" { spawn-sh "~/.config/niri/scripts/column-size shrink"; }
+    Mod+Shift+U hotkey-overlay-title="Shrink window full → ½ → ⅓" { spawn-sh "~/.config/niri/scripts/column-size.py shrink"; }
     Mod+C       hotkey-overlay-title="Center column" { center-column; }
     Mod+G       hotkey-overlay-title="Float / tile window" { toggle-window-floating; }
     Mod+Minus   hotkey-overlay-title=null { set-column-width "-10%"; }
@@ -144,7 +144,7 @@ binds {
     Mod+MouseMiddle hotkey-overlay-title=null { spawn "true"; }
 
     // ---------- Session ----------
-    Mod+Alt+L   hotkey-overlay-title="Lock screen" { spawn-sh "~/.config/niri/scripts/lock"; }
+    Mod+Alt+L   hotkey-overlay-title="Lock screen" { spawn-sh "~/.config/niri/scripts/lock.sh"; }
     Mod+Escape  allow-inhibiting=false hotkey-overlay-title=null { toggle-keyboard-shortcuts-inhibit; }
     Mod+Shift+E hotkey-overlay-title="Log out of niri" { quit; }
 }

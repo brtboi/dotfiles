@@ -7,8 +7,8 @@
 # Ctrl+Return = terminal, Ctrl+Alt+Left/Right = move column,
 # Ctrl+Alt+Up/Down = move window to the workspace above/below.
 #
-#   niri-try               the installed fork (~/.local/bin/niri)
-#   niri-try /path/niri    another build, e.g. ~/src/niri/target/release/niri
+#   niri-try.sh               the installed fork (~/.local/bin/niri)
+#   niri-try.sh /path/niri    another build, e.g. ~/src/niri/target/release/niri
 set -eu
 dir="$HOME/.config/niri"
 cfg="${XDG_RUNTIME_DIR:-/tmp}/niri-try.kdl"

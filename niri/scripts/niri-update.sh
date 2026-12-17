@@ -1,9 +1,9 @@
 #!/bin/sh
 # Rebuild the niri fork and install it to ~/.local/bin (used from the next
-# login on, via niri-launch).
+# login on, via niri-launch.sh).
 #
-#   niri-update            rebuild branch "mine" as it is
-#   niri-update v26.10     first move my commits onto that upstream release
+#   niri-update.sh            rebuild branch "mine" as it is
+#   niri-update.sh v26.10     first move my commits onto that upstream release
 #
 # The fork: ~/src/niri, branch "mine" = an upstream release tag + my commits.
 # Remotes: origin = github.com/brtboi/niri, upstream = github.com/niri-wm/niri.
@@ -20,12 +20,12 @@ if [ $# -gt 0 ]; then
     if ! git rebase --onto "$1" "$base" mine; then
         echo
         echo "Conflicts moving onto $1. Fix them in $src, 'git rebase --continue',"
-        echo "then run niri-update again (no argument)."
+        echo "then run niri-update.sh again (no argument)."
         exit 1
     fi
     base="$1"
 elif [ "$newest" != "$base" ]; then
-    echo "note: on $base; upstream's newest release is $newest (niri-update $newest)"
+    echo "note: on $base; upstream's newest release is $newest (niri-update.sh $newest)"
 fi
 
 cargo build --release

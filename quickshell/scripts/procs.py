@@ -34,7 +34,7 @@ ME = os.getuid()
 
 FLATPAK = re.compile(r"app-flatpak-(.+?)-\d+\.scope$")
 SESSION_SVC = {"niri.service"}
-TREE_STOP = {"niri", "sh", "bash", "qs-supervise"}   # parents that don't own their children
+TREE_STOP = {"niri", "sh", "bash", "qs-supervise", "qs-supervise.sh"}   # parents that don't own their children
 
 
 def read_procs():

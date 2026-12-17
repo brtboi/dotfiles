@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Snap-style resizing for niri's scrolling layout.
 
-  niri-snap left|right   walk the focused window through
+  niri-snap.py left|right   walk the focused window through
                          L¼ L⅓ L½ FULL R½ R⅓ R¼
                          (L = window on the left side of the screen, the column
                          to its right fills the rest; R = mirror image).
-  niri-snap up|down      walk the focused window through TOP½ FULL BOTTOM½.
+  niri-snap.py up|down      walk the focused window through TOP½ FULL BOTTOM½.
                          Going to a half pulls the column on the right into
                          this column to fill the other half; going to FULL
                          pushes that window back out to the right.

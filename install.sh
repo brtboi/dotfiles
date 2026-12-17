@@ -28,7 +28,7 @@ link() {
 
 for d in niri waybar fuzzel quickshell kitty yazi; do link "$d"; done
 
-# niri.service runs niri/scripts/niri-launch (the fork if built, else Fedora's).
+# niri.service runs niri/scripts/niri-launch.sh (the fork if built, else Fedora's).
 mkdir -p "$HOME/.config/systemd/user"
 ln -sfn "$DIR/systemd/niri.service.d" "$HOME/.config/systemd/user/niri.service.d"
 

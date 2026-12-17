@@ -69,9 +69,9 @@ layout {
 }
 
 // ---- Autostart (niri only; none of this runs in KDE) ----
-spawn-sh-at-startup "~/.config/niri/scripts/qs-supervise"  // quickshell bar, restarted if it crashes (~/.config/quickshell); waybar config kept as fallback
-spawn-sh-at-startup "~/.config/niri/scripts/niri-apps watch"  // for Super+Shift+T
-spawn-sh-at-startup "~/.config/niri/scripts/ws-sync"  // external monitor mirrors the laptop's workspaces
+spawn-sh-at-startup "~/.config/niri/scripts/qs-supervise.sh"  // quickshell bar, restarted if it crashes (~/.config/quickshell); waybar config kept as fallback
+spawn-sh-at-startup "~/.config/niri/scripts/niri-apps.py watch"  // for Super+Shift+T
+spawn-sh-at-startup "~/.config/niri/scripts/ws-sync.py"  // external monitor mirrors the laptop's workspaces
 spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
 // Unlock the KDE wallet (the secret service: doppler, gh, Slack...) with the
 // login password. PAM starts ksecretd at login, but it waits for this
@@ -83,7 +83,7 @@ spawn-at-startup "sh" "-c" "command -v cliphist >/dev/null && exec wl-paste --wa
 // Wallpaper: drop an image at ~/.config/niri/wallpaper.png (falls back to a solid color)
 spawn-sh-at-startup "swaybg -m fill -i ~/.config/niri/wallpaper.png || swaybg -c '#1e1e2e'"
 // Lock after 10 min idle, screens off after 15, lock before sleep
-spawn-sh-at-startup "swayidle -w timeout 600 '~/.config/niri/scripts/lock' timeout 900 'niri msg action power-off-monitors' before-sleep '~/.config/niri/scripts/lock'"
+spawn-sh-at-startup "swayidle -w timeout 600 '~/.config/niri/scripts/lock.sh' timeout 900 'niri msg action power-off-monitors' before-sleep '~/.config/niri/scripts/lock.sh'"
 
 // xwayland-satellite is picked up automatically when installed.
 

@@ -35,7 +35,7 @@ ColumnLayout {
             anchors.margins: 6
             spacing: 2
 
-            ListRow { width: parent.width; icon: "lock"; title: "Lock"; onActivated: root.run(["sh", "-c", "~/.config/niri/scripts/lock"]) }
+            ListRow { width: parent.width; icon: "lock"; title: "Lock"; onActivated: root.run(["sh", "-c", "~/.config/niri/scripts/lock.sh"]) }
             ListRow { width: parent.width; icon: "bedtime"; title: "Sleep"; onActivated: root.run(["systemctl", "suspend"]) }
             ListRow { width: parent.width; icon: "logout"; title: "Log Out"; onActivated: root.run(["niri", "msg", "action", "quit", "--skip-confirmation"]) }
             ListRow { width: parent.width; icon: "restart_alt"; title: "Restart"; onActivated: root.run(["systemctl", "reboot"]) }
