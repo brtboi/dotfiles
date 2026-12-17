@@ -506,7 +506,7 @@ ColumnLayout {
         }
         ActionButton {
             icon: "screenshot_region"
-            label: "Screenshot"
+            label: "Capture"
             onActivated: Snip.show(350)
         }
         ActionButton {
