@@ -8,7 +8,7 @@ sort_dir_first = true
 linemode       = "size"
 show_hidden    = false
 scrolloff      = 5
-# kitty recognises yazi windows by this title (see kitty.conf: Shift+Enter).
+# Window title while yazi is in front.
 title_format   = "Yazi: {cwd}"
 
 [preview]
