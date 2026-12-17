@@ -10,7 +10,7 @@ Singleton {
     readonly property int iconSize: 16
     readonly property int gap: 6
     readonly property int edgeMargin: 8
-    readonly property string font: "Inter"
+    readonly property string font: "Segoe UI Variable Text"   // Windows 11's UI font; static weights from fonts/segoe-variable-statics.py
     readonly property int fontSize: 12
     readonly property int subtextSize: 11
 
