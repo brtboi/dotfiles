@@ -138,6 +138,18 @@ window-rule {
     clip-to-geometry true
 }
 
+// kitty is slightly see-through (background_opacity in kitty.conf): blur
+// the wallpaper behind it. Xray (the default with blur) blurs the wallpaper
+// once and reuses it, so it's cheap. No focus-ring fill behind it, or the
+// ring's color would tint the see-through background.
+window-rule {
+    match app-id="^kitty$"
+    draw-border-with-background false
+    background-effect {
+        blur true
+    }
+}
+
 window-rule {
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"
     open-floating true
