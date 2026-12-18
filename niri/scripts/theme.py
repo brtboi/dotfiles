@@ -4,6 +4,10 @@
   theme.py apply IMAGE     write the colors
   theme.py preview IMAGE   print the shell's colors.json for IMAGE (for the
                            wallpaper picker's live preview), write nothing
+  theme.py clear           back to the shell's built-in colors
+
+Turned off ("Colors from wallpaper" in Settings: "wallpaper.colors" false
+in ~/.config/niri/settings.json), apply clears and preview prints {}.
 
 The wallpaper recolors just two things; every app keeps its own colors:
 
@@ -108,7 +112,22 @@ layout {{
 """)
 
 
+def enabled():
+    try:
+        return json.loads((HOME / ".config/niri/settings.json").read_text()).get("wallpaper.colors", True)
+    except (OSError, ValueError):
+        return True
+
+
+def clear():
+    for f in (HOME / ".cache/quickshell/colors.json", OUT / "niri.kdl"):
+        f.unlink(missing_ok=True)
+
+
 def apply(image):
+    if not enabled():
+        clear()
+        return
     c = matugen(image)
     for w in (shell, niri):
         try:
@@ -118,10 +137,13 @@ def apply(image):
 
 
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == "clear":
+        clear()
+        return
     if len(sys.argv) < 3 or sys.argv[1] not in ("apply", "preview"):
         sys.exit(__doc__)
     if sys.argv[1] == "preview":
-        print(shell_json(matugen(sys.argv[2])))
+        print(shell_json(matugen(sys.argv[2])) if enabled() else "{}")
     else:
         apply(sys.argv[2])
 

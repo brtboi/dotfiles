@@ -87,8 +87,8 @@ spawn-at-startup "sh" "-c" "command -v cliphist >/dev/null && exec wl-paste --wa
 // Wallpaper: the shell draws it (Mod+Shift+W / Mod+B to pick); this only makes
 // sure the per-screen renders and the theme exist.
 spawn-sh-at-startup "~/.config/niri/scripts/wallpaper.py restore"
-// Lock after 10 min idle, screens off after 15, lock before sleep
-spawn-sh-at-startup "swayidle -w timeout 600 '~/.config/niri/scripts/lock.sh' timeout 900 'niri msg action power-off-monitors' before-sleep '~/.config/niri/scripts/lock.sh'"
+// Lock and screen-off timers (Settings > Power), lock before sleep.
+spawn-sh-at-startup "~/.config/quickshell/scripts/settings.py idle"  // swayidle with the timeouts from Settings (default: lock 10 min, screens off 15)
 
 // xwayland-satellite is picked up automatically when installed.
 
@@ -148,6 +148,12 @@ window-rule {
     background-effect {
         blur true
     }
+}
+
+// The shell's Settings app (Super+I) floats, centered, like a settings window.
+window-rule {
+    match app-id=r#"^org\.quickshell$"# title="^Settings$"
+    open-floating true
 }
 
 window-rule {
@@ -225,3 +231,7 @@ gestures {
         off
     }
 }
+
+// Settings app (quickshell/settings/): touchpad, mouse, keyboard. Last, so
+// its values win; generated from niri/settings.json.
+include optional=true "settings.kdl"

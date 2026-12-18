@@ -1,3 +1,6 @@
 *.bak.*
 __pycache__/
 .vscode
+# Settings app state (machine-local)
+niri/settings.json
+niri/settings.kdl
