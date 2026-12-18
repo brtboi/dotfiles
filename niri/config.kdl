@@ -80,7 +80,8 @@ spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
 spawn-at-startup "/usr/libexec/pam_kwallet_init"
 // Clipboard history for Super+V (the picker reads it with `cliphist list`).
 spawn-at-startup "sh" "-c" "command -v cliphist >/dev/null && exec wl-paste --watch cliphist store"
-// Wallpaper: the one picked with Mod+Shift+W (scripts/wallpaper.py runs swaybg).
+// Wallpaper: the shell draws it (Mod+Shift+W / Mod+B to pick); this only makes
+// sure the per-screen renders and the theme exist, and stops any swaybg.
 spawn-sh-at-startup "~/.config/niri/scripts/wallpaper.py restore"
 // Lock after 10 min idle, screens off after 15, lock before sleep
 spawn-sh-at-startup "swayidle -w timeout 600 '~/.config/niri/scripts/lock.sh' timeout 900 'niri msg action power-off-monitors' before-sleep '~/.config/niri/scripts/lock.sh'"

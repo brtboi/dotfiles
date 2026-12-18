@@ -242,7 +242,13 @@ exactly as it will be set; a frosted strip of thumbnails sits at the
 bottom (its blur is a MultiEffect over the preview, because niri's blur
 can't see inside our own opaque surface). Left/Right crossfade, drag moves
 the crop, scroll zooms it around the pointer (1–4x), R resets, Enter sets.
-The strip fades while you drag. Crops are `{x, y, zoom}` (center as a
+The strip fades while you drag. The wallpaper itself is ours too
+(`overlays/WallpaperLayer.qml`, a background layer per screen, no swaybg):
+Enter switches it at once under the picker, which fades out (220 ms) as
+soon as the background has drawn it (`Wallpaper.shown`); elsewhere it
+crossfades (450 ms). It swaps to wallpaper.py's screen-sized render when
+that's written (same picture, instant). A slot only fades in after its own
+new image has loaded, never with the stale one it still holds. Crops are `{x, y, zoom}` (center as a
 fraction of the image); `Wallpaper.box()` and `wallpaper.py`'s
 `crop_box()` must stay the same math. While browsing, `Colors.preview`
 recolors the shell from the highlighted image (theme.py preview); the

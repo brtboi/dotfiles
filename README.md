@@ -66,8 +66,8 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
 ## Notes
 
 - Wallpaper & theme: put images in `~/Pictures/Wallpapers` and pick with
-  Super+Shift+W. `niri/scripts/wallpaper.py` renders the crop per screen for
-  swaybg (crops and the choice live in `~/.local/state/wallpaper.json`), and
+  Super+Shift+W. the shell draws it (`overlays/WallpaperLayer.qml`, so switching
+  is instant), and `niri/scripts/wallpaper.py` keeps per-screen renders (crops and the choice live in `~/.local/state/wallpaper.json`), and
   `niri/scripts/theme.py` recolors from it with matugen (`dnf install
   matugen`): the shell, niri's focus ring, kitty (and so the shell prompt,
   fzf, eza), yazi, KDE/Qt apps, GTK apps and Firefox (via the

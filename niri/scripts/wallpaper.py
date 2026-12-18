@@ -1,27 +1,32 @@
 #!/usr/bin/env python3
-"""Wallpaper: crop, render per screen, show with swaybg, theme from it.
+"""Wallpaper state, per-screen renders, and the theme.
 
   wallpaper.py apply PATH [X Y ZOOM]   set PATH (crop center X,Y in 0..1 of
                                        the image, ZOOM >= 1), remember the
-                                       crop, recolor everything (theme.py)
-  wallpaper.py restore                 at login: show the saved wallpaper
+                                       crop, render it, recolor everything
+  wallpaper.py restore                 at login: make sure the renders and
+                                       the theme exist
   wallpaper.py crop PATH X Y ZOOM      only remember a crop
+
+The shell draws the wallpaper itself (quickshell/overlays/WallpaperLayer.qml,
+a background layer per screen), so changing it is instant: it shows the
+original image with the crop right away, then swaps to the render made
+here once it's written (same pixels, a quarter of the memory). A static
+image costs nothing once drawn, like swaybg did.
 
 The crop is the screen-shaped window "cover" would show, shrunk by ZOOM and
 moved so its center is at (X, Y), kept inside the image. Each screen gets
 its own render at its pixel size (other aspect ratios keep the same center
-and zoom). The picker (quickshell/overlays/WallpaperPicker.qml) does the
-same math to preview it.
+and zoom). services/Wallpaper.qml's box() is the same math.
 
-swaybg draws once and then sleeps, the cheapest option on battery. To swap,
-a new swaybg starts and the old one is stopped once it has drawn.
-
-State: ~/.local/state/wallpaper.json  {"current": path, "crops": {path: {x, y, zoom}}}
-Renders: ~/.cache/wallpaper/<output>.jpg
+State: ~/.local/state/wallpaper.json
+  {"current": path, "crops": {path: {x, y, zoom}},
+   "renders": {output: {"file": ..., "src": path, "crop": {...}}}}
+Renders: ~/.cache/wallpaper/<output>-<n>.jpg (a new name each time, so the
+shell sees the change; old ones are deleted).
 """
 import json
 import os
-import signal
 import subprocess
 import sys
 import time
@@ -30,15 +35,19 @@ from pathlib import Path
 HOME = Path.home()
 STATE = HOME / ".local/state/wallpaper.json"
 CACHE = HOME / ".cache/wallpaper"
-FALLBACK_COLOR = "#111418"
 THEME = Path(__file__).with_name("theme.py")
+NO_CROP = {"x": 0.5, "y": 0.5, "zoom": 1.0}
 
 
 def load_state():
     try:
-        return json.loads(STATE.read_text())
+        s = json.loads(STATE.read_text())
     except (OSError, ValueError):
-        return {"current": None, "crops": {}}
+        s = {}
+    s.setdefault("current", None)
+    s.setdefault("crops", {})
+    s.setdefault("renders", {})
+    return s
 
 
 def save_state(state):
@@ -86,6 +95,7 @@ def render(path, crop, outs):
     from PIL import Image, ImageOps
     CACHE.mkdir(parents=True, exist_ok=True)
     files = {}
+    stamp = time.time_ns() // 1_000_000
     with Image.open(path) as src:
         # Full-size JPEG decodes (the 10800 px galaxy) are slow; let libjpeg
         # downscale while decoding (by 2/4/8) when the crop still comes out
@@ -98,51 +108,34 @@ def render(path, crop, outs):
         for name, ow, oh in outs:
             box = crop_box(img.width, img.height, ow, oh, crop["x"], crop["y"], crop["zoom"])
             out = img.resize((ow, oh), Image.LANCZOS, box=box)
-            f = CACHE / f"{name}.jpg"
+            f = CACHE / f"{name}-{stamp}.jpg"
             tmp = CACHE / f".{name}.tmp.jpg"
             out.save(tmp, quality=93)
             tmp.replace(f)
-            files[name] = f
+            files[name] = str(f)
     return files
 
 
-def swaybg(files):
-    """Start swaybg on `files`, then stop the old one(s) once it has drawn."""
-    old = [int(p) for p in subprocess.run(["pgrep", "-x", "-u", str(os.getuid()), "swaybg"],
-                                          capture_output=True, text=True).stdout.split()]
-    if files:
-        # '*' covers screens plugged in later (they get the first render).
-        args = ["swaybg", "-o", "*", "-i", str(next(iter(files.values()))), "-m", "fill"]
-        for name, f in files.items():
-            args += ["-o", name, "-i", str(f), "-m", "fill"]
-    else:
-        args = ["swaybg", "-c", FALLBACK_COLOR]
-    subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, start_new_session=True)
-    if old:
-        time.sleep(0.6)   # new layer surface drawn under the old one
-        for p in old:
-            try:
-                os.kill(p, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
+def cleanup(state):
+    keep = {r["file"] for r in state["renders"].values()}
+    for f in CACHE.glob("*.jpg"):
+        if str(f) not in keep:
+            f.unlink(missing_ok=True)
 
 
-def parse_crop(args):
-    if len(args) >= 3:
-        return {"x": float(args[0]), "y": float(args[1]), "zoom": float(args[2])}
-    return None
+def stop_swaybg():
+    """swaybg drew the wallpaper before the shell did; it would sit under it."""
+    subprocess.run(["pkill", "-x", "-u", str(os.getuid()), "swaybg"], capture_output=True)
 
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "restore"
     state = load_state()
-    state.setdefault("crops", {})
 
     if cmd in ("apply", "crop"):
         path = os.path.abspath(os.path.expanduser(sys.argv[2]))
-        crop = parse_crop(sys.argv[3:])
-        if crop:
+        if len(sys.argv) >= 6:
+            crop = {"x": float(sys.argv[3]), "y": float(sys.argv[4]), "zoom": float(sys.argv[5])}
             if crop["zoom"] <= 1.0001 and abs(crop["x"] - 0.5) < 1e-4 and abs(crop["y"] - 0.5) < 1e-4:
                 state["crops"].pop(path, None)
             else:
@@ -153,25 +146,26 @@ def main():
         if cmd == "crop":
             return
 
-    path = state.get("current")
+    stop_swaybg()
+    path = state["current"]
     if not path or not os.path.exists(path):
-        swaybg({})
         return
-    crop = state["crops"].get(path, {"x": 0.5, "y": 0.5, "zoom": 1.0})
+    crop = state["crops"].get(path, NO_CROP)
     outs = outputs()
-    if cmd == "restore":
-        # Reuse yesterday's renders unless the image or crop changed since.
-        files = {n: CACHE / f"{n}.jpg" for n, _, _ in outs}
-        stamp = max(os.path.getmtime(path), os.path.getmtime(STATE))
-        if outs and all(f.exists() and f.stat().st_mtime >= stamp for f in files.values()):
-            swaybg(files)
-            return
-    files = render(path, crop, outs) if outs else {}
-    swaybg(files)
-    print("shown", flush=True)
+    stale = [o for o in outs
+             if (r := state["renders"].get(o[0])) is None or r.get("src") != path
+             or r.get("crop") != crop or not os.path.exists(r.get("file", ""))]
+    if stale:
+        for name, f in render(path, crop, stale).items():
+            state["renders"][name] = {"file": f, "src": path, "crop": crop}
+        # Re-read in case crops were saved meanwhile; keep only our renders.
+        fresh = load_state()
+        fresh["renders"] = state["renders"]
+        save_state(fresh)
+        cleanup(fresh)
     if cmd == "apply" or not (HOME / ".cache/quickshell/colors.json").exists():
-        first = next(iter(files.values()), None)
-        subprocess.run([sys.executable, str(THEME), "apply", str(first or path)])
+        r = state["renders"].get(outs[0][0]) if outs else None
+        subprocess.run([sys.executable, str(THEME), "apply", r["file"] if r else path])
 
 
 if __name__ == "__main__":

@@ -44,8 +44,8 @@ PanelWindow {
     property real progress: want ? 1 : 0
     Behavior on progress {
         NumberAnimation {
-            duration: win.want ? 260 : 320
-            easing.type: win.want ? Easing.OutCubic : Easing.InOutCubic
+            duration: win.want ? 260 : 220
+            easing.type: win.want ? Easing.OutCubic : Easing.OutCubic
         }
     }
 
@@ -96,15 +96,17 @@ PanelWindow {
         width: win.sw
         height: win.sh
 
+        // Fade in only once *this* image has loaded: the slot may still hold
+        // the picture from two steps ago, which used to flash up.
         function fadeFrom(p, animate) {
             fade.stop();
-            path = p;
             opacity = 0;
+            const same = path === p && ready;
+            path = p;
             pending = animate;
             if (!animate) opacity = 1;
-            else if (ready) fade.start();
+            else if (same) fade.start();
         }
-        onReadyChanged: if (ready && pending) fade.start()
         NumberAnimation { id: fade; target: slot; property: "opacity"; to: 1; duration: 240; easing.type: Easing.OutCubic
                           onFinished: slot.pending = false }
 
@@ -122,6 +124,7 @@ PanelWindow {
             height: implicitHeight * slot.s
             x: -slot.b.x * slot.s
             y: -slot.b.y * slot.s
+            onStatusChanged: if (status === Image.Ready && slot.pending && slot.path !== "") fade.start()
         }
     }
 

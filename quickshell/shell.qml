@@ -16,6 +16,7 @@ ShellRoot {
     // Start the charger → power mode switching.
     readonly property bool powerAuto: PowerAuto.enabled
 
+    WallpaperLayer {}
     Variants {
         model: Quickshell.screens
         Bar {}

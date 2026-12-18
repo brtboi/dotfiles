@@ -111,7 +111,13 @@ def ansi(c):
 
 
 def write(path, text):
+    """Atomic write; skipped when nothing changed (no needless app reloads)."""
     path = Path(path)
+    try:
+        if path.read_text() == text:
+            return
+    except OSError:
+        pass
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.tmp")
     tmp.write_text(text)

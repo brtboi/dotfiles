@@ -71,7 +71,6 @@ Singleton {
         Picker.hide();
         edits = ({});
         output = Ui.focusedOutput();
-        stateFile.reload();
         lister.running = true;
     }
     // Closing must never fail: close first, then the bookkeeping.
@@ -88,24 +87,39 @@ Singleton {
     }
     function select(i) { if (i >= 0 && i < files.length) index = i; }
 
-    // Enter: remember every crop, set the highlighted image. The picker
-    // stays up until swaybg has drawn it ("shown"), then fades away onto
-    // the identical real wallpaper; the theme finishes after.
+    // Enter: remember every crop and set the highlighted image. The
+    // background layer (overlays/WallpaperLayer.qml) switches at once; the
+    // picker fades away as soon as the background under it has drawn the
+    // new image (shown()), revealing the identical picture. The script
+    // then renders per-screen copies and recolors the apps in the
+    // background; the shell keeps the previewed colors until it's done.
     function apply() {
-        if (!selected || applying) return;
+        if (!selected) return;
         const c = cropFor(selected);
+        const old = crops[selected] ?? { x: 0.5, y: 0.5, zoom: 1 };
+        const unchanged = selected === current && Math.abs(old.x - c.x) < 1e-6
+            && Math.abs(old.y - c.y) < 1e-6 && Math.abs(old.zoom - c.zoom) < 1e-6;
+        if (unchanged) { hide(); return; }
         try { saveCrops(selected); } catch (e) { console.warn("wallpaper: saving crops: " + e); }
+        const cr = Object.assign({}, crops);
+        cr[selected] = c;
+        crops = cr;
         current = selected;
         applying = true;
-        applyWatchdog.restart();
+        closeWatchdog.restart();
+        applier.running = false;
         applier.command = ["python3", script, "apply", selected, String(c.x), String(c.y), String(c.zoom)];
         applier.running = true;
     }
-    // If the script hangs, don't leave the picker covering the screen.
+    // The background on `screenName` has drawn the current wallpaper.
+    function shown(screenName) {
+        if (applying && open && screenName === output) { open = false; closeWatchdog.stop(); }
+    }
+    // Never leave the picker up if that signal doesn't come.
     Timer {
-        id: applyWatchdog
-        interval: 8000
-        onTriggered: { root.open = false; root.applying = false; }
+        id: closeWatchdog
+        interval: 3000
+        onTriggered: root.open = false
     }
 
     // Persist edited crops (except `skip`, which apply passes on itself).
@@ -158,27 +172,27 @@ Singleton {
 
     Process {
         id: applier
-        stdout: SplitParser {
-            // Keep the previewed colors until theme.py has written the real ones.
-            onRead: line => { if (line === "shown") root.open = false; }
-        }
         onExited: {
-            applyWatchdog.stop();
             root.applying = false;
-            root.open = false;
-            Colors.preview = ({});
+            Colors.preview = ({});   // colors.json has the same colors now
         }
     }
 
+    // Saved state (wallpaper.py writes it): the current image, crops, and
+    // the per-screen renders {output: {file, src, crop}}.
+    property var renders: ({})
     FileView {
         id: stateFile
         path: root.home + "/.local/state/wallpaper.json"
+        watchChanges: true
         printErrors: false
+        onFileChanged: reload()
         onLoaded: {
             try {
                 const s = JSON.parse(text());
-                root.current = s.current ?? "";
-                root.crops = s.crops ?? {};
+                if (!root.applying) root.current = s.current ?? "";
+                root.crops = Object.assign({}, s.crops ?? {}, root.applying ? root.crops : {});
+                root.renders = s.renders ?? {};
             } catch (e) {}
         }
     }
