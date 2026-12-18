@@ -16,6 +16,14 @@ import QtQuick
 // A crop is {x, y, zoom}: the center of the screen-shaped "cover" window,
 // as a fraction of the image, and how far it's zoomed in (>= 1). box()
 // is the same math as wallpaper.py's crop_box().
+//
+// Edits (E in the picker): an adjust {brightness, contrast, saturation,
+// warmth (-1..1), rotate (0/90/180/270), flip} per image, previewed by
+// shaders/adjust.frag.in and rendered by wallpaper.py the same way. Crop
+// and adjust changes go through change(), which keeps an undo/redo history
+// per image (Ctrl+Z / Ctrl+Y); quick repeats of the same change (a drag,
+// holding an arrow) are one step. livePalette: the colors matugen derives
+// from the highlighted image as it's cropped/edited (wallpaper.py palette).
 Singleton {
     id: root
 
@@ -33,6 +41,12 @@ Singleton {
     property string current: ""     // the wallpaper that's set
     property var crops: ({})        // saved crops (state file)
     property var edits: ({})        // crops changed since opening
+    property var adjusts: ({})      // saved edits (state file)
+    property var adjEdits: ({})     // edits changed since opening
+    property bool editing: false    // the picker's edit panel is open
+    property int control: 0         // which slider the arrows move
+    readonly property var controls: ["brightness", "contrast", "saturation", "warmth"]
+    readonly property var noAdjust: ({ brightness: 0, contrast: 0, saturation: 0, warmth: 0, rotate: 0, flip: false })
     property bool applying: false
     // Made ready when the picker opens, so stepping is instant: the file
     // to show for each image (a ≤4608 px copy of big ones, from
@@ -44,12 +58,132 @@ Singleton {
     function thumbOf(p) { return previews[p]?.thumb ?? ""; }   // "" until made (originals are slow)
 
     function cropFor(p) { return edits[p] ?? crops[p] ?? { x: 0.5, y: 0.5, zoom: 1 }; }
-    function setCrop(p, c) {
-        const e = Object.assign({}, edits);
-        e[p] = c;
-        edits = e;
+    function adjustFor(p) { return Object.assign({}, noAdjust, adjEdits[p] ?? adjusts[p] ?? {}); }
+    function sameCrop(a, b) {
+        return Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6 && Math.abs(a.zoom - b.zoom) < 1e-6;
     }
-    function resetCrop() { if (selected) setCrop(selected, { x: 0.5, y: 0.5, zoom: 1 }); }
+    function sameAdjust(a, b) {
+        a = Object.assign({}, noAdjust, a ?? {}); b = Object.assign({}, noAdjust, b ?? {});
+        return Object.keys(noAdjust).every(k => typeof a[k] === "number" ? Math.abs(a[k] - b[k]) < 1e-3 : a[k] === b[k]);
+    }
+    function isPlain(a) { return sameAdjust(a, noAdjust); }
+
+    // ---------- changes + undo/redo ----------
+    property var undoStacks: ({})   // path -> [{crop, adj}]
+    property var redoStacks: ({})
+    property string lastGroup: ""
+    property real lastTime: 0
+    function snapshot(p) { return { crop: cropFor(p), adj: adjustFor(p) }; }
+    function restore(p, st) {
+        const e = Object.assign({}, edits); e[p] = st.crop; edits = e;
+        const a = Object.assign({}, adjEdits); a[p] = st.adj; adjEdits = a;
+    }
+    // Set p's crop and/or adjust (null = keep). `group`: repeats of the same
+    // group within 0.7 s merge into one undo step.
+    function change(p, crop, adj, group) {
+        if (!p) return;
+        const now = Date.now();
+        const merge = !!group && lastGroup === group + "|" + p && now - lastTime < 700;
+        if (!merge) {
+            const u = Object.assign({}, undoStacks); u[p] = (u[p] ?? []).concat([snapshot(p)]).slice(-100); undoStacks = u;
+            const rs = Object.assign({}, redoStacks); rs[p] = []; redoStacks = rs;
+        }
+        lastGroup = group ? group + "|" + p : "";
+        lastTime = now;
+        restore(p, { crop: crop ?? cropFor(p), adj: adj ?? adjustFor(p) });
+    }
+    function undo() {
+        const p = selected, u = undoStacks[p] ?? [];
+        if (!u.length) return;
+        const rs = Object.assign({}, redoStacks); rs[p] = (rs[p] ?? []).concat([snapshot(p)]); redoStacks = rs;
+        const st = u[u.length - 1];
+        const uu = Object.assign({}, undoStacks); uu[p] = u.slice(0, -1); undoStacks = uu;
+        lastGroup = "";
+        restore(p, st);
+    }
+    function redo() {
+        const p = selected, rd = redoStacks[p] ?? [];
+        if (!rd.length) return;
+        const u = Object.assign({}, undoStacks); u[p] = (u[p] ?? []).concat([snapshot(p)]); undoStacks = u;
+        const st = rd[rd.length - 1];
+        const rs = Object.assign({}, redoStacks); rs[p] = rd.slice(0, -1); redoStacks = rs;
+        lastGroup = "";
+        restore(p, st);
+    }
+    readonly property bool canUndo: (undoStacks[selected]?.length ?? 0) > 0
+    readonly property bool canRedo: (redoStacks[selected]?.length ?? 0) > 0
+
+    function setCrop(p, c) { change(p, c, null, "crop"); }
+    function resetCrop() { if (selected) change(selected, { x: 0.5, y: 0.5, zoom: 1 }, null, ""); }
+    // Edit panel actions (keys in the picker).
+    function nudge(d) {
+        const a = adjustFor(selected), k = controls[control];
+        a[k] = Math.round(Math.max(-1, Math.min(1, a[k] + d)) * 100) / 100;
+        change(selected, null, a, "adj:" + k);
+    }
+    function setControl(k, v) {
+        const a = adjustFor(selected);
+        a[k] = Math.round(Math.max(-1, Math.min(1, v)) * 100) / 100;
+        change(selected, null, a, "adj:" + k);
+    }
+    function resetControl() { setControl(controls[control], 0); }
+    // Rotating/flipping changes what the crop is relative to: re-center it.
+    function rotate(d) {
+        const a = adjustFor(selected);
+        a.rotate = ((a.rotate + d) % 360 + 360) % 360;
+        change(selected, { x: 0.5, y: 0.5, zoom: cropFor(selected).zoom }, a, "");
+    }
+    function flip() {
+        const a = adjustFor(selected), c = cropFor(selected);
+        a.flip = !a.flip;
+        change(selected, { x: 1 - c.x, y: c.y, zoom: c.zoom }, a, "");
+    }
+    function resetAll() { if (selected) change(selected, { x: 0.5, y: 0.5, zoom: 1 }, noAdjust, ""); }
+
+    // ---------- live colors ----------
+    property var livePalette: ({})
+    property string liveKey: ""
+    function lookKey(p) { return p + JSON.stringify(cropFor(p)) + JSON.stringify(adjustFor(p)); }
+    // What the highlighted image would color the shell: live when it's been
+    // edited/cropped (and computed), else the cached full-image palette.
+    readonly property var shownPalette: {
+        const p = selected;
+        const plain = isPlain(adjustFor(p)) && sameCrop(cropFor(p), { x: 0.5, y: 0.5, zoom: 1 });
+        if (!plain && liveKey === lookKey(p) && Object.keys(livePalette).length) return livePalette;
+        return palettes[p] ?? ({});
+    }
+    readonly property string selectedLook: open && selected ? lookKey(selected) : ""
+    onSelectedLookChanged: if (selectedLook) livePaletteTimer.restart()
+    Timer {
+        id: livePaletteTimer
+        interval: 200
+        onTriggered: {
+            const p = root.selected;
+            if (!root.open || !p) return;
+            const c = root.cropFor(p), a = root.adjustFor(p);
+            if (root.isPlain(a) && root.sameCrop(c, { x: 0.5, y: 0.5, zoom: 1 })) return;
+            const key = root.lookKey(p);
+            if (key === root.liveKey) return;
+            livePaletter.key = key;
+            livePaletter.running = false;
+            livePaletter.command = ["python3", root.script, "palette", root.thumbOf(p) || root.previewOf(p),
+                                    String(c.x), String(c.y), String(c.zoom), JSON.stringify(a)];
+            livePaletter.running = true;
+        }
+    }
+    Process {
+        id: livePaletter
+        property string key
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.livePalette = JSON.parse(text);
+                    root.liveKey = livePaletter.key;
+                } catch (e) {}
+                if (root.selectedLook && root.selectedLook !== root.liveKey) livePaletteTimer.restart();
+            }
+        }
+    }
 
     // The image rectangle {x, y, w, h} (image px) an sw x sh screen shows.
     function box(iw, ih, sw, sh, c) {
@@ -78,6 +212,10 @@ Singleton {
         Launcher.hide();
         Picker.hide();
         edits = ({});
+        adjEdits = ({});
+        undoStacks = ({});
+        redoStacks = ({});
+        editing = false;
         output = Ui.focusedOutput();
         // Files, copies and thumbnails were prepared at startup: open now,
         // re-check the folder in the background.
@@ -94,6 +232,7 @@ Singleton {
     function hide() {
         if (!open) return;
         open = false;
+        editing = false;
         Colors.preview = ({});
         try { saveCrops(""); } catch (e) { console.warn("wallpaper: saving crops: " + e); }
     }
@@ -111,22 +250,25 @@ Singleton {
     // background; the shell keeps the previewed colors until it's done.
     function apply() {
         if (!selected) return;
-        const c = cropFor(selected);
+        const c = cropFor(selected), a = adjustFor(selected);
         const old = crops[selected] ?? { x: 0.5, y: 0.5, zoom: 1 };
-        const unchanged = selected === current && Math.abs(old.x - c.x) < 1e-6
-            && Math.abs(old.y - c.y) < 1e-6 && Math.abs(old.zoom - c.zoom) < 1e-6;
+        const unchanged = selected === current && sameCrop(old, c) && sameAdjust(adjusts[selected], a);
         if (unchanged) { hide(); return; }
         try { saveCrops(selected); } catch (e) { console.warn("wallpaper: saving crops: " + e); }
         const cr = Object.assign({}, crops);
         cr[selected] = c;
         crops = cr;
+        const ad = Object.assign({}, adjusts);
+        ad[selected] = a;
+        adjusts = ad;
         current = selected;
-        const pc = palettes[selected];
+        editing = false;
+        const pc = shownPalette;
         if (pc && Object.keys(pc).length) Colors.preview = pc;   // until colors.json catches up
         applying = true;
         closeWatchdog.restart();
         applier.running = false;
-        applier.command = ["python3", script, "apply", selected, String(c.x), String(c.y), String(c.zoom)];
+        applier.command = ["python3", script, "apply", selected, String(c.x), String(c.y), String(c.zoom), JSON.stringify(a)];
         applier.running = true;
     }
     // The background on `screenName` has drawn the current wallpaper.
@@ -142,14 +284,16 @@ Singleton {
 
     // Persist edited crops (except `skip`, which apply passes on itself).
     function saveCrops(skip) {
-        const cmds = Object.keys(edits).filter(p => p !== skip).map(p => {
-            const c = edits[p];
-            return ["python3", script, "crop", p, String(c.x), String(c.y), String(c.zoom)];
+        const paths = Object.keys(Object.assign({}, edits, adjEdits)).filter(p => p !== skip);
+        const cmds = paths.map(p => {
+            const c = cropFor(p);
+            return ["python3", script, "crop", p, String(c.x), String(c.y), String(c.zoom), JSON.stringify(adjustFor(p))];
         });
         if (cmds.length === 0) return;
         const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
         Quickshell.execDetached(["sh", "-c", cmds.map(c => c.map(q).join(" ")).join(" && ")]);
         crops = Object.assign({}, crops, edits);
+        adjusts = Object.assign({}, adjusts, adjEdits);
     }
 
     // Live shell colors for the highlighted image while browsing.
@@ -220,6 +364,7 @@ Singleton {
                 const s = JSON.parse(text());
                 if (!root.applying) root.current = s.current ?? "";
                 root.crops = Object.assign({}, s.crops ?? {}, root.applying ? root.crops : {});
+                root.adjusts = Object.assign({}, s.adjust ?? {}, root.applying ? root.adjusts : {});
                 root.renders = s.renders ?? {};
             } catch (e) {}
         }

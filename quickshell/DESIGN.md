@@ -265,7 +265,18 @@ then the thumbnails, then the rest: Qt decodes one image at a time), and
 `theme.py previews` returns every image's colors (cached). A step puts
 that layer on top at opacity 0 and fades it in over whatever shows now;
 the layers under it hide once it's opaque, so fast presses never jump
-back or dip to black. Browsing recolors only the picker's strip (`pal`): changing Colors.preview
+back or dip to black. Edits (E): brightness/contrast/saturation/warmth, 90° rotation and flip
+per image, stored next to the crop (state "adjust"). The picker shows them
+with shaders/adjust.frag.in over each layer's Image (flip inside, rotate
+outside = wallpaper.py's flip-then-rotate; the crop is relative to the
+rotated image); wallpaper.py renders the same math with PIL LUTs, so the
+set wallpaper matches the preview. Every crop/edit goes through
+Wallpaper.change(), which keeps per-image undo/redo (same-kind changes
+within 0.7 s are one step). The swatches show `shownPalette`: the cached
+palette, or for a cropped/edited image `wallpaper.py palette` on its
+thumbnail (debounced). An edited wallpaper can only be drawn from its
+render, so the background keeps the old picture until it's written.
+Browsing recolors only the picker's strip (`pal`): changing Colors.preview
 on every step stalled the whole shell ~200 ms (QSG_RENDER_TIMING showed
 blockedForSync on a window hidden under the picker). Layers stay in the
 scene at opacity 0 (texture uploaded once loaded) and skip mipmaps.

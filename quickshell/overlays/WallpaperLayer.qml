@@ -35,11 +35,16 @@ Variants {
             return !!a && !!b && Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6
                 && Math.abs(a.zoom - b.zoom) < 1e-6;
         }
+        readonly property var adjust: Wallpaper.adjusts[Wallpaper.current] ?? null
         readonly property bool useRender: !!render && render.src === Wallpaper.current
-            && sameCrop(render.crop, crop) && !!render.file
+            && sameCrop(render.crop, crop) && Wallpaper.sameAdjust(render.adjust, adjust) && !!render.file
         // Before the render exists: the picker's ≤4608 px copy (much faster
         // to decode than a 10800 px original; same pixels on screen).
-        readonly property string wantPath: useRender ? render.file : Wallpaper.previewOf(Wallpaper.current)
+        // An edited wallpaper (rotated, recolored...) can only be shown from
+        // its render: until wallpaper.py writes it, keep what's up (the
+        // picker stays over it until then).
+        readonly property string wantPath: useRender ? render.file
+            : Wallpaper.isPlain(adjust) ? Wallpaper.previewOf(Wallpaper.current) : ""
         readonly property string wantKey: wantPath + (useRender ? "" : `|${crop.x}|${crop.y}|${crop.zoom}`)
         onWantKeyChanged: Qt.callLater(update)
         Component.onCompleted: update()

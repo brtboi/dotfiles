@@ -12,9 +12,16 @@ import "../services"
 //
 //   Left / Right (or click)  browse, crossfading the preview
 //   drag / scroll            move / zoom the crop (remembered per image)
-//   R                        reset the crop
+//   R                        reset the crop (in edit mode: crop and edits)
+//   E                        edit: Up/Down pick brightness / contrast /
+//                            saturation / warmth, Left/Right change it,
+//                            0 resets it; [ ] rotate, F flip (any mode)
+//   Ctrl+Z, Ctrl+Y           undo / redo (per image, crop included)
 //   Enter                    set it (and recolor everything from it)
-//   Esc, click on the bar... cancel
+//   Esc                      leave edit mode, then cancel
+//
+// The swatches in the strip are the colors the shell would take from the
+// highlighted picture, live as it's cropped and edited.
 //
 // Same surface model as the other overlays: 1x1 while closed, full screen
 // while open. The strip's blur is our own (MultiEffect over the preview),
@@ -64,7 +71,7 @@ PanelWindow {
     // once, on Enter.
     QtObject {
         id: pal
-        readonly property var p: Wallpaper.palettes[Wallpaper.selected] ?? ({})
+        readonly property var p: Wallpaper.shownPalette
         readonly property color primary: p.primary ?? Colors.primary
         readonly property color primaryText: p.onPrimary ?? Colors.primaryText
         readonly property color surfaceContainerHigh: p.surfaceContainerHigh ?? Colors.surfaceContainerHigh
@@ -138,14 +145,16 @@ PanelWindow {
         // show that until our own copy (needed for cropping) has loaded.
         readonly property var render: path === Wallpaper.current ? Wallpaper.renders[Wallpaper.output] ?? null : null
         readonly property bool quickOk: !!render && render.src === path && !!render.crop
-            && Math.abs(render.crop.x - crop.x) < 1e-6 && Math.abs(render.crop.y - crop.y) < 1e-6
-            && Math.abs(render.crop.zoom - crop.zoom) < 1e-6
+            && Wallpaper.sameCrop(render.crop, crop) && Wallpaper.sameAdjust(render.adjust, adj)
         readonly property bool ready: img.status === Image.Ready || (quickOk && quick.status === Image.Ready)
         readonly property var crop: Wallpaper.cropFor(path)
-        readonly property var b: Wallpaper.box(img.implicitWidth, img.implicitHeight, width, height, crop)
+        readonly property var adj: Wallpaper.adjustFor(path)
+        // Flipped, then rotated clockwise; the crop is relative to that.
+        readonly property bool sideways: adj.rotate === 90 || adj.rotate === 270
+        readonly property real imageWidth: sideways ? img.implicitHeight : img.implicitWidth
+        readonly property real imageHeight: sideways ? img.implicitWidth : img.implicitHeight
+        readonly property var b: Wallpaper.box(imageWidth, imageHeight, width, height, crop)
         readonly property real s: width / b.w     // image px -> screen px
-        readonly property alias imageWidth: img.implicitWidth
-        readonly property alias imageHeight: img.implicitHeight
         readonly property alias fade: fadeAnim
         property bool pending: false    // waiting to load before fading in
         property bool animatePending: true
@@ -196,7 +205,8 @@ PanelWindow {
         }
         Image {
             id: img
-            // A ≤4608 px copy for big originals (Wallpaper.previews).
+            // A ≤4608 px copy for big originals (Wallpaper.previews). Drawn
+            // through `fx` (the edits), so not itself.
             source: layer.src ? "file://" + layer.src : ""
             sourceSize: Qt.size(4608, 4608)
             asynchronous: true
@@ -205,10 +215,33 @@ PanelWindow {
             // No mipmaps: building them for a 4608 px picture stalled the
             // first frame it showed; at ≤1.5x downscale linear is fine.
             mipmap: false
-            width: implicitWidth * layer.s
-            height: implicitHeight * layer.s
+            visible: false
+        }
+        // The edited image, scaled/positioned by the crop: the rotated frame,
+        // with the picture rotated (then, inside, flipped) in its middle.
+        Item {
             x: -layer.b.x * layer.s
             y: -layer.b.y * layer.s
+            width: layer.imageWidth * layer.s
+            height: layer.imageHeight * layer.s
+            visible: img.status === Image.Ready
+            Item {
+                anchors.centerIn: parent
+                width: img.implicitWidth * layer.s
+                height: img.implicitHeight * layer.s
+                rotation: layer.adj.rotate
+                ShaderEffect {
+                    id: fx
+                    anchors.fill: parent
+                    transform: Scale { origin.x: fx.width / 2; origin.y: fx.height / 2; xScale: layer.adj.flip ? -1 : 1 }
+                    property var source: img
+                    property real brightness: layer.adj.brightness
+                    property real contrast: layer.adj.contrast
+                    property real saturation: layer.adj.saturation
+                    property real warmth: layer.adj.warmth
+                    fragmentShader: Qt.resolvedUrl("../shaders/adjust.frag.qsb")
+                }
+            }
         }
     }
 
@@ -256,25 +289,161 @@ PanelWindow {
         sequences: ["Escape"]
         enabled: Wallpaper.open
         context: Qt.WindowShortcut
-        onActivated: Wallpaper.hide()
+        onActivated: Wallpaper.editing ? Wallpaper.editing = false : Wallpaper.hide()
     }
     Item {
         id: keys
         focus: true
         Keys.onPressed: e => {
             e.accepted = true;
+            const ctrl = e.modifiers & Qt.ControlModifier, shift = e.modifiers & Qt.ShiftModifier;
+            if (ctrl) {
+                if (e.key === Qt.Key_Z && !shift) Wallpaper.undo();
+                else if (e.key === Qt.Key_Y || e.key === Qt.Key_Z) Wallpaper.redo();
+                else e.accepted = false;
+                return;
+            }
+            if (Wallpaper.editing) {
+                const fine = shift ? 0.01 : 0.05;
+                switch (e.key) {
+                case Qt.Key_Up: Wallpaper.control = (Wallpaper.control + 3) % 4; return;
+                case Qt.Key_Down: Wallpaper.control = (Wallpaper.control + 1) % 4; return;
+                case Qt.Key_Left: Wallpaper.nudge(-fine); return;
+                case Qt.Key_Right: Wallpaper.nudge(fine); return;
+                case Qt.Key_0: case Qt.Key_Backspace: Wallpaper.resetControl(); return;
+                case Qt.Key_R: Wallpaper.resetAll(); return;
+                case Qt.Key_E: Wallpaper.editing = false; return;
+                }
+            }
             switch (e.key) {
+            case Qt.Key_E: Wallpaper.editing = true; break;
+            case Qt.Key_BracketLeft: Wallpaper.rotate(-90); break;
+            case Qt.Key_BracketRight: Wallpaper.rotate(90); break;
+            case Qt.Key_F: Wallpaper.flip(); break;
             case Qt.Key_Left: Wallpaper.step(-1); break;
             case Qt.Key_Right: case Qt.Key_Tab: Wallpaper.step(1); break;
             case Qt.Key_Backtab: Wallpaper.step(-1); break;
             case Qt.Key_Home: Wallpaper.select(0); break;
             case Qt.Key_End: Wallpaper.select(Wallpaper.files.length - 1); break;
             case Qt.Key_Return: case Qt.Key_Enter: case Qt.Key_Space: Wallpaper.apply(); break;
-            case Qt.Key_Escape: Wallpaper.hide(); break;
+            case Qt.Key_Escape: Wallpaper.editing ? Wallpaper.editing = false : Wallpaper.hide(); break;
             case Qt.Key_R: Wallpaper.resetCrop(); break;
             case Qt.Key_Plus: case Qt.Key_Equal: win.zoomAt(1.12, win.sw / 2, win.sh / 2); break;
             case Qt.Key_Minus: win.zoomAt(1 / 1.12, win.sw / 2, win.sh / 2); break;
             default: e.accepted = false;
+            }
+        }
+    }
+
+    // ---------- the edit card (E) ----------
+    Item {
+        id: editCard
+        readonly property bool on: Wallpaper.editing && win.shown
+        width: 340
+        height: editBody.implicitHeight + 32
+        x: win.sw - width - 28 + (on ? 0 : 40)
+        y: Math.max(28, card.y - height - 16)
+        opacity: on ? Math.min(1, win.progress * 1.4) * (cropArea.pressed ? 0.15 : 1) : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 160 } }
+        Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+        ShaderEffectSource {
+            id: editBehind
+            anchors.fill: parent
+            sourceItem: preview
+            sourceRect: Qt.rect(editCard.x, editCard.y, editCard.width, editCard.height)
+            visible: false
+        }
+        Rectangle { id: editShape; anchors.fill: parent; radius: 26; visible: false; layer.enabled: true }
+        MultiEffect {
+            anchors.fill: parent
+            source: editBehind
+            autoPaddingEnabled: false
+            blurEnabled: true; blur: 1; blurMax: 64
+            saturation: 0.4
+            maskEnabled: true; maskSource: editShape
+        }
+        Glass { anchors.fill: parent; radius: 26; tintOpacity: 0.55; tint: pal.glassTint }
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: w => w.accepted = true; onPressed: keys.forceActiveFocus() }
+
+        Column {
+            id: editBody
+            x: 16; y: 16
+            width: editCard.width - 32
+            spacing: 10
+
+            Item {
+                width: parent.width
+                height: 28
+                Label { anchors.verticalCenter: parent.verticalCenter; text: "Edit"; font.pixelSize: 15; font.weight: Font.DemiBold }
+                Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    IconBtn { icon: "undo"; enabled: Wallpaper.canUndo; tip: "Ctrl+Z"; onActivated: Wallpaper.undo() }
+                    IconBtn { icon: "redo"; enabled: Wallpaper.canRedo; tip: "Ctrl+Y"; onActivated: Wallpaper.redo() }
+                }
+            }
+
+            Repeater {
+                model: [["brightness", "light_mode", "Brightness"], ["contrast", "contrast", "Contrast"],
+                        ["saturation", "palette", "Saturation"], ["warmth", "thermostat", "Warmth"]]
+                delegate: AdjustSlider {
+                    required property var modelData
+                    required property int index
+                    width: editBody.width
+                    key: modelData[0]
+                    icon: modelData[1]
+                    title: modelData[2]
+                    active: Wallpaper.control === index
+                    onPicked: Wallpaper.control = index
+                }
+            }
+
+            Row {
+                spacing: 6
+                IconBtn { icon: "rotate_left"; tip: "["; onActivated: Wallpaper.rotate(-90) }
+                IconBtn { icon: "rotate_right"; tip: "]"; onActivated: Wallpaper.rotate(90) }
+                IconBtn { icon: "flip"; tip: "F"; on: Wallpaper.adjustFor(Wallpaper.selected).flip; onActivated: Wallpaper.flip() }
+                Item { width: 8; height: 1 }
+                StripButton { text: "Reset"; hint: "R"; onActivated: Wallpaper.resetAll() }
+            }
+
+            Label {
+                width: parent.width
+                secondary: true
+                wrapMode: Text.Wrap
+                text: "↑↓ pick · ←→ change (Shift: fine) · 0 reset it · Esc done"
+            }
+
+            // The colors, named.
+            Label { text: "Shell colors from this"; secondary: true; font.weight: Font.DemiBold; topPadding: 4 }
+            Flow {
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: [["primary", "Primary"], ["secondary", "Secondary"], ["tertiary", "Tertiary"],
+                            ["primaryContainer", "Container"], ["surfaceContainerHigh", "Surface"], ["glassTint", "Glass"]]
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property color c: pal.p[modelData[0]] ?? "transparent"
+                        width: (editBody.width - 12) / 3
+                        height: 30
+                        radius: 8
+                        color: c
+                        border.width: 1
+                        border.color: Qt.alpha("#ffffff", 0.12)
+                        Behavior on color { ColorAnimation { duration: 200 } }
+                        Text {
+                            anchors.centerIn: parent
+                            text: parent.modelData[1]
+                            font.family: Theme.font
+                            font.pixelSize: 11
+                            color: (parent.c.r * 0.299 + parent.c.g * 0.587 + parent.c.b * 0.114) > 0.55 ? "#1a1a1a" : "#f0f0f0"
+                        }
+                    }
+                }
             }
         }
     }
@@ -340,6 +509,7 @@ PanelWindow {
                                 if (c.zoom > 1.001) parts.push(`${Math.round(c.zoom * 100)}%`);
                                 if (aspectOff || c.zoom > 1.001) parts.push("drag to move · scroll to zoom · R reset");
                             }
+                            if (!Wallpaper.editing) parts.push("E edit");
                             if (Wallpaper.selected === Wallpaper.current) parts.push("current");
                             return parts.join("  ·  ");
                         }
@@ -348,6 +518,10 @@ PanelWindow {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 10
+                    // The shell's colors from this picture (live while editing).
+                    Swatches { anchors.verticalCenter: parent.verticalCenter }
+                    Item { width: 4; height: 1 }
+                    StripButton { text: Wallpaper.editing ? "Done" : "Edit"; hint: "E"; onActivated: Wallpaper.editing = !Wallpaper.editing }
                     StripButton { text: "Cancel"; hint: "Esc"; onActivated: Wallpaper.hide() }
                     StripButton {
                         text: Wallpaper.applying ? "Setting…" : "Set wallpaper"
@@ -476,6 +650,96 @@ PanelWindow {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: { keys.forceActiveFocus(); btn.activated(); }
+        }
+    }
+
+    // A -1..1 slider with the zero in the middle (fill grows from there).
+    component AdjustSlider: Item {
+        id: sl
+        property string key
+        property string icon
+        property string title
+        property bool active: false
+        signal picked()
+        readonly property real value: Wallpaper.adjustFor(Wallpaper.selected)[key] ?? 0
+        height: 46
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -4
+            radius: 12
+            color: sl.active ? Qt.alpha(pal.primary, 0.14) : "transparent"
+            Behavior on color { ColorAnimation { duration: 140 } }
+        }
+        MaterialIcon { id: slIcon; y: 2; icon: sl.icon; size: 16; color: sl.active ? pal.primary : Colors.surfaceVariantText }
+        Label { anchors.left: slIcon.right; anchors.leftMargin: 6; y: 1; text: sl.title; font.pixelSize: 13 }
+        Label {
+            anchors.right: parent.right; y: 1
+            secondary: true
+            font.features: { "tnum": 1 }
+            text: (sl.value > 0 ? "+" : "") + Math.round(sl.value * 100)
+        }
+        Item {
+            id: track
+            x: 0; y: 26
+            width: parent.width; height: 14
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Qt.alpha(Colors.surfaceText, 0.15) }
+            Rectangle {   // fill from the middle
+                anchors.verticalCenter: parent.verticalCenter
+                x: Math.min(track.width / 2, track.width / 2 * (1 + sl.value))
+                width: Math.abs(sl.value) * track.width / 2
+                height: 4; radius: 2
+                color: pal.primary
+            }
+            Rectangle { x: track.width / 2 - 1; anchors.verticalCenter: parent.verticalCenter; width: 2; height: 10; radius: 1; color: Qt.alpha(Colors.surfaceText, 0.35) }
+            Rectangle {
+                width: 14; height: 14; radius: 7
+                x: track.width / 2 * (1 + sl.value) - 7
+                color: pal.primary
+            }
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -6
+                cursorShape: Qt.PointingHandCursor
+                function set(mx) { Wallpaper.setControl(sl.key, (mx - 6) / track.width * 2 - 1); }
+                onPressed: m => { sl.picked(); keys.forceActiveFocus(); set(m.x); }
+                onPositionChanged: m => { if (pressed) set(m.x); }
+                onDoubleClicked: Wallpaper.setControl(sl.key, 0)
+            }
+        }
+    }
+
+    component IconBtn: Rectangle {
+        id: ib
+        property string icon
+        property string tip: ""
+        property bool on: false
+        signal activated()
+        width: 34; height: 34; radius: 17
+        opacity: enabled ? 1 : 0.35
+        color: on ? Qt.alpha(pal.primary, 0.25) : ibMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.1) : Qt.alpha(Colors.surfaceText, 0.05)
+        MaterialIcon { anchors.centerIn: parent; icon: ib.icon; size: 18; color: ib.on ? pal.primary : Colors.surfaceText }
+        MouseArea {
+            id: ibMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: { keys.forceActiveFocus(); ib.activated(); }
+        }
+    }
+
+    // Compact palette dots for the strip header.
+    component Swatches: Row {
+        spacing: 4
+        Repeater {
+            model: ["primary", "secondary", "tertiary", "primaryContainer", "surfaceContainerHigh"]
+            delegate: Rectangle {
+                required property string modelData
+                width: 16; height: 16; radius: 8
+                color: pal.p[modelData] ?? "transparent"
+                border.width: 1
+                border.color: Qt.alpha("#ffffff", 0.18)
+                Behavior on color { ColorAnimation { duration: 200 } }
+            }
         }
     }
 }
