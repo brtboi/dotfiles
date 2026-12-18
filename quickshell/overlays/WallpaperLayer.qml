@@ -129,7 +129,7 @@ Variants {
                 // Renders are screen-sized; originals capped (the galaxy is 10800 px).
                 sourceSize: Qt.size(4608, 4608)
                 asynchronous: true
-                cache: false
+                cache: true      // the picker reuses this decoded render on open
                 smooth: true
                 mipmap: s.crop.zoom > 1.001 || s.path.indexOf("/.cache/wallpaper/") < 0
                 width: implicitWidth * s.k

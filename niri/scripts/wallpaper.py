@@ -7,10 +7,10 @@
   wallpaper.py restore                 at login: make sure the renders and
                                        the theme exist
   wallpaper.py crop PATH X Y ZOOM      only remember a crop
-  wallpaper.py previews PATH...        print {path: file to show in the
-                                       picker}: a copy at most 4608 px for
-                                       big images (decodes 5-10x faster),
-                                       else the image itself
+  wallpaper.py previews PATH...        print {path: {"preview": file to show
+                                       in the picker (a copy at most 4608 px
+                                       for big images, else the image),
+                                       "thumb": a 400 px copy for the strip}}
 
 The shell draws the wallpaper itself (quickshell/overlays/WallpaperLayer.qml,
 a background layer per screen), so changing it is instant: it shows the
@@ -130,29 +130,35 @@ def previews(paths):
     d = CACHE / "preview"
     d.mkdir(parents=True, exist_ok=True)
 
+    def save(im, f, size, quality):
+        im = im.copy()
+        im.thumbnail((size, size), Image.LANCZOS)
+        tmp = d / f".{f.name}.tmp.jpg"
+        im.save(tmp, quality=quality)
+        tmp.replace(f)
+
     def one(p):
         st = os.stat(p)
-        f = d / (hashlib.sha1(f"{p}:{st.st_mtime_ns}".encode()).hexdigest()[:16] + ".jpg")
-        if f.exists():
-            return p, str(f)
+        h = hashlib.sha1(f"{p}:{st.st_mtime_ns}".encode()).hexdigest()[:16]
+        f, t = d / f"{h}.jpg", d / f"{h}-thumb.jpg"
         try:
             with Image.open(p) as im:
-                if max(im.size) <= PREVIEW_MAX and im.format in ("JPEG", "PNG"):
-                    return p, p
+                small = max(im.size) <= PREVIEW_MAX and im.format in ("JPEG", "PNG")
+                if (small or f.exists()) and t.exists():
+                    return p, {"preview": p if small else str(f), "thumb": str(t)}
                 im.draft("RGB", (PREVIEW_MAX, PREVIEW_MAX))
                 im = ImageOps.exif_transpose(im).convert("RGB")
-                im.thumbnail((PREVIEW_MAX, PREVIEW_MAX), Image.LANCZOS)
-                tmp = d / f".{f.name}.tmp.jpg"
-                im.save(tmp, quality=92)
-                tmp.replace(f)
-            return p, str(f)
+                if not small and not f.exists():
+                    save(im, f, PREVIEW_MAX, 92)
+                save(im, t, 400, 88)
+            return p, {"preview": p if small else str(f), "thumb": str(t)}
         except Exception as e:
             print(f"wallpaper: preview {p}: {e}", file=sys.stderr)
-            return p, p
+            return p, {"preview": p, "thumb": p}
 
     with ThreadPoolExecutor(max_workers=6) as ex:
         out = dict(ex.map(one, paths))
-    keep = set(out.values())
+    keep = {v for o in out.values() for v in o.values()}
     for f in d.glob("*.jpg"):
         if str(f) not in keep:
             f.unlink(missing_ok=True)

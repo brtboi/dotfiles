@@ -40,7 +40,8 @@ Singleton {
     // open) and each image's colors (`theme.py previews`, cached).
     property var previews: ({})
     property var palettes: ({})
-    function previewOf(p) { return previews[p] ?? p; }
+    function previewOf(p) { return previews[p]?.preview ?? p; }
+    function thumbOf(p) { return previews[p]?.thumb ?? ""; }   // "" until made (originals are slow)
 
     function cropFor(p) { return edits[p] ?? crops[p] ?? { x: 0.5, y: 0.5, zoom: 1 }; }
     function setCrop(p, c) {
@@ -78,8 +79,17 @@ Singleton {
         Picker.hide();
         edits = ({});
         output = Ui.focusedOutput();
-        lister.running = true;
+        // Files, copies and thumbnails were prepared at startup: open now,
+        // re-check the folder in the background.
+        if (files.length) {
+            index = Math.max(0, files.indexOf(current));
+            open = true;
+        } else openWhenListed = true;
+        refresh();
     }
+    property bool openWhenListed: false
+    function refresh() { lister.running = true; }
+    Component.onCompleted: refresh()
     // Closing must never fail: close first, then the bookkeeping.
     function hide() {
         if (!open) return;
@@ -151,9 +161,18 @@ Singleton {
                   "-iname", "*.jpeg", "-o", "-iname", "*.png", "-o", "-iname", "*.webp", ")"]
         stdout: StdioCollector {
             onStreamFinished: {
-                root.files = text.split("\n").filter(l => l).sort((a, b) => a.localeCompare(b));
-                root.index = Math.max(0, root.files.indexOf(root.current));
-                root.open = true;
+                const list = text.split("\n").filter(l => l).sort((a, b) => a.localeCompare(b));
+                // Only when it changed: a new array rebuilds the picker's layers.
+                if (list.join("\n") !== root.files.join("\n")) {
+                    const sel = root.selected;
+                    root.files = list;
+                    root.index = Math.max(0, list.indexOf(root.open ? sel : root.current));
+                }
+                if (root.openWhenListed) {
+                    root.openWhenListed = false;
+                    root.index = Math.max(0, root.files.indexOf(root.current));
+                    root.open = true;
+                }
                 if (root.files.length) {
                     previewMaker.command = ["python3", root.script, "previews"].concat(root.files);
                     previewMaker.running = true;

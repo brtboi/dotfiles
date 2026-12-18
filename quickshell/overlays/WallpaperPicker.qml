@@ -133,7 +133,14 @@ PanelWindow {
         id: layer
         required property string modelData
         readonly property string path: modelData
-        readonly property bool ready: img.status === Image.Ready
+        // The current wallpaper opens instantly: the background layer has its
+        // screen-sized render decoded (shared through Qt's pixmap cache), so
+        // show that until our own copy (needed for cropping) has loaded.
+        readonly property var render: path === Wallpaper.current ? Wallpaper.renders[Wallpaper.output] ?? null : null
+        readonly property bool quickOk: !!render && render.src === path && !!render.crop
+            && Math.abs(render.crop.x - crop.x) < 1e-6 && Math.abs(render.crop.y - crop.y) < 1e-6
+            && Math.abs(render.crop.zoom - crop.zoom) < 1e-6
+        readonly property bool ready: img.status === Image.Ready || (quickOk && quick.status === Image.Ready)
         readonly property var crop: Wallpaper.cropFor(path)
         readonly property var b: Wallpaper.box(img.implicitWidth, img.implicitHeight, width, height, crop)
         readonly property real s: width / b.w     // image px -> screen px
@@ -177,6 +184,16 @@ PanelWindow {
             onFinished: win.hideBelow(layer)
         }
 
+        Image {
+            id: quick
+            anchors.fill: parent
+            visible: layer.quickOk && img.status !== Image.Ready
+            source: layer.quickOk ? "file://" + layer.render.file : ""
+            sourceSize: Qt.size(4608, 4608)    // = WallpaperLayer's, so it's the same cache entry
+            asynchronous: true
+            cache: true
+            smooth: true
+        }
         Image {
             id: img
             // A ≤4608 px copy for big originals (Wallpaper.previews).
@@ -380,7 +397,7 @@ PanelWindow {
                             id: timg
                             anchors.fill: parent
                             anchors.margins: 3
-                            source: "file://" + th.modelData
+                            source: Wallpaper.thumbOf(th.modelData) ? "file://" + Wallpaper.thumbOf(th.modelData) : ""
                             sourceSize: Qt.size(win.thumbW * 2, win.thumbW * 2)
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
