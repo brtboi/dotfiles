@@ -258,6 +258,12 @@ recolors the shell from the highlighted image (theme.py preview); the
 real colors come from `~/.cache/quickshell/colors.json` once it's set.
 Colors stay MD3 roles, so everything follows the wallpaper for free;
 `Theme.glassTint` follows `surfaceContainer`.
+Stepping is instant because nothing loads then: on open, `wallpaper.py
+previews` gives ≤4608 px copies of big images (cached by path + mtime),
+the picker keeps every picture decoded (hidden Images with the slots'
+exact source + sourceSize, cache: true, so slots hit Qt's pixmap cache),
+and `theme.py previews` returns every image's colors (cached). A cached
+image goes Ready→Ready without statusChanged, hence startIfLoaded().
 
 **Workspace names** may carry a hidden suffix (U+2063 + tag) from
 `niri/scripts/ws-sync.py`, which pairs the external monitor's workspaces with

@@ -4,6 +4,9 @@
   theme.py apply IMAGE     write the colors
   theme.py preview IMAGE   print the shell's colors.json for IMAGE (for the
                            wallpaper picker's live preview), write nothing
+  theme.py previews IMAGE...
+                           {image: colors} for all of them (in parallel,
+                           cached by path + mtime in ~/.cache/theme/previews.json)
   theme.py clear           back to the shell's built-in colors
 
 Turned off ("Colors from wallpaper" in Settings: "wallpaper.colors" false
@@ -136,13 +139,45 @@ def apply(image):
             print(f"theme: {w.__name__}: {e}", file=sys.stderr)
 
 
+def preview_many(images):
+    if not enabled():
+        return {p: {} for p in images}
+    from concurrent.futures import ThreadPoolExecutor
+    cache_file = OUT / "previews.json"
+    try:
+        cache = json.loads(cache_file.read_text())
+    except (OSError, ValueError):
+        cache = {}
+    key = lambda p: f"{p}:{os.stat(p).st_mtime_ns}"
+    todo = [p for p in images if key(p) not in cache]
+
+    def one(p):
+        try:
+            return p, json.loads(shell_json(matugen(p)))
+        except Exception as e:
+            print(f"theme: {p}: {e}", file=sys.stderr)
+            return p, None
+
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for p, c in ex.map(one, todo):
+            if c is not None:
+                cache[key(p)] = c
+    keep = {key(p) for p in images}
+    cache = {k: v for k, v in cache.items() if k in keep}
+    if todo:
+        write(cache_file, json.dumps(cache))
+    return {p: cache.get(key(p), {}) for p in images}
+
+
 def main():
     if len(sys.argv) >= 2 and sys.argv[1] == "clear":
         clear()
         return
-    if len(sys.argv) < 3 or sys.argv[1] not in ("apply", "preview"):
+    if len(sys.argv) < 3 or sys.argv[1] not in ("apply", "preview", "previews"):
         sys.exit(__doc__)
-    if sys.argv[1] == "preview":
+    if sys.argv[1] == "previews":
+        print(json.dumps(preview_many(sys.argv[2:])))
+    elif sys.argv[1] == "preview":
         print(shell_json(matugen(sys.argv[2])) if enabled() else "{}")
     else:
         apply(sys.argv[2])

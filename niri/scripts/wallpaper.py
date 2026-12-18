@@ -7,6 +7,10 @@
   wallpaper.py restore                 at login: make sure the renders and
                                        the theme exist
   wallpaper.py crop PATH X Y ZOOM      only remember a crop
+  wallpaper.py previews PATH...        print {path: file to show in the
+                                       picker}: a copy at most 4608 px for
+                                       big images (decodes 5-10x faster),
+                                       else the image itself
 
 The shell draws the wallpaper itself (quickshell/overlays/WallpaperLayer.qml,
 a background layer per screen), so changing it is instant: it shows the
@@ -116,6 +120,45 @@ def render(path, crop, outs):
     return files
 
 
+PREVIEW_MAX = 4608     # = the picker's sourceSize
+
+
+def previews(paths):
+    import hashlib
+    from concurrent.futures import ThreadPoolExecutor
+    from PIL import Image, ImageOps
+    d = CACHE / "preview"
+    d.mkdir(parents=True, exist_ok=True)
+
+    def one(p):
+        st = os.stat(p)
+        f = d / (hashlib.sha1(f"{p}:{st.st_mtime_ns}".encode()).hexdigest()[:16] + ".jpg")
+        if f.exists():
+            return p, str(f)
+        try:
+            with Image.open(p) as im:
+                if max(im.size) <= PREVIEW_MAX and im.format in ("JPEG", "PNG"):
+                    return p, p
+                im.draft("RGB", (PREVIEW_MAX, PREVIEW_MAX))
+                im = ImageOps.exif_transpose(im).convert("RGB")
+                im.thumbnail((PREVIEW_MAX, PREVIEW_MAX), Image.LANCZOS)
+                tmp = d / f".{f.name}.tmp.jpg"
+                im.save(tmp, quality=92)
+                tmp.replace(f)
+            return p, str(f)
+        except Exception as e:
+            print(f"wallpaper: preview {p}: {e}", file=sys.stderr)
+            return p, p
+
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        out = dict(ex.map(one, paths))
+    keep = set(out.values())
+    for f in d.glob("*.jpg"):
+        if str(f) not in keep:
+            f.unlink(missing_ok=True)
+    return out
+
+
 def cleanup(state):
     keep = {r["file"] for r in state["renders"].values()}
     for f in CACHE.glob("*.jpg"):
@@ -125,6 +168,9 @@ def cleanup(state):
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "restore"
+    if cmd == "previews":
+        print(json.dumps(previews([os.path.abspath(p) for p in sys.argv[2:]])))
+        return
     state = load_state()
 
     if cmd in ("apply", "crop"):

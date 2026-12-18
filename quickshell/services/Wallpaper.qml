@@ -34,6 +34,13 @@ Singleton {
     property var crops: ({})        // saved crops (state file)
     property var edits: ({})        // crops changed since opening
     property bool applying: false
+    // Made ready when the picker opens, so stepping is instant: the file
+    // to show for each image (a ≤4608 px copy of big ones, from
+    // `wallpaper.py previews`; the picker keeps them all decoded while
+    // open) and each image's colors (`theme.py previews`, cached).
+    property var previews: ({})
+    property var palettes: ({})
+    function previewOf(p) { return previews[p] ?? p; }
 
     function cropFor(p) { return edits[p] ?? crops[p] ?? { x: 0.5, y: 0.5, zoom: 1 }; }
     function setCrop(p, c) {
@@ -135,7 +142,13 @@ Singleton {
     }
 
     // Live shell colors for the highlighted image while browsing.
-    onSelectedChanged: if (open) previewTimer.restart()
+    onSelectedChanged: if (open) showColors()
+    function showColors() {
+        if (selected === current) { previewTimer.stop(); Colors.preview = ({}); return; }
+        const c = palettes[selected];
+        if (c && Object.keys(c).length) { previewTimer.stop(); Colors.preview = c; }
+        else previewTimer.restart();
+    }
     Timer {
         id: previewTimer
         interval: 180
@@ -166,6 +179,28 @@ Singleton {
                 root.files = text.split("\n").filter(l => l).sort((a, b) => a.localeCompare(b));
                 root.index = Math.max(0, root.files.indexOf(root.current));
                 root.open = true;
+                if (root.files.length) {
+                    previewMaker.command = ["python3", root.script, "previews"].concat(root.files);
+                    previewMaker.running = true;
+                    paletteMaker.command = ["python3", root.themeScript, "previews"].concat(root.files);
+                    paletteMaker.running = true;
+                }
+            }
+        }
+    }
+
+    Process {
+        id: previewMaker
+        stdout: StdioCollector {
+            onStreamFinished: { try { root.previews = JSON.parse(text); } catch (e) {} }
+        }
+    }
+    Process {
+        id: paletteMaker
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { root.palettes = JSON.parse(text); } catch (e) { return; }
+                if (root.open) root.showColors();
             }
         }
     }

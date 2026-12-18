@@ -88,11 +88,27 @@ PanelWindow {
         Rectangle { anchors.fill: parent; color: "black" }
         Slot { id: slotA }
         Slot { id: slotB }
+
+        // Keep every picture decoded while open (same source + sourceSize
+        // as the slots, so theirs come straight from Qt's pixmap cache and
+        // switching is instant). ~40 MB each; dropped on close.
+        Repeater {
+            model: Wallpaper.open ? Wallpaper.files : []
+            delegate: Image {
+                required property string modelData
+                visible: false
+                source: "file://" + Wallpaper.previewOf(modelData)
+                sourceSize: Qt.size(4608, 4608)
+                asynchronous: true
+                cache: true
+            }
+        }
     }
 
     component Slot: Item {
         id: slot
         property string path: ""
+        property string src: ""         // what's drawn: Wallpaper.previewOf(path) when it was picked
         readonly property bool ready: img.status === Image.Ready && path !== ""
         onReadyChanged: if (ready && Wallpaper.open) win.appeared = true
         readonly property var crop: Wallpaper.cropFor(path)
@@ -110,22 +126,29 @@ PanelWindow {
             fade.stop();
             opacity = 0;
             const same = path === p && ready;
+            pending = animate;              // before src: a cached image is Ready at once
             path = p;
-            pending = animate;
+            src = Wallpaper.previewOf(p);
             if (!animate) opacity = 1;
             else if (same) fade.start();
+            else Qt.callLater(slot.startIfLoaded);
         }
-        NumberAnimation { id: fade; target: slot; property: "opacity"; to: 1; duration: 240; easing.type: Easing.OutCubic
+        // From one cached picture to another the status stays Ready (no
+        // statusChanged), so check once the new source is set.
+        function startIfLoaded() {
+            if (pending && img.status === Image.Ready && !fade.running && opacity === 0) fade.start();
+        }
+        NumberAnimation { id: fade; target: slot; property: "opacity"; to: 1; duration: 160; easing.type: Easing.OutCubic
                           onFinished: slot.pending = false }
 
         Image {
             id: img
-            source: slot.path ? "file://" + slot.path : ""
+            source: slot.src ? "file://" + slot.src : ""
             // Enough pixels for the screen (and a bit of zoom), not the
             // 10800 px original.
             sourceSize: Qt.size(4608, 4608)
             asynchronous: true
-            cache: false
+            cache: true
             smooth: true
             mipmap: true
             width: implicitWidth * slot.s
