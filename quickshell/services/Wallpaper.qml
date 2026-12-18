@@ -156,13 +156,16 @@ Singleton {
     // ---------- live colors ----------
     property var livePalette: ({})
     property string liveKey: ""
+    property string livePath: ""    // whose livePalette it is (kept while the next one computes)
     function lookKey(p) { return p + JSON.stringify(cropFor(p)) + JSON.stringify(adjustFor(p)); }
     // What the highlighted image would color the shell: live when it's been
     // edited/cropped (and computed), else the cached full-image palette.
     readonly property var shownPalette: {
         const p = selected;
         const plain = isPlain(adjustFor(p)) && sameCrop(cropFor(p), { x: 0.5, y: 0.5, zoom: 1 });
-        if (!plain && liveKey === lookKey(p) && Object.keys(livePalette).length) return livePalette;
+        // While a new one computes, keep the last colors for this image (not
+        // the unedited ones, which flashed back after every change).
+        if (!plain && livePath === p && Object.keys(livePalette).length) return livePalette;
         return palettes[p] ?? ({});
     }
     readonly property string selectedLook: open && selected ? lookKey(selected) : ""
@@ -178,6 +181,7 @@ Singleton {
             const key = root.lookKey(p);
             if (key === root.liveKey) return;
             livePaletter.key = key;
+            livePaletter.path = p;
             livePaletter.running = false;
             livePaletter.command = ["python3", root.script, "palette", root.thumbOf(p) || root.previewOf(p),
                                     String(c.x), String(c.y), String(c.zoom), JSON.stringify(a)];
@@ -187,11 +191,13 @@ Singleton {
     Process {
         id: livePaletter
         property string key
+        property string path
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     root.livePalette = JSON.parse(text);
                     root.liveKey = livePaletter.key;
+                    root.livePath = livePaletter.path;
                 } catch (e) {}
                 if (root.selectedLook && root.selectedLook !== root.liveKey) livePaletteTimer.restart();
             }
