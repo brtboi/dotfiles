@@ -144,10 +144,10 @@ window-rule {
 //
 // All window blur here is the real kind (`xray false`): whatever is under
 // the window (other windows, the overview), not just the wallpaper. It's
-// re-blurred when something underneath changes, and niri's non-xray blur is
-// experimental: it drops out during open/close animations and while
-// dragging a tiled window. Remove `xray false` for the cheap wallpaper-only
-// blur.
+// re-blurred when something underneath changes. Upstream niri drops it
+// during open/close animations and drags; the fork (~/src/niri, "render: keep
+// non-xray blur through offscreen animations") keeps it. Remove `xray false`
+// for the cheap wallpaper-only blur.
 window-rule {
     match app-id="^kitty$"
     match app-id="^yazi$"   // yazi runs in kitty (kitty --class yazi, Super+Y)
