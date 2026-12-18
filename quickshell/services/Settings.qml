@@ -31,6 +31,7 @@ Singleton {
 
     property bool open: false
     property string section: "network"
+    property bool navCollapsed: false    // sidebar as an icon rail
     property var values: ({})
     property var defaults: ({})
     property var fonts: ({})

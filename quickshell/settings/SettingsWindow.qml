@@ -40,23 +40,50 @@ FloatingWindow {
     // ---------- sidebar ----------
     Rectangle {
         id: sidebar
-        width: 250
+        // Collapses to an icon rail (☰ at the top; remembered in Settings).
+        readonly property bool collapsed: Settings.navCollapsed
+        width: collapsed ? 72 : 250
+        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         height: parent.height
+        clip: true
         color: Qt.alpha(Colors.fixed.surfaceContainerLow, 0.55)
 
         Column {
             anchors.fill: parent
             anchors.margins: 12
-            anchors.topMargin: 18
+            anchors.topMargin: 12
             spacing: 2
 
-            Label {
-                leftPadding: 12
-                bottomPadding: 12
-                text: "Settings"
-                font.pixelSize: 22
-                font.weight: Font.DemiBold
+            Item {
+                width: parent.width
+                height: 48
+                Rectangle {
+                    id: menuBtn
+                    x: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 40; height: 40; radius: 20
+                    color: menuMouse.containsMouse ? Qt.alpha(Colors.fixed.surfaceText, 0.08) : "transparent"
+                    MaterialIcon { anchors.centerIn: parent; icon: "menu"; size: 22; color: Colors.fixed.surfaceText }
+                    MouseArea {
+                        id: menuMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Settings.navCollapsed = !Settings.navCollapsed
+                    }
+                }
+                Label {
+                    anchors.left: menuBtn.right
+                    anchors.leftMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Settings"
+                    font.pixelSize: 20
+                    font.weight: Font.DemiBold
+                    opacity: sidebar.collapsed ? 0 : 1
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                }
             }
+            Item { width: 1; height: 6 }
 
             Repeater {
                 model: Settings.sections
@@ -85,6 +112,8 @@ FloatingWindow {
                             text: nav.modelData[2]
                             font.pixelSize: 14
                             color: nav.sel ? Colors.secondaryContainerText : Colors.fixed.surfaceText
+                            opacity: sidebar.collapsed ? 0 : 1
+                            Behavior on opacity { NumberAnimation { duration: 150 } }
                         }
                     }
                     MouseArea {
@@ -93,6 +122,19 @@ FloatingWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: Settings.section = nav.modelData[0]
+                    }
+                    // Collapsed: the name on hover.
+                    Rectangle {
+                        parent: win.contentItem
+                        visible: sidebar.collapsed && navMouse.containsMouse
+                        x: sidebar.width - 4
+                        y: nav.mapToItem(win.contentItem, 0, 0).y + (nav.height - height) / 2
+                        z: 10
+                        width: tipLabel.implicitWidth + 20
+                        height: 28
+                        radius: 8
+                        color: Colors.fixed.surfaceContainerHighest
+                        Label { id: tipLabel; anchors.centerIn: parent; text: nav.modelData[2] }
                     }
                 }
             }
