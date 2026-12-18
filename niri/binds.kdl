@@ -123,6 +123,9 @@ binds {
     Ctrl+Print  repeat=false hotkey-overlay-title=null { spawn "qs" "ipc" "call" "snip" "screen"; }
     Alt+Print   repeat=false hotkey-overlay-title=null { spawn "qs" "ipc" "call" "snip" "window"; }
 
+    // ---------- Wallpaper & theme ----------
+    Mod+Shift+W repeat=false hotkey-overlay-title="Wallpaper picker" { spawn "qs" "ipc" "call" "wallpaper" "toggle"; }
+
     // ---------- Hardware keys ----------
     XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02+ -l 1.0"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.02-"; }

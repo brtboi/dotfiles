@@ -193,6 +193,7 @@ Singleton {
         "snip window": "Screenshot the focused window", "keys toggle": "Show these shortcuts",
         "cc toggle": "Control center", "launcher toggle": "Launcher",
         "quit ask": "Force quit app (press twice)",
+        "wallpaper toggle": "Wallpaper picker",
     })
     function describe(action, key) {
         if (keyTitles[key]) return keyTitles[key];

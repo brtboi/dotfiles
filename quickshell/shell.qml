@@ -29,5 +29,6 @@ ShellRoot {
     ShortcutViewer {}
     PickerPanel {}
     ForceQuitDialog {}
+    WallpaperPicker {}
     Lock {}
 }

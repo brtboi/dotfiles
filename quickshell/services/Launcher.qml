@@ -110,6 +110,9 @@ Singleton {
         { title: "Snip", subtitle: "Screenshot a selection or the whole screen", glyph: "screenshot_region",
           words: ["snip", "snipping tool", "screenshot", "screen shot", "print screen", "capture"],
           run: () => Snip.show(350) },
+        { title: "Wallpaper", subtitle: "Pick a wallpaper; the colors follow it", glyph: "wallpaper",
+          words: ["wallpaper", "background", "theme", "colors", "desktop background"],
+          run: () => Wallpaper.show() },
     ]
     function toolHits(q) {
         return tools.map(t => ({ t, s: t.words.reduce((m, w) => Math.max(m, score(w, q)), 0) }))

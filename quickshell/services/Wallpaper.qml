@@ -1,0 +1,190 @@
+pragma Singleton
+import Quickshell
+import Quickshell.Io
+import QtQuick
+
+// The wallpaper picker (overlays/WallpaperPicker.qml):
+//   qs ipc call wallpaper open | close | toggle
+//
+// Lists ~/Pictures/Wallpapers, previews the highlighted image full screen
+// with its crop (drag / scroll in the picker), and on Enter hands it to
+// niri/scripts/wallpaper.py, which renders it per screen for swaybg and
+// recolors everything from it (theme.py). The shell's colors follow the
+// highlighted image live while browsing (Colors.preview) and go back on
+// cancel.
+//
+// A crop is {x, y, zoom}: the center of the screen-shaped "cover" window,
+// as a fraction of the image, and how far it's zoomed in (>= 1). box()
+// is the same math as wallpaper.py's crop_box().
+Singleton {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string dir: home + "/Pictures/Wallpapers"
+    readonly property string script: home + "/.config/niri/scripts/wallpaper.py"
+    readonly property string themeScript: home + "/.config/niri/scripts/theme.py"
+    readonly property real maxZoom: 4
+
+    property bool open: false
+    property string output: ""
+    property var files: []
+    property int index: 0
+    readonly property string selected: files[index] ?? ""
+    property string current: ""     // the wallpaper that's set
+    property var crops: ({})        // saved crops (state file)
+    property var edits: ({})        // crops changed since opening
+    property bool applying: false
+
+    function cropFor(p) { return edits[p] ?? crops[p] ?? { x: 0.5, y: 0.5, zoom: 1 }; }
+    function setCrop(p, c) {
+        const e = Object.assign({}, edits);
+        e[p] = c;
+        edits = e;
+    }
+    function resetCrop() { if (selected) setCrop(selected, { x: 0.5, y: 0.5, zoom: 1 }); }
+
+    // The image rectangle {x, y, w, h} (image px) an sw x sh screen shows.
+    function box(iw, ih, sw, sh, c) {
+        if (iw <= 0 || ih <= 0 || sw <= 0 || sh <= 0) return { x: 0, y: 0, w: Math.max(1, iw), h: Math.max(1, ih) };
+        const a = sw / sh;
+        let bw = iw, bh = iw / a;
+        if (iw / ih > a) { bw = ih * a; bh = ih; }
+        const z = Math.max(1, c.zoom);
+        const w = bw / z, h = bh / z;
+        const cx = Math.min(Math.max(c.x * iw, w / 2), iw - w / 2);
+        const cy = Math.min(Math.max(c.y * ih, h / 2), ih - h / 2);
+        return { x: cx - w / 2, y: cy - h / 2, w, h };
+    }
+    // A crop whose center is inside the allowed range (so drags don't
+    // "store up" movement past the edge).
+    function clamped(iw, ih, sw, sh, c) {
+        const b = box(iw, ih, sw, sh, c);
+        return { x: (b.x + b.w / 2) / iw, y: (b.y + b.h / 2) / ih, zoom: Math.min(maxZoom, Math.max(1, c.zoom)) };
+    }
+
+    function show() {
+        if (open) { hide(); return; }
+        Ui.quiet(400);
+        Ui.closeCc();
+        Ui.popout = "";
+        Launcher.hide();
+        Picker.hide();
+        edits = ({});
+        output = Ui.focusedOutput();
+        stateFile.reload();
+        lister.running = true;
+    }
+    function hide() {
+        if (!open) return;
+        saveCrops("");
+        open = false;
+        Colors.preview = ({});
+        previewTimer.stop();
+    }
+    function step(d) {
+        if (files.length === 0) return;
+        index = (index + d + files.length) % files.length;
+    }
+    function select(i) { if (i >= 0 && i < files.length) index = i; }
+
+    // Enter: remember every crop, set the highlighted image. The picker
+    // stays up until swaybg has drawn it ("shown"), then fades away onto
+    // the identical real wallpaper; the theme finishes after.
+    function apply() {
+        if (!selected || applying) return;
+        applying = true;
+        const c = cropFor(selected);
+        saveCrops(selected);
+        current = selected;
+        applier.command = ["python3", script, "apply", selected, String(c.x), String(c.y), String(c.zoom)];
+        applier.running = true;
+    }
+
+    // Persist edited crops (except `skip`, which apply passes on itself).
+    function saveCrops(skip) {
+        const cmds = Object.keys(edits).filter(p => p !== skip).map(p => {
+            const c = edits[p];
+            return ["python3", script, "crop", p, String(c.x), String(c.y), String(c.zoom)];
+        });
+        if (cmds.length === 0) return;
+        const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+        Quickshell.execDetached(["sh", "-c", cmds.map(c => c.map(q).join(" ")).join(" && ")]);
+        crops = Object.assign({}, crops, Object.fromEntries(Object.keys(edits).map(p => [p, edits[p]])));
+    }
+
+    // Live shell colors for the highlighted image while browsing.
+    onSelectedChanged: if (open) previewTimer.restart()
+    Timer {
+        id: previewTimer
+        interval: 180
+        onTriggered: {
+            if (!root.open || !root.selected) return;
+            if (root.selected === root.current) { Colors.preview = ({}); return; }
+            previewer.running = false;
+            previewer.command = ["python3", root.themeScript, "preview", root.selected];
+            previewer.running = true;
+        }
+    }
+    Process {
+        id: previewer
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!root.open) return;
+                try { Colors.preview = JSON.parse(text); } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: lister
+        command: ["find", root.dir, "-maxdepth", "1", "-type", "f", "(", "-iname", "*.jpg", "-o",
+                  "-iname", "*.jpeg", "-o", "-iname", "*.png", "-o", "-iname", "*.webp", ")"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.files = text.split("\n").filter(l => l).sort((a, b) => a.localeCompare(b));
+                root.index = Math.max(0, root.files.indexOf(root.current));
+                root.open = true;
+            }
+        }
+    }
+
+    Process {
+        id: applier
+        stdout: SplitParser {
+            // Keep the previewed colors until theme.py has written the real ones.
+            onRead: line => { if (line === "shown") root.open = false; }
+        }
+        onExited: {
+            root.applying = false;
+            root.open = false;
+            Colors.preview = ({});
+        }
+    }
+
+    FileView {
+        id: stateFile
+        path: root.home + "/.local/state/wallpaper.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const s = JSON.parse(text());
+                root.current = s.current ?? "";
+                root.crops = s.crops ?? {};
+            } catch (e) {}
+        }
+    }
+
+    Connections {
+        target: Niri
+        function onUserAction() { if (Date.now() >= Ui.quietUntil) root.hide(); }
+    }
+
+    IpcHandler {
+        target: "wallpaper"
+        function open(): void { if (!root.open) root.show(); }
+        function close(): void { root.hide(); }
+        function toggle(): void { root.show(); }
+        function next(): void { root.step(1); }
+        function prev(): void { root.step(-1); }
+    }
+}
