@@ -49,12 +49,9 @@ def matugen(image):
             im.save(f, "PNG")
             small = f.name
     try:
-        args = ["matugen", "image", small, "--json", "hex", "--dry-run", "-m", "dark",
-                "-t", "scheme-tonal-spot", "--source-color-index", "0"]
-        r = subprocess.run(args, capture_output=True, text=True)
-        if r.returncode != 0:   # older matugen: no --source-color-index
-            r = subprocess.run([a for a in args if a not in ("--source-color-index", "0")],
-                               capture_output=True, text=True, check=True)
+        r = subprocess.run(["matugen", "image", small, "--json", "hex", "--dry-run", "-m", "dark",
+                            "-t", "scheme-tonal-spot"], capture_output=True, text=True, check=True,
+                           stdin=subprocess.DEVNULL)
     finally:
         os.unlink(small)
     data = json.loads(r.stdout[r.stdout.index("{"):])
