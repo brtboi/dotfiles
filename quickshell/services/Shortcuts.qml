@@ -302,7 +302,6 @@ Singleton {
         const extras = ["super", "ctrl", "alt", "shift"];
         for (let bits = 1; bits < 16; bits++) {
             const X = extras.filter((_, i) => bits & (1 << i));
-            if (X.includes("super") && X.includes("shift")) continue;         // blocked in keyd ([nav+meta+shift])
             const keys = new Set(Object.keys(base).concat(Object.keys(alt)));
             for (const key of keys) {
                 let to, pass;
