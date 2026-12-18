@@ -37,7 +37,9 @@ Variants {
         }
         readonly property bool useRender: !!render && render.src === Wallpaper.current
             && sameCrop(render.crop, crop) && !!render.file
-        readonly property string wantPath: useRender ? render.file : Wallpaper.current
+        // Before the render exists: the picker's ≤4608 px copy (much faster
+        // to decode than a 10800 px original; same pixels on screen).
+        readonly property string wantPath: useRender ? render.file : Wallpaper.previewOf(Wallpaper.current)
         readonly property string wantKey: wantPath + (useRender ? "" : `|${crop.x}|${crop.y}|${crop.zoom}`)
         onWantKeyChanged: Qt.callLater(update)
         Component.onCompleted: update()
@@ -48,6 +50,7 @@ Variants {
         function slot(i) { return i === 0 ? slotA : slotB; }
 
         function update() {
+            notifyTimer.stop();     // a pending "shown" from an older picture must not fire
             if (!wantPath) return;
             if (wantKey === shownKey) { notify(); return; }
             shownKey = wantKey;
@@ -59,6 +62,9 @@ Variants {
             next.crop = useRender ? noCrop : crop;
             pending = next;
             if (next.path === wantPath && next.loaded) reveal(next);
+            else if (cur.path === wantPath && cur.loaded) {   // e.g. original -> preview copy of it
+                pending = null; next.path = ""; cur.src = Wallpaper.current; notify();
+            }
             else next.path = wantPath;
         }
         function reveal(s) {
@@ -83,7 +89,16 @@ Variants {
         }
         function notify() { notifyTimer.restart(); }
         // A frame later, so the new image is really on screen.
-        Timer { id: notifyTimer; interval: 50; onTriggered: Wallpaper.shown(win.name) }
+        // Only for the picture that's set (the picker closes on this, and
+        // closing early showed the old wallpaper before the new faded in).
+        Timer {
+            id: notifyTimer
+            interval: 50
+            onTriggered: {
+                const f = win.slot(win.front);
+                if (!win.pending && f.loaded && f.src === Wallpaper.current && f.opacity === 1) Wallpaper.shown(win.name);
+            }
+        }
 
         NumberAnimation {
             id: fade

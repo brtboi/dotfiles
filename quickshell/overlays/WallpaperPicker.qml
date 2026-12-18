@@ -28,7 +28,7 @@ PanelWindow {
     // Wait for the first image so the fade never shows black, then stay up
     // until closed (while stepping fast both slots can be loading at once;
     // that used to fade the picker out and show the windows).
-    property bool appeared: false     // set by Slot.onReadyChanged, cleared on close
+    property bool appeared: false     // set when the first layer shows, cleared on close
     readonly property bool want: Wallpaper.open && (appeared || Wallpaper.files.length === 0)
     readonly property bool shown: Wallpaper.open || progress > 0
 
@@ -52,28 +52,47 @@ PanelWindow {
         }
     }
 
-    // ---------- the full-screen preview: two slots that crossfade ----------
-    property int front: 0
-    function showPath(p) {
-        const cur = front === 0 ? slotA : slotB;
-        if (cur.path === p) return;
-        // The front picture hasn't finished loading/fading in yet: replace
-        // it, so the last picture that did load stays visible behind.
-        if (cur.pending) { cur.fadeFrom(p, true); return; }
-        const next = front === 0 ? slotB : slotA;
-        next.z = 2; cur.z = 1;
-        next.fadeFrom(p, win.progress > 0);
-        front = 1 - front;
+    // ---------- the full-screen preview: one layer per picture ----------
+    // Every picture is loaded while open, so a step never waits on disk.
+    // The new one goes on top, invisible, and fades in over whatever is
+    // showing right now (even mid-fade); once it's opaque, the layers under
+    // it are hidden. Pressing fast just stacks fades: no jumps back to an
+    // old picture, no dip to black.
+    property int topZ: 0
+    // Load order (Qt decodes one image at a time): the picture you're on,
+    // then the strip's thumbnails, then the other pictures (`preload`).
+    property int thumbsLoaded: 0
+    property bool preload: false
+    onThumbsLoadedChanged: if (thumbsLoaded >= Wallpaper.files.length) preload = true
+    Timer { running: Wallpaper.open && !win.preload; interval: 1500; onTriggered: win.preload = true }
+    property var frontSlot: null       // the selected picture's layer (crop math, info label)
+    function layerFor(p) {
+        for (let i = 0; i < layers.count; i++) {
+            const l = layers.itemAt(i);
+            if (l && l.path === p) return l;
+        }
+        return null;
     }
-    readonly property var frontSlot: front === 0 ? slotA : slotB
+    function showPath(p, animate) {
+        const l = layerFor(p);
+        if (!l) return;
+        if (frontSlot === l && l.opacity > 0) return;
+        frontSlot = l;
+        l.z = ++topZ;
+        l.reveal(animate);
+    }
+    function hideBelow(l) {
+        for (let i = 0; i < layers.count; i++) {
+            const o = layers.itemAt(i);
+            if (o && o !== l && o.z < l.z) { o.fade.stop(); o.opacity = 0; }
+        }
+    }
     Connections {
         target: Wallpaper
-        function onSelectedChanged() { if (Wallpaper.selected) win.showPath(Wallpaper.selected); }
+        function onSelectedChanged() { if (Wallpaper.open && Wallpaper.selected) win.showPath(Wallpaper.selected, win.progress > 0); }
         function onOpenChanged() {
-            if (!Wallpaper.open) { win.appeared = false; return; }
+            if (!Wallpaper.open) { win.appeared = false; win.frontSlot = null; win.preload = false; win.thumbsLoaded = 0; return; }
             keys.forceActiveFocus();
-            if (Wallpaper.selected) win.showPath(Wallpaper.selected);
-            if (win.frontSlot.ready) win.appeared = true;   // reopened on a loaded picture
         }
     }
 
@@ -86,76 +105,76 @@ PanelWindow {
         clip: true
 
         Rectangle { anchors.fill: parent; color: "black" }
-        Slot { id: slotA }
-        Slot { id: slotB }
-
-        // Keep every picture decoded while open (same source + sourceSize
-        // as the slots, so theirs come straight from Qt's pixmap cache and
-        // switching is instant). ~40 MB each; dropped on close.
+        // Model kept while fading out after close, so the picture stays.
         Repeater {
-            model: Wallpaper.open ? Wallpaper.files : []
-            delegate: Image {
-                required property string modelData
-                visible: false
-                source: "file://" + Wallpaper.previewOf(modelData)
-                sourceSize: Qt.size(4608, 4608)
-                asynchronous: true
-                cache: true
+            id: layers
+            model: win.shown ? Wallpaper.files : []
+            delegate: Layer {}
+            onItemAdded: (i, item) => {
+                if (Wallpaper.open && item.path === Wallpaper.selected) win.showPath(item.path, false);
             }
         }
     }
 
-    component Slot: Item {
-        id: slot
-        property string path: ""
-        property string src: ""         // what's drawn: Wallpaper.previewOf(path) when it was picked
-        readonly property bool ready: img.status === Image.Ready && path !== ""
-        onReadyChanged: if (ready && Wallpaper.open) win.appeared = true
+    component Layer: Item {
+        id: layer
+        required property string modelData
+        readonly property string path: modelData
+        readonly property bool ready: img.status === Image.Ready
         readonly property var crop: Wallpaper.cropFor(path)
         readonly property var b: Wallpaper.box(img.implicitWidth, img.implicitHeight, width, height, crop)
         readonly property real s: width / b.w     // image px -> screen px
         readonly property alias imageWidth: img.implicitWidth
         readonly property alias imageHeight: img.implicitHeight
-        property bool pending: false
+        readonly property alias fade: fadeAnim
+        property bool pending: false    // waiting to load before fading in
+        property bool animatePending: true
+        // Fixed when created: if the previews list arrives later, a picture
+        // on screen mustn't reload (it would blank out).
+        property string src: ""
+        function load() { if (!src) src = Wallpaper.previewOf(path); }
+        Component.onCompleted: if (win.preload || path === Wallpaper.selected) load()
+        Connections { target: win; function onPreloadChanged() { if (win.preload) layer.load(); } }
         width: win.sw
         height: win.sh
+        opacity: 0
+        visible: opacity > 0
 
-        // Fade in only once *this* image has loaded: the slot may still hold
-        // the picture from two steps ago, which used to flash up.
-        function fadeFrom(p, animate) {
-            fade.stop();
+        function reveal(animate) {
+            load();                     // stepped here before preloading reached it
+            fadeAnim.stop();
             opacity = 0;
-            const same = path === p && ready;
-            pending = animate;              // before src: a cached image is Ready at once
-            path = p;
-            src = Wallpaper.previewOf(p);
-            if (!animate) opacity = 1;
-            else if (same) fade.start();
-            else Qt.callLater(slot.startIfLoaded);
+            if (!ready) { pending = true; animatePending = animate; return; }
+            start(animate);
         }
-        // From one cached picture to another the status stays Ready (no
-        // statusChanged), so check once the new source is set.
-        function startIfLoaded() {
-            if (pending && img.status === Image.Ready && !fade.running && opacity === 0) fade.start();
+        function start(animate) {
+            pending = false;
+            win.appeared = true;
+            if (animate) fadeAnim.start();
+            else { opacity = 1; win.hideBelow(layer); }
         }
-        NumberAnimation { id: fade; target: slot; property: "opacity"; to: 1; duration: 160; easing.type: Easing.OutCubic
-                          onFinished: slot.pending = false }
+        onReadyChanged: if (ready && pending && win.frontSlot === layer) start(animatePending)
+
+        NumberAnimation {
+            id: fadeAnim
+            target: layer; property: "opacity"; to: 1
+            duration: 160; easing.type: Easing.OutCubic
+            onFinished: win.hideBelow(layer)
+        }
 
         Image {
             id: img
-            source: slot.src ? "file://" + slot.src : ""
-            // Enough pixels for the screen (and a bit of zoom), not the
-            // 10800 px original.
+            // A ≤4608 px copy for big originals (Wallpaper.previews).
+            source: layer.src ? "file://" + layer.src : ""
             sourceSize: Qt.size(4608, 4608)
             asynchronous: true
-            cache: true
+            cache: false
             smooth: true
             mipmap: true
-            width: implicitWidth * slot.s
-            height: implicitHeight * slot.s
-            x: -slot.b.x * slot.s
-            y: -slot.b.y * slot.s
-            onStatusChanged: if (status === Image.Ready && slot.pending && slot.path !== "") fade.start()
+            width: implicitWidth * layer.s
+            height: implicitHeight * layer.s
+            x: -layer.b.x * layer.s
+            y: -layer.b.y * layer.s
         }
     }
 
@@ -172,6 +191,7 @@ PanelWindow {
         onPositionChanged: m => {
             if (!pressed) return;
             const f = win.frontSlot;
+            if (!f) return;
             const iw = f.imageWidth, ih = f.imageHeight;
             if (iw <= 0) return;
             const c = { x: startCrop.x - (m.x - start.x) / (iw * f.s),
@@ -183,6 +203,7 @@ PanelWindow {
     // Zoom by k keeping the image point under (px, py) where it is.
     function zoomAt(k, px, py) {
         const f = frontSlot;
+        if (!f) return;
         const iw = f.imageWidth, ih = f.imageHeight;
         if (iw <= 0 || !Wallpaper.selected) return;
         const c = Wallpaper.cropFor(Wallpaper.selected);
@@ -280,7 +301,7 @@ PanelWindow {
                             const f = win.frontSlot;
                             const c = Wallpaper.cropFor(Wallpaper.selected);
                             const parts = [`${Wallpaper.index + 1} of ${Wallpaper.files.length}`];
-                            if (f.imageWidth > 0) {
+                            if (f && f.imageWidth > 0) {
                                 const aspectOff = Math.abs(f.imageWidth / f.imageHeight - win.sw / win.sh) > 0.02;
                                 if (c.zoom > 1.001) parts.push(`${Math.round(c.zoom * 100)}%`);
                                 if (aspectOff || c.zoom > 1.001) parts.push("drag to move · scroll to zoom · R reset");
@@ -348,6 +369,7 @@ PanelWindow {
                             asynchronous: true
                             smooth: true
                             visible: false
+                            onStatusChanged: if (status === Image.Ready || status === Image.Error) win.thumbsLoaded++
                         }
                         Rectangle { id: tmask; anchors.fill: timg; radius: 11; visible: false; layer.enabled: true }
                         MultiEffect {

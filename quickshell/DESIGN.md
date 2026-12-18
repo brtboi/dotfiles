@@ -260,10 +260,14 @@ Colors stay MD3 roles, so everything follows the wallpaper for free;
 `Theme.glassTint` follows `surfaceContainer`.
 Stepping is instant because nothing loads then: on open, `wallpaper.py
 previews` gives ≤4608 px copies of big images (cached by path + mtime),
-the picker keeps every picture decoded (hidden Images with the slots'
-exact source + sourceSize, cache: true, so slots hit Qt's pixmap cache),
-and `theme.py previews` returns every image's colors (cached). A cached
-image goes Ready→Ready without statusChanged, hence startIfLoaded().
+the picker has one layer per picture, all loaded (current picture first,
+then the thumbnails, then the rest: Qt decodes one image at a time), and
+`theme.py previews` returns every image's colors (cached). A step puts
+that layer on top at opacity 0 and fades it in over whatever shows now;
+the layers under it hide once it's opaque, so fast presses never jump
+back or dip to black. On Enter the picker closes only when the background
+reports (Wallpaper.shown) that its front slot is the picture just set;
+an older pending notify used to close it early and flash the old one.
 
 **Workspace names** may carry a hidden suffix (U+2063 + tag) from
 `niri/scripts/ws-sync.py`, which pairs the external monitor's workspaces with
