@@ -235,7 +235,7 @@ SIGKILL after 1 s. Any other key, a click outside the buttons, any niri
 action, or the countdown cancels. Lone modifier presses are ignored (Super
 is still down from the first press).
 
-**Wallpaper picker** (Super+Shift+W, "wallpaper" in the launcher;
+**Wallpaper picker** (Super+B or Super+Shift+W, "wallpaper" in the launcher;
 `overlays/WallpaperPicker.qml`, `services/Wallpaper.qml`). Windows fade
 away (260 ms) to a full-screen preview of the highlighted image, drawn
 exactly as it will be set; a frosted strip of thumbnails sits at the
