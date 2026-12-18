@@ -35,6 +35,8 @@ ln -sfn "$DIR/systemd/niri.service.d" "$HOME/.config/systemd/user/niri.service.d
 # App launcher entry for yazi (opens it in kitty).
 mkdir -p "$HOME/.local/share/applications"
 ln -sfn "$DIR/yazi/yazi.desktop" "$HOME/.local/share/applications/yazi.desktop"
+mkdir -p "$HOME/.local/share/icons/hicolor/scalable/apps"
+ln -sfn "$DIR/yazi/yazi-files.svg" "$HOME/.local/share/icons/hicolor/scalable/apps/yazi-files.svg"
 
 # Material Symbols Rounded (icon font used by the quickshell bar)
 FONT="$HOME/.local/share/fonts/MaterialSymbols/MaterialSymbolsRounded.ttf"
