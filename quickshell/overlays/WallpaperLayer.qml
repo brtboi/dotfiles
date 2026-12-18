@@ -4,7 +4,7 @@ import QtQuick
 import "../services"
 
 // The wallpaper, drawn by the shell: one background-layer surface per
-// screen (replaces swaybg). Because the image is ours, changing it is
+// screen. Because the image is ours, changing it is
 // instant: Wallpaper.current changes, the new image loads into the spare
 // slot and crossfades in (or appears at once when the picker covers this
 // screen, which then fades away onto it: Wallpaper.shown()).

@@ -8,7 +8,7 @@ import QtQuick
 //
 // Lists ~/Pictures/Wallpapers, previews the highlighted image full screen
 // with its crop (drag / scroll in the picker), and on Enter hands it to
-// niri/scripts/wallpaper.py, which renders it per screen for swaybg and
+// niri/scripts/wallpaper.py, which renders it per screen and
 // recolors everything from it (theme.py). The shell's colors follow the
 // highlighted image live while browsing (Colors.preview) and go back on
 // cancel.

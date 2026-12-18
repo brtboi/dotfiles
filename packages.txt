@@ -6,7 +6,8 @@ quickshell
 rsms-inter-fonts
 fuzzel
 swayidle
-swaybg
+matugen
+python3-pillow
 brightnessctl
 kitty
 grim

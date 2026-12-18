@@ -14,13 +14,10 @@ dir="$HOME/.config/niri"
 cfg="${XDG_RUNTIME_DIR:-/tmp}/niri-try.kdl"
 bin="${1:-$HOME/.local/bin/niri}"
 
-{
-    sed -e '/^spawn\(-sh\)\{0,1\}-at-startup/d' \
-        -e "s|^include \"\([^/~][^\"]*\)\"|include \"$dir/\1\"|" \
-        -e 's|^input {|input {\n    mod-key-nested "Ctrl"|' \
-        "$dir/config.kdl"
-    echo 'spawn-sh-at-startup "swaybg -m fill -i ~/.config/niri/wallpaper.png"'
-} > "$cfg"
+sed -e '/^spawn\(-sh\)\{0,1\}-at-startup/d' \
+    -e "s|^include \"\([^/~][^\"]*\)\"|include \"$dir/\1\"|" \
+    -e 's|^input {|input {\n    mod-key-nested "Ctrl"|' \
+    "$dir/config.kdl" > "$cfg"
 
 "$bin" validate -c "$cfg" >/dev/null 2>&1 || { "$bin" validate -c "$cfg"; exit 1; }
 exec "$bin" -c "$cfg"

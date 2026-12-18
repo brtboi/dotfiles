@@ -53,6 +53,10 @@ layout {
     }
     default-column-width { proportion 0.5; }
 
+    // Workspaces are see-through, so the wallpaper (in the backdrop, see
+    // the quickshell-background layer-rule) stays put while they slide.
+    background-color "transparent"
+
     focus-ring {
         width 2
         active-color "#7fc8ff"
@@ -81,7 +85,7 @@ spawn-at-startup "/usr/libexec/pam_kwallet_init"
 // Clipboard history for Super+V (the picker reads it with `cliphist list`).
 spawn-at-startup "sh" "-c" "command -v cliphist >/dev/null && exec wl-paste --watch cliphist store"
 // Wallpaper: the shell draws it (Mod+Shift+W / Mod+B to pick); this only makes
-// sure the per-screen renders and the theme exist, and stops any swaybg.
+// sure the per-screen renders and the theme exist.
 spawn-sh-at-startup "~/.config/niri/scripts/wallpaper.py restore"
 // Lock after 10 min idle, screens off after 15, lock before sleep
 spawn-sh-at-startup "swayidle -w timeout 600 '~/.config/niri/scripts/lock.sh' timeout 900 'niri msg action power-off-monitors' before-sleep '~/.config/niri/scripts/lock.sh'"
@@ -185,6 +189,14 @@ layer-rule {
     background-effect {
         xray false
     }
+}
+// The wallpaper (quickshell/overlays/WallpaperLayer.qml) lives in the
+// backdrop: one still picture behind every workspace, which stays put when
+// switching workspaces and fills the overview (Super+Tab) behind the
+// zoomed-out workspaces.
+layer-rule {
+    match namespace="^quickshell-background$"
+    place-within-backdrop true
 }
 // The launcher and control center: same blur, extra color.
 layer-rule {

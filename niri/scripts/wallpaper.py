@@ -12,7 +12,7 @@ The shell draws the wallpaper itself (quickshell/overlays/WallpaperLayer.qml,
 a background layer per screen), so changing it is instant: it shows the
 original image with the crop right away, then swaps to the render made
 here once it's written (same pixels, a quarter of the memory). A static
-image costs nothing once drawn, like swaybg did.
+image costs nothing once drawn.
 
 The crop is the screen-shaped window "cover" would show, shrunk by ZOOM and
 moved so its center is at (X, Y), kept inside the image. Each screen gets
@@ -123,11 +123,6 @@ def cleanup(state):
             f.unlink(missing_ok=True)
 
 
-def stop_swaybg():
-    """swaybg drew the wallpaper before the shell did; it would sit under it."""
-    subprocess.run(["pkill", "-x", "-u", str(os.getuid()), "swaybg"], capture_output=True)
-
-
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "restore"
     state = load_state()
@@ -146,7 +141,6 @@ def main():
         if cmd == "crop":
             return
 
-    stop_swaybg()
     path = state["current"]
     if not path or not os.path.exists(path):
         return

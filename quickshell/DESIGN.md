@@ -243,7 +243,7 @@ bottom (its blur is a MultiEffect over the preview, because niri's blur
 can't see inside our own opaque surface). Left/Right crossfade, drag moves
 the crop, scroll zooms it around the pointer (1–4x), R resets, Enter sets.
 The strip fades while you drag. The wallpaper itself is ours too
-(`overlays/WallpaperLayer.qml`, a background layer per screen, no swaybg):
+(`overlays/WallpaperLayer.qml`, a background layer per screen):
 Enter switches it at once under the picker, which fades out (220 ms) as
 soon as the background has drawn it (`Wallpaper.shown`); elsewhere it
 crossfades (450 ms). It swaps to wallpaper.py's screen-sized render when
