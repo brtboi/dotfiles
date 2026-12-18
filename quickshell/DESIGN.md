@@ -293,7 +293,9 @@ a layer surface between monitors triggers the Qt Wayland
   can't have a `Behavior`; `Item.left/right` are FINAL; a `Repeater` over a
   JS array recreates delegates on every change (use an int model when
   delegates hold animation state); `childrenRect` in a size binding can
-  loop, so use children's `implicitHeight`.
+  loop, so use children's `implicitHeight`. No `Object.fromEntries` (QML's JS
+  engine lacks it; it threw and once left the wallpaper picker unclosable).
+  Close first, bookkeeping after, in every `hide()`.
 - Shared look values live in `services/Theme.qml`. Add a Theme property
   rather than a magic number that another component will need.
 

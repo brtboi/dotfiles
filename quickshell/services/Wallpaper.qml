@@ -74,12 +74,13 @@ Singleton {
         stateFile.reload();
         lister.running = true;
     }
+    // Closing must never fail: close first, then the bookkeeping.
     function hide() {
         if (!open) return;
-        saveCrops("");
         open = false;
         Colors.preview = ({});
         previewTimer.stop();
+        try { saveCrops(""); } catch (e) { console.warn("wallpaper: saving crops: " + e); }
     }
     function step(d) {
         if (files.length === 0) return;
@@ -92,12 +93,19 @@ Singleton {
     // the identical real wallpaper; the theme finishes after.
     function apply() {
         if (!selected || applying) return;
-        applying = true;
         const c = cropFor(selected);
-        saveCrops(selected);
+        try { saveCrops(selected); } catch (e) { console.warn("wallpaper: saving crops: " + e); }
         current = selected;
+        applying = true;
+        applyWatchdog.restart();
         applier.command = ["python3", script, "apply", selected, String(c.x), String(c.y), String(c.zoom)];
         applier.running = true;
+    }
+    // If the script hangs, don't leave the picker covering the screen.
+    Timer {
+        id: applyWatchdog
+        interval: 8000
+        onTriggered: { root.open = false; root.applying = false; }
     }
 
     // Persist edited crops (except `skip`, which apply passes on itself).
@@ -109,7 +117,7 @@ Singleton {
         if (cmds.length === 0) return;
         const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
         Quickshell.execDetached(["sh", "-c", cmds.map(c => c.map(q).join(" ")).join(" && ")]);
-        crops = Object.assign({}, crops, Object.fromEntries(Object.keys(edits).map(p => [p, edits[p]])));
+        crops = Object.assign({}, crops, edits);
     }
 
     // Live shell colors for the highlighted image while browsing.
@@ -155,6 +163,7 @@ Singleton {
             onRead: line => { if (line === "shown") root.open = false; }
         }
         onExited: {
+            applyWatchdog.stop();
             root.applying = false;
             root.open = false;
             Colors.preview = ({});

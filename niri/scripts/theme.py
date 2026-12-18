@@ -15,7 +15,6 @@ needs them elsewhere:
              The 16 ANSI colors are also what starship, fzf, eza and zsh
              highlighting draw with, so the shell follows the terminal.
   yazi       ~/.config/yazi/flavors/matugen.yazi       (next start; gitignored)
-  VS Code    accents only, in a "workbench.colorCustomizations" block in its settings.json (live)
   KDE / Qt   ~/.local/share/color-schemes/MaterialYou{A,B}.colors + plasma-apply-colorscheme (live)
   GTK        ~/.config/gtk-{3,4}.0/colors.css (Breeze's color names; new windows)
   Firefox    ~/.cache/theme/firefox.css, loaded by the profile's userChrome.js
@@ -201,48 +200,6 @@ progress_error  = {{ fg = "{err}", bg = "{c['surface_container_high']}" }}
 """)
 
 
-VSCODE = HOME / ".config/Code/User/settings.json"
-VS_BEGIN, VS_END = "  // theme.py: begin (generated from the wallpaper)", "  // theme.py: end"
-
-
-def vscode(c):
-    """Accent colors over the Dark Modern theme (not its greys, not syntax)."""
-    if not VSCODE.exists():
-        return
-    s, a = c, lambda col, alpha: col + alpha
-    cc = {   # accents only: backgrounds and borders stay Dark Modern's grey
-        "focusBorder": s["primary"], "sash.hoverBorder": s["primary"],
-        "button.background": s["primary"], "button.foreground": s["on_primary"],
-        "button.hoverBackground": mix(s["primary"], s["on_primary"], 0.12),
-        "badge.background": s["primary"], "badge.foreground": s["on_primary"],
-        "activityBarBadge.background": s["primary"], "activityBarBadge.foreground": s["on_primary"],
-        "progressBar.background": s["primary"],
-        "editorCursor.foreground": s["primary"], "terminalCursor.foreground": s["primary"],
-        "editor.selectionBackground": a(s["primary"], "40"),
-        "editor.inactiveSelectionBackground": a(s["primary"], "20"),
-        "tab.activeBorderTop": s["primary"], "activityBar.activeBorder": s["primary"],
-        "panelTitle.activeBorder": s["primary"],
-        "list.highlightForeground": s["primary"], "list.focusOutline": s["primary"],
-        "inputOption.activeBorder": s["primary"],
-        "statusBarItem.remoteBackground": s["primary"], "statusBarItem.remoteForeground": s["on_primary"],
-        "textLink.foreground": s["primary"], "textLink.activeForeground": s["primary"],
-    }
-    for i, name in enumerate(["Black", "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White"]):
-        cc[f"terminal.ansi{name}"] = ansi(c)[i]
-        cc[f"terminal.ansiBright{name}"] = ansi(c)[i + 8]
-    block = "\n".join([VS_BEGIN, '  "workbench.colorCustomizations": '
-                       + json.dumps(cc, indent=2).replace("\n", "\n  ") + ",", VS_END])
-    text = VSCODE.read_text()
-    if VS_BEGIN in text:
-        text = re.sub(re.escape(VS_BEGIN) + r".*?" + re.escape(VS_END), lambda _: block, text, flags=re.S)
-    else:
-        if '"workbench.colorCustomizations"' in text:
-            return   # hand-made customizations: don't fight them
-        i = text.index("{") + 1
-        text = text[:i] + "\n" + block + text[i:]
-    write(VSCODE, text)
-
-
 def kde(c):
     """A KDE color scheme. plasma-apply-colorscheme won't re-apply the
     scheme that's already set, so alternate between two names."""
@@ -399,7 +356,7 @@ def firefox(c):
 
 def apply(image):
     c = matugen(image)
-    for w in (shell, niri, kitty, yazi, vscode, kde, gtk, firefox):
+    for w in (shell, niri, kitty, yazi, kde, gtk, firefox):
         try:
             w(c)
         except Exception as e:  # one broken app shouldn't stop the rest

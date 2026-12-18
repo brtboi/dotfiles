@@ -134,7 +134,7 @@ PanelWindow {
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         property point start
         property var startCrop
-        onPressed: m => { start = Qt.point(m.x, m.y); startCrop = Wallpaper.cropFor(Wallpaper.selected); }
+        onPressed: m => { keys.forceActiveFocus(); start = Qt.point(m.x, m.y); startCrop = Wallpaper.cropFor(Wallpaper.selected); }
         onPositionChanged: m => {
             if (!pressed) return;
             const f = win.frontSlot;
@@ -161,6 +161,14 @@ PanelWindow {
     }
 
     // ---------- keys ----------
+    // Esc closes no matter which item has focus (a click on the strip
+    // could take it from `keys`).
+    Shortcut {
+        sequences: ["Escape"]
+        enabled: Wallpaper.open
+        context: Qt.WindowShortcut
+        onActivated: Wallpaper.hide()
+    }
     Item {
         id: keys
         focus: true
@@ -275,6 +283,8 @@ PanelWindow {
                 preferredHighlightBegin: (width - win.thumbW) / 2
                 preferredHighlightEnd: (width + win.thumbW) / 2
                 boundsBehavior: Flickable.StopAtBounds
+                keyNavigationEnabled: false
+                focus: false
 
                 delegate: Item {
                     id: th
@@ -337,7 +347,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: th.sel ? Wallpaper.apply() : Wallpaper.select(th.index)
+                        onClicked: { keys.forceActiveFocus(); th.sel ? Wallpaper.apply() : Wallpaper.select(th.index); }
                     }
                 }
             }
@@ -375,7 +385,7 @@ PanelWindow {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: btn.activated()
+            onClicked: { keys.forceActiveFocus(); btn.activated(); }
         }
     }
 }

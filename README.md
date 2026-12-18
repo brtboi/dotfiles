@@ -70,7 +70,7 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
   swaybg (crops and the choice live in `~/.local/state/wallpaper.json`), and
   `niri/scripts/theme.py` recolors from it with matugen (`dnf install
   matugen`): the shell, niri's focus ring, kitty (and so the shell prompt,
-  fzf, eza), yazi, VS Code, KDE/Qt apps, GTK apps and Firefox (via the
+  fzf, eza), yazi, KDE/Qt apps, GTK apps and Firefox (via the
   profile's `userChrome.js`, which loads `~/.cache/theme/firefox.css`).
 - Edits to `niri/config.kdl` reload live; run `niri validate` to check syntax.
 - Output scaling: `niri msg outputs`, then add an `output` block in `config.kdl`.
