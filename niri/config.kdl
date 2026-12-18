@@ -139,15 +139,22 @@ window-rule {
 }
 
 // kitty is slightly see-through (background_opacity in kitty.conf): blur
-// the wallpaper behind it. Xray (the default with blur) blurs the wallpaper
-// once and reuses it, so it's cheap. No focus-ring fill behind it, or the
-// ring's color would tint the see-through background.
+// what's behind it. No focus-ring fill behind it, or the ring's color would
+// tint the see-through background.
+//
+// All window blur here is the real kind (`xray false`): whatever is under
+// the window (other windows, the overview), not just the wallpaper. It's
+// re-blurred when something underneath changes, and niri's non-xray blur is
+// experimental: it drops out during open/close animations and while
+// dragging a tiled window. Remove `xray false` for the cheap wallpaper-only
+// blur.
 window-rule {
     match app-id="^kitty$"
     match app-id="^yazi$"   // yazi runs in kitty (kitty --class yazi, Super+Y)
     draw-border-with-background false
     background-effect {
         blur true
+        xray false
     }
 }
 
@@ -157,16 +164,18 @@ window-rule {
     draw-border-with-background false
     background-effect {
         blur true
+        xray false
     }
 }
 
 // Firefox's tabs/toolbars are translucent (userChrome.css glass block,
-// browser.tabs.allow_transparent_browser): blur the wallpaper behind them.
+// browser.tabs.allow_transparent_browser): blur what's behind them.
 window-rule {
     match app-id=r#"firefox$"#
     draw-border-with-background false
     background-effect {
         blur true
+        xray false
     }
 }
 
