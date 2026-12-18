@@ -58,6 +58,19 @@ PanelWindow {
     // showing right now (even mid-fade); once it's opaque, the layers under
     // it are hidden. Pressing fast just stacks fades: no jumps back to an
     // old picture, no dip to black.
+    // The strip's colors follow the highlighted picture, but only here:
+    // recoloring the whole shell on every step stalled ~200 ms (the bar,
+    // hidden under us, gets no frame callbacks). Everything else changes
+    // once, on Enter.
+    QtObject {
+        id: pal
+        readonly property var p: Wallpaper.palettes[Wallpaper.selected] ?? ({})
+        readonly property color primary: p.primary ?? Colors.primary
+        readonly property color primaryText: p.onPrimary ?? Colors.primaryText
+        readonly property color surfaceContainerHigh: p.surfaceContainerHigh ?? Colors.surfaceContainerHigh
+        readonly property color glassTint: p.glassTint ?? Colors.glassTint
+    }
+
     property int topZ: 0
     // Load order (Qt decodes one image at a time): the picture you're on,
     // then the strip's thumbnails, then the other pictures (`preload`).
@@ -138,7 +151,9 @@ PanelWindow {
         width: win.sw
         height: win.sh
         opacity: 0
-        visible: opacity > 0
+        // Kept in the scene at opacity 0 so its texture is uploaded right
+        // after loading, not on the step that first shows it.
+        visible: true
 
         function reveal(animate) {
             load();                     // stepped here before preloading reached it
@@ -170,7 +185,9 @@ PanelWindow {
             asynchronous: true
             cache: false
             smooth: true
-            mipmap: true
+            // No mipmaps: building them for a 4608 px picture stalled the
+            // first frame it showed; at ≤1.5x downscale linear is fine.
+            mipmap: false
             width: implicitWidth * layer.s
             height: implicitHeight * layer.s
             x: -layer.b.x * layer.s
@@ -279,7 +296,7 @@ PanelWindow {
             maskEnabled: true
             maskSource: shape
         }
-        Glass { anchors.fill: parent; radius: 26; tintOpacity: 0.55 }
+        Glass { anchors.fill: parent; radius: 26; tintOpacity: 0.55; tint: pal.glassTint }
 
         // Clicks on the card don't reach the crop area.
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onWheel: w => w.accepted = true }
@@ -355,7 +372,7 @@ PanelWindow {
                         width: win.thumbW
                         height: win.thumbH
                         radius: 14
-                        color: Colors.surfaceContainerHigh
+                        color: pal.surfaceContainerHigh
                         scale: th.sel ? 1 : (hover.containsMouse ? 0.96 : 0.92)
                         Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
@@ -386,7 +403,7 @@ PanelWindow {
                             radius: 14
                             color: "transparent"
                             border.width: 2
-                            border.color: th.sel ? Colors.primary : "transparent"
+                            border.color: th.sel ? pal.primary : "transparent"
                             Behavior on border.color { ColorAnimation { duration: 180 } }
                         }
                         // The one that's set now.
@@ -394,8 +411,8 @@ PanelWindow {
                             visible: th.modelData === Wallpaper.current
                             anchors { right: parent.right; top: parent.top; margins: 8 }
                             width: 20; height: 20; radius: 10
-                            color: Colors.primary
-                            MaterialIcon { anchors.centerIn: parent; icon: "check"; size: 14; color: Colors.primaryText }
+                            color: pal.primary
+                            MaterialIcon { anchors.centerIn: parent; icon: "check"; size: 14; color: pal.primaryText }
                         }
                     }
                     MouseArea {
@@ -419,8 +436,8 @@ PanelWindow {
         width: content.implicitWidth + 32
         height: 36
         radius: 18
-        readonly property color fg: accent ? Colors.primaryText : Colors.surfaceText
-        color: accent ? Colors.primary : Qt.alpha(Colors.surfaceText, 0.08)
+        readonly property color fg: accent ? pal.primaryText : Colors.surfaceText
+        color: accent ? pal.primary : Qt.alpha(Colors.surfaceText, 0.08)
         Behavior on color { ColorAnimation { duration: 180 } }
         Rectangle {
             anchors.fill: parent

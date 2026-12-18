@@ -265,7 +265,11 @@ then the thumbnails, then the rest: Qt decodes one image at a time), and
 `theme.py previews` returns every image's colors (cached). A step puts
 that layer on top at opacity 0 and fades it in over whatever shows now;
 the layers under it hide once it's opaque, so fast presses never jump
-back or dip to black. On Enter the picker closes only when the background
+back or dip to black. Browsing recolors only the picker's strip (`pal`): changing Colors.preview
+on every step stalled the whole shell ~200 ms (QSG_RENDER_TIMING showed
+blockedForSync on a window hidden under the picker). Layers stay in the
+scene at opacity 0 (texture uploaded once loaded) and skip mipmaps.
+On Enter the picker closes only when the background
 reports (Wallpaper.shown) that its front slot is the picture just set;
 an older pending notify used to close it early and flash the old one.
 

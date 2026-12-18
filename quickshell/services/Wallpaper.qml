@@ -85,7 +85,6 @@ Singleton {
         if (!open) return;
         open = false;
         Colors.preview = ({});
-        previewTimer.stop();
         try { saveCrops(""); } catch (e) { console.warn("wallpaper: saving crops: " + e); }
     }
     function step(d) {
@@ -112,6 +111,8 @@ Singleton {
         cr[selected] = c;
         crops = cr;
         current = selected;
+        const pc = palettes[selected];
+        if (pc && Object.keys(pc).length) Colors.preview = pc;   // until colors.json catches up
         applying = true;
         closeWatchdog.restart();
         applier.running = false;
@@ -142,34 +143,8 @@ Singleton {
     }
 
     // Live shell colors for the highlighted image while browsing.
-    onSelectedChanged: if (open) showColors()
-    function showColors() {
-        if (selected === current) { previewTimer.stop(); Colors.preview = ({}); return; }
-        const c = palettes[selected];
-        if (c && Object.keys(c).length) { previewTimer.stop(); Colors.preview = c; }
-        else previewTimer.restart();
-    }
-    Timer {
-        id: previewTimer
-        interval: 180
-        onTriggered: {
-            if (!root.open || !root.selected) return;
-            if (root.selected === root.current) { Colors.preview = ({}); return; }
-            previewer.running = false;
-            previewer.command = ["python3", root.themeScript, "preview", root.selected];
-            previewer.running = true;
-        }
-    }
-    Process {
-        id: previewer
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (!root.open) return;
-                try { Colors.preview = JSON.parse(text); } catch (e) {}
-            }
-        }
-    }
-
+    // While browsing only the picker's strip previews the colors (see
+    // WallpaperPicker's `pal`); the shell is recolored once, on apply.
     Process {
         id: lister
         command: ["find", root.dir, "-maxdepth", "1", "-type", "f", "(", "-iname", "*.jpg", "-o",
@@ -199,8 +174,7 @@ Singleton {
         id: paletteMaker
         stdout: StdioCollector {
             onStreamFinished: {
-                try { root.palettes = JSON.parse(text); } catch (e) { return; }
-                if (root.open) root.showColors();
+                try { root.palettes = JSON.parse(text); } catch (e) {}
             }
         }
     }
