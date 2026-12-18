@@ -174,6 +174,19 @@ window-rule {
     }
 }
 
+// Spotify paints an opaque background (no transparency on Linux, even with
+// Spicetify), so the whole window is made a little see-through instead,
+// with the blur behind. Text and covers fade by the same amount.
+window-rule {
+    match app-id="^spotify$"
+    opacity 0.9
+    draw-border-with-background false
+    background-effect {
+        blur true
+        xray false
+    }
+}
+
 // Firefox's tabs/toolbars are translucent (userChrome.css glass block,
 // browser.tabs.allow_transparent_browser): blur what's behind them.
 window-rule {
