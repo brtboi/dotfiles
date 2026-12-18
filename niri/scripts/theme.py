@@ -109,7 +109,7 @@ def niri(c):
 layout {{
     focus-ring {{
         active-color "{c['primary']}"
-        inactive-color "{c['outline_variant']}"
+        inactive-color "#505050"  // only the focused outline follows the wallpaper
     }}
 }}
 """)

@@ -256,8 +256,10 @@ fraction of the image); `Wallpaper.box()` and `wallpaper.py`'s
 `crop_box()` must stay the same math. While browsing, `Colors.preview`
 recolors the shell from the highlighted image (theme.py preview); the
 real colors come from `~/.cache/quickshell/colors.json` once it's set.
-Colors stay MD3 roles, so everything follows the wallpaper for free;
-`Theme.glassTint` follows `surfaceContainer`.
+Only the accent roles follow it (`Colors.themed`: primary, onPrimary,
+secondary, tertiary), so icons, the clock, the play button, audio bars and
+the focused-window outline take the wallpaper's color; backgrounds, menus,
+text, outlines and the glass tint always keep the defaults.
 Stepping is instant because nothing loads then: on open, `wallpaper.py
 previews` gives ≤4608 px copies of big images (cached by path + mtime),
 the picker has one layer per picture, all loaded (current picture first,

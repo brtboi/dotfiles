@@ -15,7 +15,7 @@ Singleton {
     readonly property int subtextSize: 11
 
     // Frosted glass (control center, bar popouts — see components/Glass.qml).
-    readonly property color glassTint: Colors.glassTint  // dark grey over the blur (tinted by the wallpaper theme)
+    readonly property color glassTint: Colors.glassTint  // dark grey over the blur (never themed)
     readonly property real glassOpacity: 0.75     // ...and its opacity (0 = clear)
     readonly property real glassOutline: 0.55     // outline alpha
     readonly property real glassTileOpacity: 0.75 // cards/buttons inside glass panels

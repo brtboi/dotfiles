@@ -43,7 +43,9 @@ output "PNP(FXZ) GF245A Unknown" {
 }
 
 layout {
-    gaps 6
+    // As wide as the focus ring: windows reach the screen edges and the bar,
+    // with just the outline around them.
+    gaps 2
     center-focused-column "never"
 
     preset-column-widths {

@@ -76,8 +76,9 @@ PanelWindow {
         readonly property var p: Wallpaper.shownPalette
         readonly property color primary: p.primary ?? Colors.primary
         readonly property color primaryText: p.onPrimary ?? Colors.primaryText
-        readonly property color surfaceContainerHigh: p.surfaceContainerHigh ?? Colors.surfaceContainerHigh
-        readonly property color glassTint: p.glassTint ?? Colors.glassTint
+        // Backgrounds aren't themed (see Colors.themed).
+        readonly property color surfaceContainerHigh: Colors.surfaceContainerHigh
+        readonly property color glassTint: Colors.glassTint
     }
 
     property int topZ: 0
@@ -534,8 +535,8 @@ PanelWindow {
                 width: parent.width
                 spacing: 6
                 Repeater {
-                    model: [["primary", "Primary"], ["secondary", "Secondary"], ["tertiary", "Tertiary"],
-                            ["primaryContainer", "Container"], ["surfaceContainerHigh", "Surface"], ["glassTint", "Glass"]]
+                    // The colors the shell takes from it (accents only; see Colors.themed).
+                    model: [["primary", "Primary"], ["secondary", "Secondary"], ["tertiary", "Tertiary"]]
                     delegate: Rectangle {
                         required property var modelData
                         readonly property color c: pal.p[modelData[0]] ?? "transparent"
@@ -845,7 +846,7 @@ PanelWindow {
     component Swatches: Row {
         spacing: 4
         Repeater {
-            model: ["primary", "secondary", "tertiary", "primaryContainer", "surfaceContainerHigh"]
+            model: ["primary", "secondary", "tertiary"]
             delegate: Rectangle {
                 required property string modelData
                 width: 16; height: 16; radius: 8

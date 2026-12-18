@@ -8,6 +8,10 @@ import QtQuick
 // values override these and are reloaded live when the file changes.
 // niri/scripts/theme.py writes it from the wallpaper; the wallpaper picker
 // sets `preview` (same keys) while you browse, on top of both.
+//
+// Only the accents follow the wallpaper (`themed`: icons, the clock, the
+// play button, audio bars, focused-window outline...). Backgrounds, menus,
+// text and outlines always keep the defaults.
 Singleton {
     id: root
 
@@ -35,7 +39,11 @@ Singleton {
     property var overrides: ({})
     property var preview: ({})
 
-    function pick(name) { return preview[name] ?? overrides[name] ?? defaults[name]; }
+    readonly property var themed: ["primary", "onPrimary", "secondary", "tertiary"]
+    function pick(name) {
+        if (!themed.includes(name)) return defaults[name];
+        return preview[name] ?? overrides[name] ?? defaults[name];
+    }
 
     readonly property color primary: pick("primary")
     readonly property color primaryText: pick("onPrimary")
