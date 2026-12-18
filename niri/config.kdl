@@ -144,6 +144,17 @@ window-rule {
 // ring's color would tint the see-through background.
 window-rule {
     match app-id="^kitty$"
+    match app-id="^yazi$"   // yazi runs in kitty (kitty --class yazi, Super+Y)
+    draw-border-with-background false
+    background-effect {
+        blur true
+    }
+}
+
+// Firefox's tabs/toolbars are translucent (userChrome.css glass block,
+// browser.tabs.allow_transparent_browser): blur the wallpaper behind them.
+window-rule {
+    match app-id=r#"firefox$"#
     draw-border-with-background false
     background-effect {
         blur true
