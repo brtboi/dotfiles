@@ -521,7 +521,11 @@ PanelWindow {
                 width: parent.width
                 secondary: true
                 wrapMode: Text.Wrap
-                text: "↑↓ pick a row · ←→ change (Shift: fine) · Space press · 0 reset it · Alt+arrows pan · Esc done"
+                // Only the keys that do something on the picked row.
+                text: (Wallpaper.control < 4 ? "←→ adjust (Shift: fine) · 0 reset"
+                     : Wallpaper.control === 4 ? "←→ zoom · drag or Alt+arrows to move · 0 reset"
+                     : "←→ choose · Space to press it")
+                    + "  ·  ↑↓ other rows · Esc done"
             }
 
             // The colors, named.
