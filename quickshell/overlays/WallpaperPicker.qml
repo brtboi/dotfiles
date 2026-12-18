@@ -230,15 +230,8 @@ PanelWindow {
             Item {
                 width: parent.width
                 height: 36
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
-                    Label {
-                        text: Wallpaper.selected.split("/").pop().replace(/\.[^.]+$/, "")
-                        font.pixelSize: 14
-                        font.weight: Font.DemiBold
-                    }
-                    Label {
+                Label {
+                        anchors.verticalCenter: parent.verticalCenter
                         secondary: true
                         font.features: { "tnum": 1 }
                         text: {
@@ -253,7 +246,6 @@ PanelWindow {
                             if (Wallpaper.selected === Wallpaper.current) parts.push("current");
                             return parts.join("  ·  ");
                         }
-                    }
                 }
                 Row {
                     anchors.right: parent.right
