@@ -38,6 +38,10 @@ Item {
 
     function appInfo(w) {
         const id = w.app_id ?? "";
+        // Every shell window is org.quickshell (Qt has one app id per
+        // process); the Settings app gets its own name and icon.
+        if (id === "org.quickshell" && w.title === "Settings")
+            return { wid: w.id, name: "Settings", icon: Qt.resolvedUrl("../assets/settings-app.svg").toString(), leaving: false };
         const entry = id ? DesktopEntries.heuristicLookup(id) : null;
         let name = entry?.name ?? "";
         name = shortNames[name] ?? name;

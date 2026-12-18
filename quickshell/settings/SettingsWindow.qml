@@ -19,7 +19,10 @@ FloatingWindow {
     // it); closing it from niri (Super+W) comes back as visible = false.
     visible: true
     title: "Settings"
-    color: Colors.surface
+    // Neutral grey glass whatever the wallpaper (niri blurs behind it:
+    // window rule in config.kdl); only accents (selection, switches,
+    // buttons, headings) follow the theme.
+    color: Qt.alpha(Colors.fixed.surface, 0.78)
     implicitWidth: 980
     implicitHeight: 700
     minimumSize: Qt.size(760, 480)
@@ -39,7 +42,7 @@ FloatingWindow {
         id: sidebar
         width: 250
         height: parent.height
-        color: Colors.surfaceContainerLow
+        color: Qt.alpha(Colors.fixed.surfaceContainerLow, 0.55)
 
         Column {
             anchors.fill: parent
@@ -64,7 +67,7 @@ FloatingWindow {
                     width: parent.width
                     height: 40
                     radius: 20
-                    color: sel ? Colors.secondaryContainer : navMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.08) : "transparent"
+                    color: sel ? Colors.secondaryContainer : navMouse.containsMouse ? Qt.alpha(Colors.fixed.surfaceText, 0.08) : "transparent"
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
@@ -75,13 +78,13 @@ FloatingWindow {
                             icon: nav.modelData[1]
                             size: 20
                             fill: nav.sel ? 1 : 0
-                            color: nav.sel ? Colors.secondaryContainerText : Colors.surfaceVariantText
+                            color: nav.sel ? Colors.secondaryContainerText : Colors.fixed.surfaceVariantText
                         }
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
                             text: nav.modelData[2]
                             font.pixelSize: 14
-                            color: nav.sel ? Colors.secondaryContainerText : Colors.surfaceText
+                            color: nav.sel ? Colors.secondaryContainerText : Colors.fixed.surfaceText
                         }
                     }
                     MouseArea {
@@ -159,7 +162,7 @@ FloatingWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: width * 10 / 16
                 radius: 18
-                color: Colors.surfaceContainerHigh
+                color: Colors.fixed.surfaceContainerHigh
                 clip: true
                 Image {
                     anchors.fill: parent
@@ -226,30 +229,8 @@ FloatingWindow {
             Group { title: "Key repeat" }
             SliderRow { title: "Delay before repeating"; key: "keyboard.repeat-delay"; from: 150; to: 1000; decimals: 0; suffix: " ms" }
             SliderRow { title: "Repeat rate"; key: "keyboard.repeat-rate"; from: 5; to: 60; decimals: 0; suffix: " /s" }
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 44
-                radius: 14
-                color: Colors.surfaceContainerHigh
-                TextInput {
-                    id: testField
-                    anchors.fill: parent
-                    anchors.leftMargin: 16
-                    anchors.rightMargin: 16
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: Colors.surfaceText
-                    font.family: Theme.font
-                    font.pixelSize: 14
-                    clip: true
-                    Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: !testField.text && !testField.activeFocus
-                        secondary: true
-                        font.pixelSize: 14
-                        text: "Hold a key here to try it"
-                    }
-                }
-            }
+            Group { title: "Try your keys" }
+            KeyTester { Layout.fillWidth: true }
             Group { title: "Shortcuts" }
             ButtonRow {
                 title: "Keyboard shortcuts"
@@ -442,7 +423,7 @@ FloatingWindow {
         Layout.fillWidth: true
         implicitHeight: Math.max(56, texts.implicitHeight + 24)
         radius: 16
-        color: cardMouse.containsMouse ? Qt.tint(Colors.surfaceContainer, Qt.alpha(Colors.surfaceText, 0.05)) : Colors.surfaceContainer
+        color: cardMouse.containsMouse ? Qt.tint(Colors.fixed.surfaceContainer, Qt.alpha(Colors.fixed.surfaceText, 0.05)) : Colors.fixed.surfaceContainer
         MouseArea {
             id: cardMouse
             anchors.fill: parent
@@ -579,7 +560,7 @@ FloatingWindow {
                     visible: cr.options.length > 0
                     icon: cr.expanded ? "expand_less" : "expand_more"
                     size: 20
-                    color: Colors.surfaceVariantText
+                    color: Colors.fixed.surfaceVariantText
                 }
             }
         }
@@ -589,7 +570,7 @@ FloatingWindow {
             visible: cr.expanded
             implicitHeight: Math.min(list.contentHeight + (cr.searchable ? 52 : 8), 320)
             radius: 16
-            color: Colors.surfaceContainerHigh
+            color: Colors.fixed.surfaceContainerHigh
             clip: true
 
             Rectangle {
@@ -599,14 +580,14 @@ FloatingWindow {
                 width: parent.width - 16
                 height: cr.searchable ? 36 : 0
                 radius: 18
-                color: Colors.surfaceContainerHighest
+                color: Colors.fixed.surfaceContainerHighest
                 TextInput {
                     id: searchInput
                     anchors.fill: parent
                     anchors.leftMargin: 14
                     anchors.rightMargin: 14
                     verticalAlignment: TextInput.AlignVCenter
-                    color: Colors.surfaceText
+                    color: Colors.fixed.surfaceText
                     font.family: Theme.font
                     font.pixelSize: 13
                     onTextChanged: cr.filter = text
@@ -629,7 +610,7 @@ FloatingWindow {
                     x: 4
                     height: 40
                     radius: 12
-                    color: optMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.08) : "transparent"
+                    color: optMouse.containsMouse ? Qt.alpha(Colors.fixed.surfaceText, 0.08) : "transparent"
                     Row {
                         anchors.verticalCenter: parent.verticalCenter
                         x: 14
@@ -644,7 +625,7 @@ FloatingWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: opt.modelData.name
                             font.pixelSize: 13
-                            color: opt.sel ? Colors.primary : Colors.surfaceText
+                            color: opt.sel ? Colors.primary : Colors.fixed.surfaceText
                         }
                     }
                     MaterialIcon {
@@ -695,15 +676,15 @@ FloatingWindow {
         implicitWidth: chRow.implicitWidth + 32
         implicitHeight: 40
         radius: 20
-        color: selected ? Colors.secondaryContainer : Colors.surfaceContainer
+        color: selected ? Colors.secondaryContainer : Colors.fixed.surfaceContainer
         Row {
             id: chRow
             anchors.centerIn: parent
             spacing: 8
             MaterialIcon { anchors.verticalCenter: parent.verticalCenter; icon: ch.icon; size: 18; fill: ch.selected ? 1 : 0
-                           color: ch.selected ? Colors.secondaryContainerText : Colors.surfaceVariantText }
+                           color: ch.selected ? Colors.secondaryContainerText : Colors.fixed.surfaceVariantText }
             Label { anchors.verticalCenter: parent.verticalCenter; text: ch.text; font.pixelSize: 13
-                    color: ch.selected ? Colors.secondaryContainerText : Colors.surfaceText }
+                    color: ch.selected ? Colors.secondaryContainerText : Colors.fixed.surfaceText }
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ch.clicked() }
     }
