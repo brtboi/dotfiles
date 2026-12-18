@@ -272,7 +272,7 @@ destructive toggle).
 
 **Settings app** (Super+I, "settings" in the launcher, the CC gear;
 `qs ipc call settings section <name>`): settings/SettingsWindow.qml is a
-real window (FloatingWindow, floated by a niri window rule) with a sidebar.
+real window (FloatingWindow; niri tiles it like any app) with a sidebar.
 It's created on open and destroyed on close through a LazyLoader:
 toggling `visible` on a FloatingWindow segfaults in Qt Wayland
 (oldestEnteredScreen). Network/Bluetooth/Sound/Display embed the CC pages

@@ -150,12 +150,6 @@ window-rule {
     }
 }
 
-// The shell's Settings app (Super+I) floats, centered, like a settings window.
-window-rule {
-    match app-id=r#"^org\.quickshell$"# title="^Settings$"
-    open-floating true
-}
-
 window-rule {
     match app-id=r#"firefox$"# title="^Picture-in-Picture$"
     open-floating true
