@@ -48,6 +48,7 @@ PanelWindow {
 
     // ---- page navigation ----
     property string page: "main"
+    onPageChanged: Ui.ccPage = page
     readonly property var pageOrder: ["main", "wifi", "bluetooth", "sound", "power", "kdeconnect", "display"]
     property var openers: []           // focus to restore when going back
 

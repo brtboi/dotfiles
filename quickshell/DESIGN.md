@@ -133,9 +133,12 @@ buffer reallocation, and that is what makes animations stutter. The pattern
 
 **Bar pills**
 
-- Left click = the quick toggle / primary action (Wi-Fi on/off, mute, cycle
-  power mode, play/pause on the media icon).
-- Right click = open the matching control-center page or popout.
+- Status icons (Wi-Fi, Bluetooth, sound, battery): left click opens the
+  matching control-center page (again closes it, `Ui.toggleCcPage`), right
+  click is the quick toggle (Wi-Fi on/off, Bluetooth on/off, mute, cycle
+  power mode).
+- Other pills: left click = the primary action (play/pause on the media
+  icon), right click = the matching popout.
 - Middle click = secondary action where there is one. Scroll = adjust
   (volume 5%, skip track).
 - Hover feedback on every clickable thing; the pointer becomes a hand.

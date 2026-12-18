@@ -7,8 +7,9 @@ import "../components"
 import "../services"
 
 // Network, bluetooth, volume, battery and the control center toggle in
-// one pill. Left click toggles (Wi-Fi on/off, Bluetooth on/off, mute, cycle
-// power mode); right click opens the matching control center page.
+// one pill. Left click opens the matching control center page (again:
+// closes it); right click is the quick toggle (Wi-Fi on/off, Bluetooth
+// on/off, mute, cycle power mode).
 Pill {
     id: root
 
@@ -101,8 +102,8 @@ Pill {
             ]
         })
         onClicked: m => {
-            if (m.button === Qt.RightButton) Ui.openCc(root.screenName, "wifi");
-            else Network.setWifiEnabled(!Network.wifiEnabled);
+            if (m.button === Qt.LeftButton) Ui.toggleCcPage(root.screenName, "wifi");
+            else if (m.button === Qt.RightButton) Network.setWifiEnabled(!Network.wifiEnabled);
         }
     }
 
@@ -120,8 +121,8 @@ Pill {
         }
         tint: adapter?.enabled ? Colors.surfaceText : Colors.outline
         onClicked: m => {
-            if (m.button === Qt.RightButton) Ui.openCc(root.screenName, "bluetooth");
-            else if (adapter) adapter.enabled = !adapter.enabled;
+            if (m.button === Qt.LeftButton) Ui.toggleCcPage(root.screenName, "bluetooth");
+            else if (m.button === Qt.RightButton && adapter) adapter.enabled = !adapter.enabled;
         }
     }
 
@@ -143,8 +144,8 @@ Pill {
         tint: muted ? Colors.outline : Colors.surfaceText
         tip: ({ title: sink ? Audio.shortName(sink) : "No output", lines: [muted ? "Muted" : "Volume " + Math.round(level * 100) + "%"] })
         onClicked: m => {
-            if (m.button === Qt.RightButton) Ui.openCc(root.screenName, "sound");
-            else if (sink?.audio) sink.audio.muted = !sink.audio.muted;
+            if (m.button === Qt.LeftButton) Ui.toggleCcPage(root.screenName, "sound");
+            else if (m.button === Qt.RightButton && sink?.audio) sink.audio.muted = !sink.audio.muted;
         }
         onWheel: w => {
             if (!sink?.audio) return;
@@ -153,7 +154,7 @@ Pill {
         }
     }
 
-    // --- battery (left click cycles power mode, briefly showing it) ---
+    // --- battery (left click: power page; right click cycles power mode, briefly showing it) ---
     StatusItem {
         id: battery
         readonly property var dev: UPower.displayDevice
@@ -193,7 +194,8 @@ Pill {
             return "battery_" + Math.max(0, Math.round(pct / 100 * 6)) + "_bar";
         }
         onClicked: m => {
-            if (m.button === Qt.RightButton) { Ui.openCc(root.screenName, "main"); return; }
+            if (m.button === Qt.LeftButton) { Ui.toggleCcPage(root.screenName, "power"); return; }
+            if (m.button !== Qt.RightButton) return;
             const i = modes.findIndex(o => o.profile === PowerProfiles.profile);
             PowerProfiles.profile = modes[(i + 1) % modes.length].profile;
             showMode = true;

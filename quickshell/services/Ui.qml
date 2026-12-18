@@ -80,6 +80,12 @@ Singleton {
         ccOpen = true;
     }
     signal ccPageRequested(string page)
+    property string ccPage: "main"   // the page the control center shows (ControlCenter sets it)
+    // Bar icons: open that page, or close the panel if it's already showing it.
+    function toggleCcPage(output, page) {
+        if (ccOpen && ccPage === page) { closeCc(); return; }
+        openCc(output, page);
+    }
     function closeCc() { ccOpen = false; }
     function toggleCc(output) { ccOpen ? closeCc() : openCc(output); }
 

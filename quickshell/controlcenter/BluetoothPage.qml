@@ -5,8 +5,10 @@ import QtQuick.Layouts
 import "../components"
 import "../services"
 
-// Bluetooth submenu: adapter switch and paired devices (Enter connects or
-// disconnects).
+// Bluetooth submenu: adapter switch, paired devices (Enter connects or
+// disconnects), and "Pair new device": scans for a minute and lists nearby
+// devices; picking one pairs, trusts and connects it. Scanning stops when
+// the page closes.
 ColumnLayout {
     id: root
 
@@ -17,6 +19,38 @@ ColumnLayout {
         .sort((a, b) => (b.connected - a.connected) || a.name.localeCompare(b.name))
 
     spacing: 8
+
+    // ---------- pairing new devices ----------
+    readonly property bool scanning: adapter?.discovering ?? false
+    // Nearby, not paired, and with a name (nameless ones are mostly noise).
+    readonly property var nearby: Bluetooth.devices.values
+        .filter(d => !d.paired && !d.connected && (d.name || d.deviceName) && (d.name || d.deviceName) !== d.address.replace(/:/g, "-"))
+        .sort((a, b) => (a.name || a.deviceName).localeCompare(b.name || b.deviceName))
+    property var pairingDevice: null
+    function setScan(on) {
+        if (!adapter) return;
+        adapter.discovering = on;
+        if (on) scanTimer.restart(); else scanTimer.stop();
+    }
+    function pairWith(d) {
+        pairingDevice = d;
+        d.pair();
+    }
+    Timer { id: scanTimer; interval: 60000; onTriggered: root.setScan(false) }
+    // Once paired: trust it (so it reconnects on its own) and connect.
+    Connections {
+        target: root.pairingDevice
+        ignoreUnknownSignals: true
+        function onPairedChanged() {
+            const d = root.pairingDevice;
+            if (!d?.paired) return;
+            d.trusted = true;
+            d.connect();
+            root.pairingDevice = null;
+        }
+    }
+    onVisibleChanged: if (!visible && scanning) setScan(false)
+    Component.onDestruction: if (scanning && adapter) adapter.discovering = false
 
     function deviceIcon(d) {
         const i = d.icon ?? "";
@@ -76,6 +110,43 @@ ColumnLayout {
                     busy: busy_
                     trailingIcon: modelData.connected ? "check" : ""
                     onActivated: modelData.connected ? modelData.disconnect() : modelData.connect()
+                }
+            }
+        }
+
+        // Pair new device: a switch-like row that starts / stops the scan,
+        // then what it finds.
+        ListRow {
+            Layout.fillWidth: true
+            visible: root.adapter?.enabled ?? false
+            icon: root.scanning ? "bluetooth_searching" : "add"
+            title: "Pair new device"
+            subtitle: root.scanning ? (root.nearby.length ? "Searching… pick a device" : "Searching… put the device in pairing mode")
+                                    : "Make sure it's in pairing mode"
+            busy: root.scanning && root.nearby.length === 0
+            trailingIcon: root.scanning ? "close" : ""
+            onActivated: root.setScan(!root.scanning)
+        }
+        ScrollList {
+            Layout.fillWidth: true
+            visible: root.scanning && root.nearby.length > 0
+            maxHeight: 240
+
+            Repeater {
+                model: root.nearby
+
+                ListRow {
+                    required property var modelData
+                    readonly property bool isPairing: modelData.pairing || root.pairingDevice === modelData
+                    width: parent.width
+                    icon: root.deviceIcon(modelData)
+                    title: modelData.name || modelData.deviceName
+                    subtitle: isPairing ? "Pairing…" : "Available"
+                    busy: isPairing
+                    onActivated: {
+                        if (isPairing) { modelData.cancelPair(); root.pairingDevice = null; }
+                        else root.pairWith(modelData);
+                    }
                 }
             }
         }
