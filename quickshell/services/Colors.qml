@@ -57,6 +57,30 @@ Singleton {
     readonly property color outlineVariant: pick("outlineVariant")
     readonly property color glassTint: pick("glassTint")
 
+    // The built-in palette, never themed: for UI that keeps its normal
+    // colors whatever the wallpaper (the launcher).
+    readonly property QtObject fixed: QtObject {
+        readonly property color primary: root.defaults.primary
+        readonly property color primaryText: root.defaults.onPrimary
+        readonly property color primaryContainer: root.defaults.primaryContainer
+        readonly property color primaryContainerText: root.defaults.onPrimaryContainer
+        readonly property color secondary: root.defaults.secondary
+        readonly property color secondaryContainer: root.defaults.secondaryContainer
+        readonly property color secondaryContainerText: root.defaults.onSecondaryContainer
+        readonly property color tertiary: root.defaults.tertiary
+        readonly property color error: root.defaults.error
+        readonly property color surface: root.defaults.surface
+        readonly property color surfaceContainerLow: root.defaults.surfaceContainerLow
+        readonly property color surfaceContainer: root.defaults.surfaceContainer
+        readonly property color surfaceContainerHigh: root.defaults.surfaceContainerHigh
+        readonly property color surfaceContainerHighest: root.defaults.surfaceContainerHighest
+        readonly property color surfaceText: root.defaults.onSurface
+        readonly property color surfaceVariantText: root.defaults.onSurfaceVariant
+        readonly property color outline: root.defaults.outline
+        readonly property color outlineVariant: root.defaults.outlineVariant
+        readonly property color glassTint: root.defaults.glassTint
+    }
+
     FileView {
         path: Quickshell.env("HOME") + "/.cache/quickshell/colors.json"
         watchChanges: true

@@ -150,6 +150,8 @@ PanelWindow {
 
             Glass {
                 id: pillGlass
+                tint: Colors.fixed.glassTint
+                border.color: Qt.alpha(Colors.fixed.outlineVariant, Theme.glassOutline)
                 anchors.fill: parent
                 radius: win.pillRadius
                 tintOpacity: 0
@@ -166,6 +168,7 @@ PanelWindow {
                 screen: win.targetScreen
                 area: Qt.rect(stack.x, stack.y, stack.width, win.pillHeight)
                 radius: win.pillRadius
+                grey: Colors.fixed.glassTint
             }
 
             // Liquid-glass light: a soft sheen across the top half, and a
@@ -222,7 +225,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     icon: "search"
                     size: 24
-                    color: Colors.surfaceText
+                    color: Colors.fixed.surfaceText
                     opacity: Launcher.mode === "apps" ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 160 } }
                 }
@@ -232,7 +235,7 @@ PanelWindow {
                     width: 32
                     height: 32
                     radius: 16
-                    color: Colors.primaryContainer
+                    color: Colors.fixed.primaryContainer
                     opacity: Launcher.mode === "apps" ? 0 : 1
                     scale: Launcher.mode === "apps" ? 0.9 : 1
                     Behavior on opacity { NumberAnimation { duration: 160 } }
@@ -242,7 +245,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         icon: Launcher.mode === "web" ? "travel_explore" : "folder_open"
                         size: 18
-                        color: Colors.primaryContainerText
+                        color: Colors.fixed.primaryContainerText
                     }
                 }
             }
@@ -269,9 +272,9 @@ PanelWindow {
                 anchors.right: hints.visible ? hints.left : parent.right
                 anchors.rightMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
-                color: Colors.surfaceText
-                selectionColor: Qt.alpha(Colors.primary, 0.4)
-                selectedTextColor: Colors.surfaceText
+                color: Colors.fixed.surfaceText
+                selectionColor: Qt.alpha(Colors.fixed.primary, 0.4)
+                selectedTextColor: Colors.fixed.surfaceText
                 font.family: Theme.font
                 font.pixelSize: 19
                 clip: true
@@ -299,7 +302,7 @@ PanelWindow {
                     text: Launcher.mode === "files" ? "Search files and folders"
                         : Launcher.mode === "web" ? "Search the web or type a URL"
                         : "Search apps"
-                    color: Colors.surfaceText
+                    color: Colors.fixed.surfaceText
                     opacity: 0.92
                     font: input.font
                 }
@@ -351,8 +354,8 @@ PanelWindow {
                         id: hintRow
                         anchors.centerIn: parent
                         spacing: 5
-                        Label { text: parent.parent.key; font.weight: Font.DemiBold; color: Colors.surfaceText }
-                        Label { text: parent.parent.label; secondary: true }
+                        Label { text: parent.parent.key; font.weight: Font.DemiBold; color: Colors.fixed.surfaceText }
+                        Label { text: parent.parent.label; secondary: true; color: Colors.fixed.surfaceVariantText }
                     }
                 }
                 Hint { key: "/"; label: "Files" }
@@ -374,6 +377,8 @@ PanelWindow {
 
             Glass {
                 id: cardGlass
+                tint: Colors.fixed.glassTint
+                border.color: Qt.alpha(Colors.fixed.outlineVariant, Theme.glassOutline)
                 width: parent.width
                 height: parent.height
                 radius: 22
@@ -400,7 +405,7 @@ PanelWindow {
                     width: 3
                     height: Math.max(16, list.visibleArea.heightRatio * list.height)
                     radius: 1.5
-                    color: Colors.surfaceText
+                    color: Colors.fixed.surfaceText
                     opacity: 0.25
                 }
                 highlightMoveDuration: 0
@@ -428,7 +433,7 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         radius: 14
-                        color: Colors.secondaryContainer
+                        color: Colors.fixed.secondaryContainer
                         opacity: row.current ? Theme.glassTileOpacity : rowMouse.containsMouse && win.pointerMoved ? 0.25 : 0
                         Behavior on opacity { enabled: row.settled; NumberAnimation { duration: 110 } }
                     }
@@ -452,14 +457,14 @@ PanelWindow {
                             anchors.fill: parent
                             radius: width / 2
                             visible: !appIcon.visible
-                            color: row.current ? Colors.primary : Colors.surfaceContainerHighest
+                            color: row.current ? Colors.fixed.primary : Colors.fixed.surfaceContainerHighest
                             Behavior on color { enabled: row.settled; ColorAnimation { duration: 180 } }
                             MaterialIcon {
                                 anchors.centerIn: parent
                                 icon: row.modelData.glyph ?? "apps"
                                 size: 19
                                 fill: row.current ? 1 : 0
-                                color: row.current ? Colors.primaryText : Colors.surfaceText
+                                color: row.current ? Colors.fixed.primaryText : Colors.fixed.surfaceText
                             }
                         }
                     }
@@ -475,13 +480,14 @@ PanelWindow {
                             width: parent.width
                             text: row.modelData.title
                             font.pixelSize: 14
-                            color: row.current ? Colors.secondaryContainerText : Colors.surfaceText
+                            color: row.current ? Colors.fixed.secondaryContainerText : Colors.fixed.surfaceText
                         }
                         Label {
                             width: parent.width
                             text: row.modelData.subtitle ?? ""
                             visible: text !== ""
                             secondary: true
+                            color: Colors.fixed.surfaceVariantText
                             elide: row.modelData.kind === "file" ? Text.ElideMiddle : Text.ElideRight
                         }
                     }
@@ -493,6 +499,7 @@ PanelWindow {
                         anchors.rightMargin: 14
                         anchors.verticalCenter: parent.verticalCenter
                         secondary: true
+                        color: Colors.fixed.surfaceVariantText
                         opacity: row.current ? 1 : 0
                         text: row.modelData.kind === "file" ? "↵ Open   ⇧↵ Show in folder"
                             : row.modelData.kind === "app" ? "↵ Launch" : "↵"
