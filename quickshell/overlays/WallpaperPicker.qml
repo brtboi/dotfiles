@@ -25,8 +25,11 @@ PanelWindow {
     readonly property var targetScreen: Quickshell.screens.find(s => s.name === Wallpaper.output) ?? Quickshell.screens[0]
     readonly property real sw: targetScreen?.width ?? 1280
     readonly property real sh: targetScreen?.height ?? 800
-    // Wait for the first image so the fade never shows black.
-    readonly property bool want: Wallpaper.open && (slotA.ready || slotB.ready || Wallpaper.files.length === 0)
+    // Wait for the first image so the fade never shows black, then stay up
+    // until closed (while stepping fast both slots can be loading at once;
+    // that used to fade the picker out and show the windows).
+    property bool appeared: false     // set by Slot.onReadyChanged, cleared on close
+    readonly property bool want: Wallpaper.open && (appeared || Wallpaper.files.length === 0)
     readonly property bool shown: Wallpaper.open || progress > 0
 
     screen: targetScreen
@@ -54,6 +57,9 @@ PanelWindow {
     function showPath(p) {
         const cur = front === 0 ? slotA : slotB;
         if (cur.path === p) return;
+        // The front picture hasn't finished loading/fading in yet: replace
+        // it, so the last picture that did load stays visible behind.
+        if (cur.pending) { cur.fadeFrom(p, true); return; }
         const next = front === 0 ? slotB : slotA;
         next.z = 2; cur.z = 1;
         next.fadeFrom(p, win.progress > 0);
@@ -64,9 +70,10 @@ PanelWindow {
         target: Wallpaper
         function onSelectedChanged() { if (Wallpaper.selected) win.showPath(Wallpaper.selected); }
         function onOpenChanged() {
-            if (!Wallpaper.open) return;
+            if (!Wallpaper.open) { win.appeared = false; return; }
             keys.forceActiveFocus();
             if (Wallpaper.selected) win.showPath(Wallpaper.selected);
+            if (win.frontSlot.ready) win.appeared = true;   // reopened on a loaded picture
         }
     }
 
@@ -87,6 +94,7 @@ PanelWindow {
         id: slot
         property string path: ""
         readonly property bool ready: img.status === Image.Ready && path !== ""
+        onReadyChanged: if (ready && Wallpaper.open) win.appeared = true
         readonly property var crop: Wallpaper.cropFor(path)
         readonly property var b: Wallpaper.box(img.implicitWidth, img.implicitHeight, width, height, crop)
         readonly property real s: width / b.w     // image px -> screen px
