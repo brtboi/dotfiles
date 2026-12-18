@@ -11,11 +11,13 @@ import "../services"
 // (same crop), with a frosted strip of thumbnails at the bottom.
 //
 //   Left / Right (or click)  browse, crossfading the preview
-//   drag / scroll            move / zoom the crop (remembered per image)
-//   R                        reset the crop (in edit mode: crop and edits)
-//   E                        edit: Up/Down pick brightness / contrast /
-//                            saturation / warmth, Left/Right change it,
-//                            0 resets it; [ ] rotate, F flip (any mode)
+//   E                        edit (Esc/E done). Up/Down pick a row:
+//                            brightness / contrast / saturation / warmth
+//                            (Left/Right change, Shift fine, 0 resets),
+//                            crop (Left/Right zoom; drag the picture to
+//                            move, scroll to zoom, Alt+arrows pan), and
+//                            rotate/flip/reset (Left/Right pick, Space).
+//                            [ ] rotate, F flip, R resets everything
 //   Ctrl+Z, Ctrl+Y           undo / redo (per image, crop included)
 //   Enter                    set it (and recolor everything from it)
 //   Esc                      leave edit mode, then cancel
@@ -249,7 +251,7 @@ PanelWindow {
     MouseArea {
         id: cropArea
         anchors.fill: preview
-        enabled: Wallpaper.open
+        enabled: Wallpaper.open && Wallpaper.editing     // cropping is part of edit mode
         acceptedButtons: Qt.LeftButton
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         property point start
@@ -266,6 +268,15 @@ PanelWindow {
             Wallpaper.setCrop(Wallpaper.selected, Wallpaper.clamped(iw, ih, win.sw, win.sh, c));
         }
         onWheel: w => win.zoomAt(Math.pow(1.12, w.angleDelta.y / 120), w.x, w.y)
+    }
+    // Move the crop by (dx, dy) screen px.
+    function pan(dx, dy) {
+        const f = frontSlot;
+        if (!f || f.imageWidth <= 0 || !Wallpaper.selected) return;
+        const c = Wallpaper.cropFor(Wallpaper.selected);
+        const iw = f.imageWidth, ih = f.imageHeight;
+        Wallpaper.setCrop(Wallpaper.selected, Wallpaper.clamped(iw, ih, sw, sh,
+            { x: c.x + dx / (iw * f.s), y: c.y + dy / (ih * f.s), zoom: c.zoom }));
     }
     // Zoom by k keeping the image point under (px, py) where it is.
     function zoomAt(k, px, py) {
@@ -305,11 +316,28 @@ PanelWindow {
             }
             if (Wallpaper.editing) {
                 const fine = shift ? 0.01 : 0.05;
+                const row = Wallpaper.control, n = Wallpaper.controls.length;
+                const alt = e.modifiers & Qt.AltModifier;
+                // Alt+arrows: pan the crop (by 5% of the screen).
+                if (alt && [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(e.key)) {
+                    const dx = e.key === Qt.Key_Left ? -1 : e.key === Qt.Key_Right ? 1 : 0;
+                    const dy = e.key === Qt.Key_Up ? -1 : e.key === Qt.Key_Down ? 1 : 0;
+                    win.pan(dx * win.sw * 0.05, dy * win.sh * 0.05);
+                    return;
+                }
                 switch (e.key) {
-                case Qt.Key_Up: Wallpaper.control = (Wallpaper.control + 3) % 4; return;
-                case Qt.Key_Down: Wallpaper.control = (Wallpaper.control + 1) % 4; return;
-                case Qt.Key_Left: Wallpaper.nudge(-fine); return;
-                case Qt.Key_Right: Wallpaper.nudge(fine); return;
+                case Qt.Key_Up: Wallpaper.control = (row + n - 1) % n; return;
+                case Qt.Key_Down: Wallpaper.control = (row + 1) % n; return;
+                case Qt.Key_Left: case Qt.Key_Right: {
+                    const d = e.key === Qt.Key_Left ? -1 : 1;
+                    if (row < 4) Wallpaper.nudge(d * fine);
+                    else if (row === 4) win.zoomAt(Math.pow(shift ? 1.03 : 1.12, d), win.sw / 2, win.sh / 2);
+                    else Wallpaper.tool = (Wallpaper.tool + 4 + d) % 4;
+                    return;
+                }
+                case Qt.Key_Space: if (row === 5) Wallpaper.useTool(); return;
+                case Qt.Key_Plus: case Qt.Key_Equal: win.zoomAt(1.12, win.sw / 2, win.sh / 2); return;
+                case Qt.Key_Minus: win.zoomAt(1 / 1.12, win.sw / 2, win.sh / 2); return;
                 case Qt.Key_0: case Qt.Key_Backspace: Wallpaper.resetControl(); return;
                 case Qt.Key_R: Wallpaper.resetAll(); return;
                 case Qt.Key_E: Wallpaper.editing = false; return;
@@ -327,11 +355,23 @@ PanelWindow {
             case Qt.Key_End: Wallpaper.select(Wallpaper.files.length - 1); break;
             case Qt.Key_Return: case Qt.Key_Enter: case Qt.Key_Space: Wallpaper.apply(); break;
             case Qt.Key_Escape: Wallpaper.editing ? Wallpaper.editing = false : Wallpaper.hide(); break;
-            case Qt.Key_R: Wallpaper.resetCrop(); break;
-            case Qt.Key_Plus: case Qt.Key_Equal: win.zoomAt(1.12, win.sw / 2, win.sh / 2); break;
-            case Qt.Key_Minus: win.zoomAt(1 / 1.12, win.sw / 2, win.sh / 2); break;
             default: e.accepted = false;
             }
+        }
+    }
+
+    // Rule-of-thirds grid while cropping (crop row picked or dragging).
+    Item {
+        anchors.fill: preview
+        visible: Wallpaper.editing && (Wallpaper.control === 4 || cropArea.pressed)
+        opacity: 0.45
+        Repeater {
+            model: 2
+            delegate: Rectangle { required property int index; x: (index + 1) * win.sw / 3; width: 1; height: win.sh; color: "white" }
+        }
+        Repeater {
+            model: 2
+            delegate: Rectangle { required property int index; y: (index + 1) * win.sh / 3; height: 1; width: win.sw; color: "white" }
         }
     }
 
@@ -401,20 +441,87 @@ PanelWindow {
                 }
             }
 
-            Row {
-                spacing: 6
-                IconBtn { icon: "rotate_left"; tip: "["; onActivated: Wallpaper.rotate(-90) }
-                IconBtn { icon: "rotate_right"; tip: "]"; onActivated: Wallpaper.rotate(90) }
-                IconBtn { icon: "flip"; tip: "F"; on: Wallpaper.adjustFor(Wallpaper.selected).flip; onActivated: Wallpaper.flip() }
-                Item { width: 8; height: 1 }
-                StripButton { text: "Reset"; hint: "R"; onActivated: Wallpaper.resetAll() }
+            // Crop: zoom (←/→ when picked); drag the picture to move it.
+            Item {
+                id: cropRow
+                readonly property bool active: Wallpaper.control === 4
+                readonly property real zoom: Wallpaper.cropFor(Wallpaper.selected).zoom
+                width: editBody.width
+                height: 46
+                Rectangle {
+                    anchors.fill: parent; anchors.margins: -4; radius: 12
+                    color: cropRow.active ? Qt.alpha(pal.primary, 0.14) : "transparent"
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                }
+                MaterialIcon { id: cropIcon; y: 2; icon: "crop"; size: 16; color: cropRow.active ? pal.primary : Colors.surfaceVariantText }
+                Label { anchors.left: cropIcon.right; anchors.leftMargin: 6; y: 1; text: "Crop"; font.pixelSize: 13 }
+                Label {
+                    anchors.right: parent.right; y: 1
+                    secondary: true
+                    font.features: { "tnum": 1 }
+                    text: Math.round(cropRow.zoom * 100) + "%"
+                }
+                Item {
+                    id: zoomTrack
+                    y: 26
+                    width: parent.width; height: 14
+                    readonly property real t: (cropRow.zoom - 1) / (Wallpaper.maxZoom - 1)
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 4; radius: 2; color: Qt.alpha(Colors.surfaceText, 0.15) }
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: zoomTrack.t * parent.width; height: 4; radius: 2; color: pal.primary }
+                    Rectangle { width: 14; height: 14; radius: 7; x: zoomTrack.t * zoomTrack.width - 7; color: pal.primary }
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        cursorShape: Qt.PointingHandCursor
+                        function set(mx) {
+                            const t = Math.max(0, Math.min(1, (mx - 6) / zoomTrack.width));
+                            const z = 1 + t * (Wallpaper.maxZoom - 1);
+                            win.zoomAt(z / cropRow.zoom, win.sw / 2, win.sh / 2);
+                        }
+                        onPressed: m => { Wallpaper.control = 4; keys.forceActiveFocus(); set(m.x); }
+                        onPositionChanged: m => { if (pressed) set(m.x); }
+                        onDoubleClicked: Wallpaper.resetCrop()
+                    }
+                }
+            }
+
+            // Rotate / flip / reset: ←/→ pick, Space presses (when this row is picked).
+            Item {
+                id: toolRow
+                readonly property bool active: Wallpaper.control === 5
+                width: editBody.width
+                height: 42
+                Rectangle {
+                    anchors.fill: parent; anchors.margins: -4; radius: 12
+                    color: toolRow.active ? Qt.alpha(pal.primary, 0.14) : "transparent"
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                }
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+                    IconBtn { icon: "rotate_left"; focused: toolRow.active && Wallpaper.tool === 0; onActivated: { Wallpaper.control = 5; Wallpaper.tool = 0; Wallpaper.useTool(); } }
+                    IconBtn { icon: "rotate_right"; focused: toolRow.active && Wallpaper.tool === 1; onActivated: { Wallpaper.control = 5; Wallpaper.tool = 1; Wallpaper.useTool(); } }
+                    IconBtn {
+                        icon: "flip"
+                        on: Wallpaper.adjustFor(Wallpaper.selected).flip
+                        focused: toolRow.active && Wallpaper.tool === 2
+                        onActivated: { Wallpaper.control = 5; Wallpaper.tool = 2; Wallpaper.useTool(); }
+                    }
+                    Item { width: 8; height: 1 }
+                    StripButton {
+                        text: "Reset all"; hint: "R"
+                        border.width: toolRow.active && Wallpaper.tool === 3 ? 2 : 0
+                        border.color: pal.primary
+                        onActivated: { Wallpaper.control = 5; Wallpaper.tool = 3; Wallpaper.useTool(); }
+                    }
+                }
             }
 
             Label {
                 width: parent.width
                 secondary: true
                 wrapMode: Text.Wrap
-                text: "↑↓ pick · ←→ change (Shift: fine) · 0 reset it · Esc done"
+                text: "↑↓ pick a row · ←→ change (Shift: fine) · Space press · 0 reset it · Alt+arrows pan · Esc done"
             }
 
             // The colors, named.
@@ -507,9 +614,9 @@ PanelWindow {
                             if (f && f.imageWidth > 0) {
                                 const aspectOff = Math.abs(f.imageWidth / f.imageHeight - win.sw / win.sh) > 0.02;
                                 if (c.zoom > 1.001) parts.push(`${Math.round(c.zoom * 100)}%`);
-                                if (aspectOff || c.zoom > 1.001) parts.push("drag to move · scroll to zoom · R reset");
-                            }
-                            if (!Wallpaper.editing) parts.push("E edit");
+                                if (Wallpaper.editing) parts.push("drag to move · scroll to zoom");
+                                else parts.push(aspectOff ? "E edit / crop" : "E edit");
+                            } else if (!Wallpaper.editing) parts.push("E edit");
                             if (Wallpaper.selected === Wallpaper.current) parts.push("current");
                             return parts.join("  ·  ");
                         }
@@ -713,8 +820,11 @@ PanelWindow {
         property string icon
         property string tip: ""
         property bool on: false
+        property bool focused: false     // keyboard-picked in the edit card
         signal activated()
         width: 34; height: 34; radius: 17
+        border.width: focused ? 2 : 0
+        border.color: pal.primary
         opacity: enabled ? 1 : 0.35
         color: on ? Qt.alpha(pal.primary, 0.25) : ibMouse.containsMouse ? Qt.alpha(Colors.surfaceText, 0.1) : Qt.alpha(Colors.surfaceText, 0.05)
         MaterialIcon { anchors.centerIn: parent; icon: ib.icon; size: 18; color: ib.on ? pal.primary : Colors.surfaceText }

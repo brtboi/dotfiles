@@ -44,8 +44,11 @@ Singleton {
     property var adjusts: ({})      // saved edits (state file)
     property var adjEdits: ({})     // edits changed since opening
     property bool editing: false    // the picker's edit panel is open
-    property int control: 0         // which slider the arrows move
-    readonly property var controls: ["brightness", "contrast", "saturation", "warmth"]
+    // The edit card's rows (Up/Down): four sliders, crop (zoom), and the
+    // rotate/flip/reset buttons (Left/Right pick one: `tool`).
+    property int control: 0
+    property int tool: 0
+    readonly property var controls: ["brightness", "contrast", "saturation", "warmth", "crop", "transform"]
     readonly property var noAdjust: ({ brightness: 0, contrast: 0, saturation: 0, warmth: 0, rotate: 0, flip: false })
     property bool applying: false
     // Made ready when the picker opens, so stepping is instant: the file
@@ -117,6 +120,7 @@ Singleton {
     function resetCrop() { if (selected) change(selected, { x: 0.5, y: 0.5, zoom: 1 }, null, ""); }
     // Edit panel actions (keys in the picker).
     function nudge(d) {
+        if (control > 3) return;
         const a = adjustFor(selected), k = controls[control];
         a[k] = Math.round(Math.max(-1, Math.min(1, a[k] + d)) * 100) / 100;
         change(selected, null, a, "adj:" + k);
@@ -126,7 +130,16 @@ Singleton {
         a[k] = Math.round(Math.max(-1, Math.min(1, v)) * 100) / 100;
         change(selected, null, a, "adj:" + k);
     }
-    function resetControl() { setControl(controls[control], 0); }
+    function resetControl() {
+        if (control < 4) setControl(controls[control], 0);
+        else if (control === 4) resetCrop();
+    }
+    function useTool() {
+        if (tool === 0) rotate(-90);
+        else if (tool === 1) rotate(90);
+        else if (tool === 2) flip();
+        else resetAll();
+    }
     // Rotating/flipping changes what the crop is relative to: re-center it.
     function rotate(d) {
         const a = adjustFor(selected);
@@ -216,6 +229,7 @@ Singleton {
         undoStacks = ({});
         redoStacks = ({});
         editing = false;
+        control = 0;
         output = Ui.focusedOutput();
         // Files, copies and thumbnails were prepared at startup: open now,
         // re-check the folder in the background.
