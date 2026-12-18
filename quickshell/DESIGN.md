@@ -270,6 +270,21 @@ Left/Right adjust sliders. The focus ring only shows after keyboard use
 (`CcNav.keyboard`). Mark the safest default item with `ccDefault` (never a
 destructive toggle).
 
+**Settings app** (Super+I, "settings" in the launcher, the CC gear;
+`qs ipc call settings section <name>`): settings/SettingsWindow.qml is a
+real window (FloatingWindow, floated by a niri window rule) with a sidebar.
+It's created on open and destroyed on close through a LazyLoader:
+toggling `visible` on a FloatingWindow segfaults in Qt Wayland
+(oldestEnteredScreen). Network/Bluetooth/Sound/Display embed the CC pages
+with a stand-in host (`embedded: true` hides PageHeader's back arrow).
+Everything else goes through scripts/settings.py: niri input options go
+to a generated ~/.config/niri/settings.kdl included last in config.kdl
+(values in settings.json, only non-defaults written); idle timers restart
+swayidle (`settings.py idle` at startup); default apps use xdg-mime; fonts
+write gsettings, GTK settings.ini and kdeglobals. "Save display layout"
+rewrites config.kdl's output blocks and puts the old file back if
+`niri validate` fails. Changes apply on click, no Apply button.
+
 ## Notifications
 
 The shell is the notification server (`services/Notifs.qml`; mako is gone,

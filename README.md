@@ -45,7 +45,8 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
 | Super+Alt+Shift+1…9 | move column to workspace N |
 | Super+W | close window |
 | Super+Q | force quit the app (kills its process); press twice, anything else cancels |
-| Super+B, Super+Shift+W | wallpaper picker: ←/→ browse, drag/scroll to crop, Enter sets it and recolors everything |
+| Super+B, Super+Shift+W | wallpaper picker: ←/→ browse, drag/scroll to crop, Enter sets it and recolors the shell and window border |
+| Super+I | Settings: network, Bluetooth, sound, display, wallpaper, mouse & touchpad, keyboard, power, default apps, fonts, about (More settings → KDE System Settings) |
 | Super+Shift+T | reopen last closed app |
 | Super+D | duplicate window (new window of the app, same width, to the right) |
 | Super+Return | Konsole |

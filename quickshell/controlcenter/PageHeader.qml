@@ -9,6 +9,7 @@ Item {
     property string title
     property bool hasSwitch: false
     property bool checked: false
+    property bool showBack: true    // false inside the Settings window
     signal back()
     signal toggled()
 
@@ -18,7 +19,8 @@ Item {
         id: backBtn
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        width: 32
+        visible: root.showBack
+        width: root.showBack ? 32 : 0
         height: 32
         onActivated: root.back()
 
@@ -31,7 +33,7 @@ Item {
 
     Label {
         anchors.left: backBtn.right
-        anchors.leftMargin: 6
+        anchors.leftMargin: root.showBack ? 6 : 0
         anchors.verticalCenter: parent.verticalCenter
         text: root.title
         font.pixelSize: Theme.fontSize + 3

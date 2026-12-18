@@ -194,6 +194,7 @@ Singleton {
         "cc toggle": "Control center", "launcher toggle": "Launcher",
         "quit ask": "Force quit app (press twice)",
         "wallpaper toggle": "Wallpaper picker",
+        "settings toggle": "Settings",
     })
     function describe(action, key) {
         if (keyTitles[key]) return keyTitles[key];

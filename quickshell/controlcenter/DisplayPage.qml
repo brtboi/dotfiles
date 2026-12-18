@@ -53,6 +53,7 @@ ColumnLayout {
     PageHeader {
         Layout.fillWidth: true
         title: "Displays"
+        showBack: !(root.host.embedded ?? false)
         onBack: root.host.pop()
     }
 

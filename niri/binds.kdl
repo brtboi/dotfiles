@@ -22,7 +22,7 @@ binds {
 
     // ---------- Shell (quickshell) ----------
     Mod+A repeat=false hotkey-overlay-title="Control center (arrows, Enter, Esc)" { spawn "qs" "ipc" "call" "cc" "toggle"; }
-    Mod+I repeat=false hotkey-overlay-title="Settings" { spawn "qs" "ipc" "call" "cc" "settings"; }
+    Mod+I repeat=false hotkey-overlay-title="Settings" { spawn "qs" "ipc" "call" "settings" "toggle"; }
     Mod+V repeat=false hotkey-overlay-title="Clipboard history" { spawn "qs" "ipc" "call" "picker" "clipboard"; }
     Mod+Period repeat=false hotkey-overlay-title="Emoji" { spawn "qs" "ipc" "call" "picker" "emoji"; }
 

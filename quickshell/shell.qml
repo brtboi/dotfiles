@@ -9,6 +9,7 @@ import "lock"
 import "notifications"
 import "overlays"
 import "services"
+import "settings"
 
 ShellRoot {
     // Touch the Ui singleton so its IPC handler (qs ipc call cc ...) exists at startup.
@@ -31,5 +32,11 @@ ShellRoot {
     PickerPanel {}
     ForceQuitDialog {}
     WallpaperPicker {}
+    // Created on open, destroyed on close: hiding a window (visible: false)
+    // hits the Qt Wayland oldestEnteredScreen crash.
+    LazyLoader {
+        active: Settings.open
+        SettingsWindow {}
+    }
     Lock {}
 }

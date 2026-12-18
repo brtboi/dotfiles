@@ -20,6 +20,7 @@ ColumnLayout {
     PageHeader {
         Layout.fillWidth: true
         title: "Power"
+        showBack: !(root.host.embedded ?? false)
         onBack: root.host.pop()
     }
 

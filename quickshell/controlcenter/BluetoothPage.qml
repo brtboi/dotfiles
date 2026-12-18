@@ -69,6 +69,7 @@ ColumnLayout {
         title: "Bluetooth"
         hasSwitch: true
         checked: root.adapter?.enabled ?? false
+        showBack: !(root.host.embedded ?? false)
         onBack: root.host.pop()
         onToggled: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
     }

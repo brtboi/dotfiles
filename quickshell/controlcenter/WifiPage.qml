@@ -24,6 +24,7 @@ ColumnLayout {
         title: "Wi-Fi"
         hasSwitch: true
         checked: Network.wifiEnabled
+        showBack: !(root.host.embedded ?? false)
         onBack: root.host.pop()
         onToggled: Network.setWifiEnabled(!Network.wifiEnabled)
     }

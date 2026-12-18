@@ -36,6 +36,7 @@ ColumnLayout {
     PageHeader {
         Layout.fillWidth: true
         title: "Sound"
+        showBack: !(root.host.embedded ?? false)
         onBack: root.host.pop()
     }
 

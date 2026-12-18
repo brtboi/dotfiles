@@ -99,7 +99,7 @@ Singleton {
 
     function openSettings() {
         closeCc();
-        launch(["systemsettings"]);
+        Settings.show("");
     }
 
     IpcHandler {
