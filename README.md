@@ -45,6 +45,7 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
 | Super+Alt+Shift+1…9 | move column to workspace N |
 | Super+W | close window |
 | Super+Q | force quit the app (kills its process); press twice, anything else cancels |
+| Super+Shift+W | wallpaper picker: ←/→ browse, drag/scroll to crop, Enter sets it and recolors everything |
 | Super+Shift+T | reopen last closed app |
 | Super+D | duplicate window (new window of the app, same width, to the right) |
 | Super+Return | Konsole |
@@ -64,7 +65,13 @@ and still selectable. Everything niri launches (Quickshell, swayidle…) is star
 
 ## Notes
 
-- Wallpaper: put an image at `~/.config/niri/wallpaper.png` (gitignored); otherwise a solid color.
+- Wallpaper & theme: put images in `~/Pictures/Wallpapers` and pick with
+  Super+Shift+W. `niri/scripts/wallpaper.py` renders the crop per screen for
+  swaybg (crops and the choice live in `~/.local/state/wallpaper.json`), and
+  `niri/scripts/theme.py` recolors from it with matugen (`dnf install
+  matugen`): the shell, niri's focus ring, kitty (and so the shell prompt,
+  fzf, eza), yazi, VS Code, KDE/Qt apps, GTK apps and Firefox (via the
+  profile's `userChrome.js`, which loads `~/.cache/theme/firefox.css`).
 - Edits to `niri/config.kdl` reload live; run `niri validate` to check syntax.
 - Output scaling: `niri msg outputs`, then add an `output` block in `config.kdl`.
 - keyd remaps happen below the compositor, so they work the same in niri and KDE.

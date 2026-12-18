@@ -6,6 +6,8 @@ import QtQuick
 // Material 3 color roles. Defaults are a dark tonal-spot scheme; if
 // ~/.cache/quickshell/colors.json exists (e.g. written by matugen) its
 // values override these and are reloaded live when the file changes.
+// niri/scripts/theme.py writes it from the wallpaper; the wallpaper picker
+// sets `preview` (same keys) while you browse, on top of both.
 Singleton {
     id: root
 
@@ -27,11 +29,13 @@ Singleton {
         onSurface: "#e1e2e8",
         onSurfaceVariant: "#c2c7cf",
         outline: "#8c9199",
-        outlineVariant: "#42474e"
+        outlineVariant: "#42474e",
+        glassTint: "#202124"
     })
     property var overrides: ({})
+    property var preview: ({})
 
-    function pick(name) { return overrides[name] ?? defaults[name]; }
+    function pick(name) { return preview[name] ?? overrides[name] ?? defaults[name]; }
 
     readonly property color primary: pick("primary")
     readonly property color primaryText: pick("onPrimary")
@@ -51,6 +55,7 @@ Singleton {
     readonly property color surfaceVariantText: pick("onSurfaceVariant")
     readonly property color outline: pick("outline")
     readonly property color outlineVariant: pick("outlineVariant")
+    readonly property color glassTint: pick("glassTint")
 
     FileView {
         path: Quickshell.env("HOME") + "/.cache/quickshell/colors.json"

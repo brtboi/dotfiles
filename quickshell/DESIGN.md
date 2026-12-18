@@ -235,6 +235,21 @@ SIGKILL after 1 s. Any other key, a click outside the buttons, any niri
 action, or the countdown cancels. Lone modifier presses are ignored (Super
 is still down from the first press).
 
+**Wallpaper picker** (Super+Shift+W, "wallpaper" in the launcher;
+`overlays/WallpaperPicker.qml`, `services/Wallpaper.qml`). Windows fade
+away (260 ms) to a full-screen preview of the highlighted image, drawn
+exactly as it will be set; a frosted strip of thumbnails sits at the
+bottom (its blur is a MultiEffect over the preview, because niri's blur
+can't see inside our own opaque surface). Left/Right crossfade, drag moves
+the crop, scroll zooms it around the pointer (1–4x), R resets, Enter sets.
+The strip fades while you drag. Crops are `{x, y, zoom}` (center as a
+fraction of the image); `Wallpaper.box()` and `wallpaper.py`'s
+`crop_box()` must stay the same math. While browsing, `Colors.preview`
+recolors the shell from the highlighted image (theme.py preview); the
+real colors come from `~/.cache/quickshell/colors.json` once it's set.
+Colors stay MD3 roles, so everything follows the wallpaper for free;
+`Theme.glassTint` follows `surfaceContainer`.
+
 **Workspace names** may carry a hidden suffix (U+2063 + tag) from
 `niri/scripts/ws-sync.py`, which pairs the external monitor's workspaces with
 the laptop's. `services/Niri.qml` strips it, so UI code only sees the
