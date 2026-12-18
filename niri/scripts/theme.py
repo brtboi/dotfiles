@@ -15,7 +15,7 @@ needs them elsewhere:
              The 16 ANSI colors are also what starship, fzf, eza and zsh
              highlighting draw with, so the shell follows the terminal.
   yazi       ~/.config/yazi/flavors/matugen.yazi       (next start; gitignored)
-  VS Code    "workbench.colorCustomizations" block in its settings.json (live)
+  VS Code    accents only, in a "workbench.colorCustomizations" block in its settings.json (live)
   KDE / Qt   ~/.local/share/color-schemes/MaterialYou{A,B}.colors + plasma-apply-colorscheme (live)
   GTK        ~/.config/gtk-{3,4}.0/colors.css (Breeze's color names; new windows)
   Firefox    ~/.cache/theme/firefox.css, loaded by the profile's userChrome.js
@@ -206,70 +206,26 @@ VS_BEGIN, VS_END = "  // theme.py: begin (generated from the wallpaper)", "  // 
 
 
 def vscode(c):
-    """Recolor the workbench (not syntax) over the Dark Modern theme."""
+    """Accent colors over the Dark Modern theme (not its greys, not syntax)."""
     if not VSCODE.exists():
         return
     s, a = c, lambda col, alpha: col + alpha
-    cc = {
-        "focusBorder": s["primary"],
-        "foreground": s["on_surface"], "descriptionForeground": s["on_surface_variant"],
-        "widget.border": s["outline_variant"], "sash.hoverBorder": s["primary"],
+    cc = {   # accents only: backgrounds and borders stay Dark Modern's grey
+        "focusBorder": s["primary"], "sash.hoverBorder": s["primary"],
         "button.background": s["primary"], "button.foreground": s["on_primary"],
         "button.hoverBackground": mix(s["primary"], s["on_primary"], 0.12),
-        "button.secondaryBackground": s["secondary_container"],
-        "button.secondaryForeground": s["on_secondary_container"],
         "badge.background": s["primary"], "badge.foreground": s["on_primary"],
         "activityBarBadge.background": s["primary"], "activityBarBadge.foreground": s["on_primary"],
         "progressBar.background": s["primary"],
-        "editor.background": s["surface"], "editorGutter.background": s["surface"],
-        "editor.lineHighlightBackground": a(s["surface_container_high"], "80"),
+        "editorCursor.foreground": s["primary"], "terminalCursor.foreground": s["primary"],
         "editor.selectionBackground": a(s["primary"], "40"),
         "editor.inactiveSelectionBackground": a(s["primary"], "20"),
-        "editorCursor.foreground": s["primary"],
-        "editorLineNumber.foreground": s["outline"],
-        "editorLineNumber.activeForeground": s["on_surface"],
-        "editorWidget.background": s["surface_container"],
-        "editorSuggestWidget.background": s["surface_container"],
-        "editorSuggestWidget.selectedBackground": s["secondary_container"],
-        "editorHoverWidget.background": s["surface_container"],
-        "editorGroupHeader.tabsBackground": s["surface_container_low"],
-        "editorGroup.border": s["outline_variant"],
-        "tab.activeBackground": s["surface"], "tab.inactiveBackground": s["surface_container_low"],
-        "tab.activeForeground": s["on_surface"], "tab.inactiveForeground": s["on_surface_variant"],
-        "tab.activeBorderTop": s["primary"], "tab.border": s["surface_container_low"],
-        "sideBar.background": s["surface_container_low"], "sideBar.foreground": s["on_surface_variant"],
-        "sideBar.border": s["surface_container_low"],
-        "sideBarSectionHeader.background": s["surface_container_low"],
-        "sideBarTitle.foreground": s["on_surface"],
-        "activityBar.background": s["surface_container_low"], "activityBar.foreground": s["on_surface"],
-        "activityBar.inactiveForeground": s["outline"], "activityBar.activeBorder": s["primary"],
-        "activityBar.border": s["surface_container_low"],
-        "titleBar.activeBackground": s["surface_container_low"],
-        "titleBar.inactiveBackground": s["surface_container_low"],
-        "titleBar.activeForeground": s["on_surface"], "titleBar.border": s["surface_container_low"],
-        "statusBar.background": s["surface_container_low"], "statusBar.foreground": s["on_surface_variant"],
-        "statusBar.border": s["surface_container_low"],
-        "statusBar.noFolderBackground": s["surface_container_low"],
-        "statusBarItem.remoteBackground": s["primary"], "statusBarItem.remoteForeground": s["on_primary"],
-        "panel.background": s["surface"], "panel.border": s["outline_variant"],
+        "tab.activeBorderTop": s["primary"], "activityBar.activeBorder": s["primary"],
         "panelTitle.activeBorder": s["primary"],
-        "terminal.background": s["surface"], "terminal.foreground": s["on_surface"],
-        "terminalCursor.foreground": s["primary"],
-        "list.activeSelectionBackground": s["secondary_container"],
-        "list.activeSelectionForeground": s["on_secondary_container"],
-        "list.inactiveSelectionBackground": a(s["secondary_container"], "99"),
-        "list.hoverBackground": a(s["surface_container_highest"], "99"),
         "list.highlightForeground": s["primary"], "list.focusOutline": s["primary"],
-        "input.background": s["surface_container"], "input.border": s["outline_variant"],
         "inputOption.activeBorder": s["primary"],
-        "dropdown.background": s["surface_container"], "dropdown.border": s["outline_variant"],
-        "quickInput.background": s["surface_container"],
-        "quickInputList.focusBackground": s["secondary_container"],
-        "menu.background": s["surface_container"], "menu.selectionBackground": s["secondary_container"],
+        "statusBarItem.remoteBackground": s["primary"], "statusBarItem.remoteForeground": s["on_primary"],
         "textLink.foreground": s["primary"], "textLink.activeForeground": s["primary"],
-        "scrollbarSlider.background": a(s["outline"], "40"),
-        "scrollbarSlider.hoverBackground": a(s["outline"], "66"),
-        "scrollbarSlider.activeBackground": a(s["outline"], "88"),
     }
     for i, name in enumerate(["Black", "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White"]):
         cc[f"terminal.ansi{name}"] = ansi(c)[i]
